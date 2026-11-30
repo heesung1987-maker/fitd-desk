@@ -1,8 +1,8 @@
 {
   "meta": {
     "model_name": "2엔진 50/50 액티브 FICC 북 (E1 국채방향 50% + FX4 평균회귀 50% · Vol $0.8M · 실BBG 3M캐리)",
-    "as_of": "2026-11-26",
-    "generated_at": "2026-11-27 15:27:44",
+    "as_of": "2026-11-30",
+    "generated_at": "2026-12-01 08:20:56",
     "default_setting": "A",
     "active_engines": [
       "E1",
@@ -28,24 +28,24 @@
         "name": "① US/DE 국채 방향성 (50%)",
         "trades_yr": 6.4,
         "shp_26y": 0.38,
-        "shp_11y": 0.35
+        "shp_11y": 0.36
       },
       {
         "id": "E3",
         "name": "② FX4 평균회귀·실캐리 (50%)",
         "trades_yr": 21.4,
-        "shp_26y": 0.35,
-        "shp_11y": 0.49
+        "shp_26y": 0.36,
+        "shp_11y": 0.5
       }
     ]
   },
   "base_quotes": {
     "futures": {
-      "TU": 102.222656,
-      "FV": 105.179688,
-      "UXY": 108.96875,
+      "TU": 102.058594,
+      "FV": 104.765625,
+      "UXY": 108.28125,
       "DU": 105.03,
-      "RX": 123.08
+      "RX": 123.06
     },
     "contracts": {
       "TU": "TUZ26",
@@ -55,16 +55,16 @@
       "RX": "RXZ26"
     },
     "fx": {
-      "EUR": 1.0969,
-      "GBP": 1.3107,
-      "AUD": 0.6635,
-      "NZD": 0.547,
-      "CAD": 1.424567,
-      "JPY": 159.25,
-      "CHF": 0.8345,
-      "BRL": 5.661,
-      "MXN": 19.7113,
-      "KRW": 1344.0
+      "EUR": 1.0937,
+      "GBP": 1.3105,
+      "AUD": 0.6647,
+      "NZD": 0.5466,
+      "CAD": 1.424402,
+      "JPY": 159.52,
+      "CHF": 0.8362,
+      "BRL": 5.55,
+      "MXN": 19.636,
+      "KRW": 1335.75
     }
   },
   "settings": {
@@ -80,16 +80,16 @@
       ],
       "target_vol": 800000,
       "summary_5y": {
-        "tot": 6278257,
-        "ann": 1236998,
-        "ann_vol": 898586,
+        "tot": 6313933,
+        "ann": 1242085,
+        "ann_vol": 897926,
         "mdd": 955219,
         "shp": 1.38,
-        "cal": 1.29,
+        "cal": 1.3,
         "pos_m": 41,
         "tot_m": 59,
         "win_m_pct": 69.5,
-        "avg_m": 106411,
+        "avg_m": 107016,
         "med_m": 77648,
         "best_m": {
           "ym": "2024-04",
@@ -104,20 +104,20 @@
         "tot_y": 5,
         "worst_y": {
           "year": "2026",
-          "pnl": 111798
+          "pnl": 147474
         }
       },
       "summary_11y": {
-        "tot": 7141785,
-        "ann": 618251,
-        "ann_vol": 905526,
+        "tot": 7177461,
+        "ann": 620913,
+        "ann_vol": 905240,
         "mdd": 2579675,
-        "shp": 0.68,
+        "shp": 0.69,
         "cal": 0.24,
         "pos_m": 76,
         "tot_m": 134,
         "win_m_pct": 56.7,
-        "avg_m": 53297,
+        "avg_m": 53563,
         "med_m": 22318,
         "best_m": {
           "ym": "2024-04",
@@ -137,16 +137,16 @@
         "stop_days": 0
       },
       "summary_26y": {
-        "tot": 13847241,
-        "ann": 516352,
-        "ann_vol": 885501,
+        "tot": 13879702,
+        "ann": 517409,
+        "ann_vol": 885387,
         "mdd": 3297395,
         "shp": 0.58,
         "cal": 0.16,
         "pos_m": 165,
         "tot_m": 311,
         "win_m_pct": 53.1,
-        "avg_m": 44525,
+        "avg_m": 44629,
         "med_m": 21411,
         "best_m": {
           "ym": "2025-08",
@@ -806,11 +806,11 @@
         },
         {
           "ym": "2026-11",
-          "pnl": -280940,
-          "cum": 6278257,
-          "e1": -76627,
+          "pnl": -245264,
+          "cum": 6313933,
+          "e1": -55025,
           "e2": 0,
-          "e3": -204313,
+          "e3": -190239,
           "e4": 0,
           "dd_scale_avg": 1.0,
           "stop_days": 0
@@ -930,11 +930,11 @@
         {
           "year": "2026",
           "period": "5Y",
-          "pnl": 111798,
+          "pnl": 147474,
           "yr_dd": 858406,
-          "e1": -213275,
+          "e1": -191673,
           "e2": 0,
-          "e3": 325072,
+          "e3": 339147,
           "e4": 0
         }
       ],
@@ -1192,11 +1192,11 @@
         {
           "year": "2026",
           "period": "5Y",
-          "pnl": 424721,
+          "pnl": 457181,
           "yr_dd": 625709,
-          "e1": 107943,
+          "e1": 126222,
           "e2": 0,
-          "e3": 316778,
+          "e3": 330959,
           "e4": 0
         }
       ],
@@ -1259,36 +1259,36 @@
         },
         {
           "label": "2022~2026 인플레·재변동",
-          "tot": 7195810,
-          "ann": 1417783,
-          "shp": 1.58,
+          "tot": 7228271,
+          "ann": 1421955,
+          "shp": 1.59,
           "mdd": 932987
         }
       ],
       "live_scales": {
         "dd_scale": 1.0,
-        "port_mult_150": 1.04,
-        "tot_scale": 5.56,
-        "norm_e1": 0.97,
-        "norm_e2": 1.65,
-        "norm_e3": 0.88,
-        "norm_e4": 1.18,
-        "eff_e1": 2.71,
+        "port_mult_150": 1.08,
+        "tot_scale": 5.78,
+        "norm_e1": 0.98,
+        "norm_e2": 1.67,
+        "norm_e3": 0.91,
+        "norm_e4": 1.15,
+        "eff_e1": 2.82,
         "eff_e2": 0.0,
-        "eff_e3": 2.45,
+        "eff_e3": 2.64,
         "eff_e4": 0.0,
-        "ytd_pnl": 111798,
-        "peak_dd": 472368
+        "ytd_pnl": 147474,
+        "peak_dd": 436692
       },
       "live_net_futures": {
         "rows": [
           {
             "cid": "TU",
             "name": "미 국채 2Y (TU)",
-            "e1_ct": -63.1,
+            "e1_ct": -65.8,
             "e2_ct": 0.0,
-            "net_ct": -63,
-            "dv01_usd": -2394
+            "net_ct": -66,
+            "dv01_usd": -2508
           },
           {
             "cid": "FV",
@@ -1309,10 +1309,10 @@
           {
             "cid": "DU",
             "name": "독 국채 2Y (DU)",
-            "e1_ct": -138.0,
+            "e1_ct": -143.8,
             "e2_ct": 0.0,
-            "net_ct": -138,
-            "dv01_usd": -2898
+            "net_ct": -144,
+            "dv01_usd": -3024
           },
           {
             "cid": "RX",
@@ -1323,44 +1323,38 @@
             "dv01_usd": 0
           }
         ],
-        "abs_dv01_usd": 5292,
-        "net_dv01_usd": -5292
+        "abs_dv01_usd": 5532,
+        "net_dv01_usd": -5532
       },
       "live_net_fx": {
         "rows": [
           {
             "ccy": "GBP",
-            "e3_usd": 3672176,
+            "e3_usd": 3953312,
             "e4_usd": 0,
-            "net_usd": 3672176
+            "net_usd": 3953312
           },
           {
             "ccy": "CAD",
-            "e3_usd": -3672176,
+            "e3_usd": -3953312,
             "e4_usd": 0,
-            "net_usd": -3672176
-          },
-          {
-            "ccy": "AUD",
-            "e3_usd": 3485654,
-            "e4_usd": 0,
-            "net_usd": 3485654
-          },
-          {
-            "ccy": "CHF",
-            "e3_usd": -3280677,
-            "e4_usd": 0,
-            "net_usd": -3280677
+            "net_usd": -3953312
           },
           {
             "ccy": "EUR",
-            "e3_usd": -204977,
+            "e3_usd": -3752511,
             "e4_usd": 0,
-            "net_usd": -204977
+            "net_usd": -3752511
+          },
+          {
+            "ccy": "AUD",
+            "e3_usd": 3752511,
+            "e4_usd": 0,
+            "net_usd": 3752511
           }
         ],
         "net_usd_leg": 0,
-        "gross_fx_usd": 14315660
+        "gross_fx_usd": 15411645
       }
     },
     "B": {
@@ -1376,8 +1370,8 @@
       "target_vol": 1000000,
       "summary_5y": {
         "tot": 5074968,
-        "ann": 999915,
-        "ann_vol": 869892,
+        "ann": 998354,
+        "ann_vol": 869216,
         "mdd": 1112458,
         "shp": 1.15,
         "cal": 0.9,
@@ -1404,8 +1398,8 @@
       },
       "summary_11y": {
         "tot": 6329110,
-        "ann": 547900,
-        "ann_vol": 820134,
+        "ann": 547523,
+        "ann_vol": 819853,
         "mdd": 1908613,
         "shp": 0.67,
         "cal": 0.29,
@@ -1429,12 +1423,12 @@
           "year": "2026",
           "pnl": -681955
         },
-        "stop_days": 189
+        "stop_days": 191
       },
       "summary_26y": {
         "tot": 13086143,
-        "ann": 487971,
-        "ann_vol": 763058,
+        "ann": 487827,
+        "ann_vol": 762945,
         "mdd": 2364149,
         "shp": 0.64,
         "cal": 0.21,
@@ -1458,7 +1452,7 @@
           "year": "2026",
           "pnl": -643135
         },
-        "stop_days": 291
+        "stop_days": 293
       },
       "monthly_5y": [
         {
@@ -2108,7 +2102,7 @@
           "e3": 0,
           "e4": 0,
           "dd_scale_avg": 0.0,
-          "stop_days": 19
+          "stop_days": 21
         }
       ],
       "annual_11y": [
@@ -2555,19 +2549,19 @@
         {
           "label": "2022~2026 인플레·재변동",
           "tot": 6134366,
-          "ann": 1208648,
+          "ann": 1206761,
           "shp": 1.25,
           "mdd": 991033
         }
       ],
       "live_scales": {
         "dd_scale": 0.0,
-        "port_mult_150": 1.04,
+        "port_mult_150": 1.08,
         "tot_scale": 0.0,
-        "norm_e1": 0.97,
-        "norm_e2": 1.65,
-        "norm_e3": 0.88,
-        "norm_e4": 1.18,
+        "norm_e1": 0.98,
+        "norm_e2": 1.67,
+        "norm_e3": 0.91,
+        "norm_e4": 1.15,
         "eff_e1": 0.0,
         "eff_e2": 0.0,
         "eff_e3": 0.0,
@@ -2639,16 +2633,16 @@
       ],
       "target_vol": 800000,
       "summary_5y": {
-        "tot": 5232370,
-        "ann": 1030928,
-        "ann_vol": 862455,
+        "tot": 5285197,
+        "ann": 1039711,
+        "ann_vol": 861918,
         "mdd": 1279786,
-        "shp": 1.2,
+        "shp": 1.21,
         "cal": 0.81,
         "pos_m": 36,
         "tot_m": 59,
         "win_m_pct": 61.0,
-        "avg_m": 88684,
+        "avg_m": 89580,
         "med_m": 90934,
         "best_m": {
           "ym": "2023-06",
@@ -2663,20 +2657,20 @@
         "tot_y": 5,
         "worst_y": {
           "year": "2026",
-          "pnl": -103450
+          "pnl": -50622
         }
       },
       "summary_11y": {
-        "tot": 5770024,
-        "ann": 499500,
-        "ann_vol": 868575,
+        "tot": 5822851,
+        "ann": 503728,
+        "ann_vol": 868347,
         "mdd": 1939576,
         "shp": 0.58,
         "cal": 0.26,
         "pos_m": 70,
         "tot_m": 134,
         "win_m_pct": 52.2,
-        "avg_m": 43060,
+        "avg_m": 43454,
         "med_m": 17790,
         "best_m": {
           "ym": "2023-06",
@@ -2696,16 +2690,16 @@
         "stop_days": 0
       },
       "summary_26y": {
-        "tot": 16288320,
-        "ann": 607377,
-        "ann_vol": 861007,
+        "tot": 16326077,
+        "ann": 608605,
+        "ann_vol": 860906,
         "mdd": 2376595,
         "shp": 0.71,
         "cal": 0.26,
         "pos_m": 176,
         "tot_m": 311,
         "win_m_pct": 56.6,
-        "avg_m": 52374,
+        "avg_m": 52495,
         "med_m": 28149,
         "best_m": {
           "ym": "2022-03",
@@ -3365,12 +3359,12 @@
         },
         {
           "ym": "2026-11",
-          "pnl": -148286,
-          "cum": 5232370,
-          "e1": -61212,
-          "e2": 35449,
-          "e3": -186988,
-          "e4": 64465,
+          "pnl": -95459,
+          "cum": 5285197,
+          "e1": -45151,
+          "e2": 43344,
+          "e3": -174769,
+          "e4": 81118,
           "dd_scale_avg": 1.0,
           "stop_days": 0
         }
@@ -3489,12 +3483,12 @@
         {
           "year": "2026",
           "period": "5Y",
-          "pnl": -103450,
+          "pnl": -50622,
           "yr_dd": 723683,
-          "e1": -95350,
-          "e2": -423043,
-          "e3": 295867,
-          "e4": 119076
+          "e1": -79289,
+          "e2": -415147,
+          "e3": 308085,
+          "e4": 135729
         }
       ],
       "annual_26y": [
@@ -3751,12 +3745,12 @@
         {
           "year": "2026",
           "period": "5Y",
-          "pnl": 368815,
+          "pnl": 406572,
           "yr_dd": 464368,
-          "e1": 151121,
-          "e2": -200442,
-          "e3": 285047,
-          "e4": 133089
+          "e1": 165370,
+          "e2": -207401,
+          "e3": 297941,
+          "e4": 150663
         }
       ],
       "regimes_26y": [
@@ -3818,36 +3812,36 @@
         },
         {
           "label": "2022~2026 인플레·재변동",
-          "tot": 7129234,
-          "ann": 1404665,
-          "shp": 1.6,
+          "tot": 7166992,
+          "ann": 1409900,
+          "shp": 1.61,
           "mdd": 944260
         }
       ],
       "live_scales": {
         "dd_scale": 1.0,
-        "port_mult_150": 1.32,
-        "tot_scale": 7.06,
-        "norm_e1": 0.97,
-        "norm_e2": 1.65,
-        "norm_e3": 0.88,
-        "norm_e4": 1.18,
-        "eff_e1": 2.06,
-        "eff_e2": 1.75,
-        "eff_e3": 2.18,
-        "eff_e4": 1.66,
-        "ytd_pnl": -103450,
-        "peak_dd": 425370
+        "port_mult_150": 1.34,
+        "tot_scale": 7.15,
+        "norm_e1": 0.98,
+        "norm_e2": 1.67,
+        "norm_e3": 0.91,
+        "norm_e4": 1.15,
+        "eff_e1": 2.1,
+        "eff_e2": 1.79,
+        "eff_e3": 2.28,
+        "eff_e4": 1.65,
+        "ytd_pnl": -50622,
+        "peak_dd": 372543
       },
       "live_net_futures": {
         "rows": [
           {
             "cid": "TU",
             "name": "미 국채 2Y (TU)",
-            "e1_ct": -48.1,
-            "e2_ct": -81.0,
-            "net_ct": -129,
-            "dv01_usd": -4902
+            "e1_ct": -48.8,
+            "e2_ct": -82.9,
+            "net_ct": -132,
+            "dv01_usd": -5016
           },
           {
             "cid": "FV",
@@ -3861,17 +3855,17 @@
             "cid": "UXY",
             "name": "미 울트라 10Y (UXY)",
             "e1_ct": 0.0,
-            "e2_ct": 27.5,
+            "e2_ct": 27.6,
             "net_ct": 28,
             "dv01_usd": 2464
           },
           {
             "cid": "DU",
             "name": "독 국채 2Y (DU)",
-            "e1_ct": -105.2,
-            "e2_ct": 51.5,
-            "net_ct": -54,
-            "dv01_usd": -1134
+            "e1_ct": -106.8,
+            "e2_ct": 52.3,
+            "net_ct": -55,
+            "dv01_usd": -1155
           },
           {
             "cid": "RX",
@@ -3882,56 +3876,56 @@
             "dv01_usd": 0
           }
         ],
-        "abs_dv01_usd": 8500,
-        "net_dv01_usd": -3572
+        "abs_dv01_usd": 8635,
+        "net_dv01_usd": -3707
       },
       "live_net_fx": {
         "rows": [
           {
-            "ccy": "CHF",
-            "e3_usd": -2917042,
-            "e4_usd": -2269717,
-            "net_usd": -5186759
-          },
-          {
             "ccy": "GBP",
-            "e3_usd": 3265146,
+            "e3_usd": 3424678,
             "e4_usd": 0,
-            "net_usd": 3265146
+            "net_usd": 3424678
           },
           {
             "ccy": "CAD",
-            "e3_usd": -3265146,
+            "e3_usd": -3424678,
             "e4_usd": 0,
-            "net_usd": -3265146
+            "net_usd": -3424678
+          },
+          {
+            "ccy": "EUR",
+            "e3_usd": -3250727,
+            "e4_usd": 0,
+            "net_usd": -3250727
           },
           {
             "ccy": "AUD",
-            "e3_usd": 3099299,
+            "e3_usd": 3250727,
             "e4_usd": 0,
-            "net_usd": 3099299
+            "net_usd": 3250727
+          },
+          {
+            "ccy": "CHF",
+            "e3_usd": 0,
+            "e4_usd": -2255505,
+            "net_usd": -2255505
           },
           {
             "ccy": "KRW",
             "e3_usd": 0,
-            "e4_usd": 1621984,
-            "net_usd": 1621984
+            "e4_usd": 1611828,
+            "net_usd": 1611828
           },
           {
             "ccy": "NZD",
             "e3_usd": 0,
-            "e4_usd": -1406860,
-            "net_usd": -1406860
-          },
-          {
-            "ccy": "EUR",
-            "e3_usd": -182257,
-            "e4_usd": 0,
-            "net_usd": -182257
+            "e4_usd": -1398051,
+            "net_usd": -1398051
           }
         ],
-        "net_usd_leg": 2054594,
-        "gross_fx_usd": 18027452
+        "net_usd_leg": 2041729,
+        "gross_fx_usd": 18616194
       }
     }
   },
@@ -3940,12 +3934,12 @@
       {
         "cid": "TU",
         "name": "미 국채 2Y (TU)",
-        "px": 100.98,
-        "cta": -0.48,
+        "px": 100.82,
+        "cta": -0.5,
         "agree": 5,
         "vol60": 0.114,
         "ch10": [
-          100.53,
+          100.61,
           101.0
         ],
         "ch50": [
@@ -3957,24 +3951,24 @@
           "dir": -1,
           "entry_date": "2026-11-12",
           "entry_px": 100.67,
-          "hd": 11,
+          "hd": 13,
           "stage": 2,
           "new_today": false,
           "trail_px": 101.44,
           "ch50_exit": 101.24,
-          "raw_pnl": -19159,
+          "raw_pnl": -11518,
           "raw_ct_1x": -23.29
         }
       },
       {
         "cid": "FV",
         "name": "미 국채 5Y (FV)",
-        "px": 107.16,
-        "cta": -0.33,
+        "px": 106.75,
+        "cta": -0.37,
         "agree": 5,
-        "vol60": 0.259,
+        "vol60": 0.26,
         "ch10": [
-          105.82,
+          106.03,
           107.16
         ],
         "ch50": [
@@ -3986,12 +3980,12 @@
       {
         "cid": "UXY",
         "name": "미 울트라 10Y (UXY)",
-        "px": 116.91,
-        "cta": -0.25,
-        "agree": 3,
-        "vol60": 0.473,
+        "px": 116.22,
+        "cta": -0.3,
+        "agree": 4,
+        "vol60": 0.481,
         "ch10": [
-          114.28,
+          114.55,
           116.91
         ],
         "ch50": [
@@ -4004,7 +3998,7 @@
         "cid": "DU",
         "name": "독 국채 2Y (DU)",
         "px": 105.84,
-        "cta": -0.49,
+        "cta": -0.42,
         "agree": 5,
         "vol60": 0.098,
         "ch10": [
@@ -4020,7 +4014,7 @@
           "dir": -1,
           "entry_date": "2026-07-08",
           "entry_px": 106.59,
-          "hd": 102,
+          "hd": 104,
           "stage": 2,
           "new_today": false,
           "trail_px": 106.02,
@@ -4032,10 +4026,10 @@
       {
         "cid": "RX",
         "name": "독 국채 10Y (RX)",
-        "px": 153.23,
-        "cta": -0.21,
-        "agree": 3,
-        "vol60": 0.383,
+        "px": 153.21,
+        "cta": -0.17,
+        "agree": 1,
+        "vol60": 0.384,
         "ch10": [
           151.87,
           153.59
@@ -4127,17 +4121,17 @@
         "label": "미국 2s10s 커브 (UXY vs TU)",
         "leg_a": "UXY",
         "leg_b": "TU",
-        "cta": 0.6,
+        "cta": 0.53,
         "agree": 6,
         "open": {
           "side": "LONG",
           "dir": 1,
           "entry_date": "2026-10-21",
-          "hd": 27,
+          "hd": 29,
           "stage": 2,
-          "raw_pnl": 10181,
-          "ct_a_1x": 15.7,
-          "ct_b_1x": -32.64
+          "raw_pnl": 10107,
+          "ct_a_1x": 15.46,
+          "ct_b_1x": -32.72
         }
       },
       {
@@ -4145,17 +4139,17 @@
         "label": "미-독 2Y 스프레드 (TU vs DU)",
         "leg_a": "TU",
         "leg_b": "DU",
-        "cta": 0.05,
+        "cta": -0.04,
         "agree": 4,
         "open": {
           "side": "SHORT",
           "dir": -1,
           "entry_date": "2026-10-05",
-          "hd": 39,
+          "hd": 41,
           "stage": 2,
-          "raw_pnl": -14398,
-          "ct_a_1x": -13.61,
-          "ct_b_1x": 29.41
+          "raw_pnl": -9907,
+          "ct_a_1x": -13.65,
+          "ct_b_1x": 29.24
         }
       }
     ],
@@ -4234,44 +4228,29 @@
       }
     ],
     "e3_macro": {
-      "stress": 0.93,
-      "rv10_60": 0.83,
-      "move_rel": 1.03,
-      "move_val": 97.5,
+      "stress": 0.96,
+      "rv10_60": 0.93,
+      "move_rel": 0.99,
+      "move_val": 95.3,
       "s4_scale": 1.0,
       "allow_new": true,
-      "open_count": 3,
-      "net_beta": 1.6
+      "open_count": 2,
+      "net_beta": 1.1
     },
     "e3_open": [
-      {
-        "pair": "EUR/CHF",
-        "side": "L EUR / S CHF",
-        "entry_date": "2026-11-02",
-        "entry_z": -2.83,
-        "cur_z": -1.28,
-        "tp_z": 0.2,
-        "beta": 1.281,
-        "sd_pct": 0.981,
-        "carry_pct": 2.77,
-        "hd": 18,
-        "new_today": false,
-        "raw_pnl": 389,
-        "raw_leg_1x": 1340082
-      },
       {
         "pair": "AUD/EUR",
         "side": "L AUD / S EUR",
         "entry_date": "2026-11-18",
         "entry_z": -2.42,
-        "cur_z": -2.11,
+        "cur_z": -1.34,
         "tp_z": 0.2,
-        "beta": 1.02,
-        "sd_pct": 0.939,
-        "carry_pct": 2.11,
-        "hd": 6,
+        "beta": 1.086,
+        "sd_pct": 0.954,
+        "carry_pct": 2.1,
+        "hd": 8,
         "new_today": false,
-        "raw_pnl": -15333,
+        "raw_pnl": -8361,
         "raw_leg_1x": 1423810
       },
       {
@@ -4279,133 +4258,68 @@
         "side": "L GBP / S CAD",
         "entry_date": "2026-11-25",
         "entry_z": -2.46,
-        "cur_z": -1.99,
+        "cur_z": -1.85,
         "tp_z": 0.2,
-        "beta": 0.876,
-        "sd_pct": 0.38,
-        "carry_pct": 1.63,
-        "hd": 1,
+        "beta": 0.885,
+        "sd_pct": 0.401,
+        "carry_pct": 1.61,
+        "hd": 3,
         "new_today": false,
-        "raw_pnl": 1700,
+        "raw_pnl": 1488,
         "raw_leg_1x": 1500000
       }
     ],
     "e3_candidates": [
       {
-        "pair": "AUD/EUR",
-        "side": "L AUD / S EUR",
-        "z": -2.11,
-        "carry_pct": 2.11,
-        "sd_pct": 0.94,
-        "corr": 0.91,
-        "edge_x": 22.4,
-        "beta_add": 1.2,
-        "status": "OPEN"
-      },
-      {
-        "pair": "GBP/CAD",
-        "side": "L GBP / S CAD",
-        "z": -1.99,
-        "carry_pct": 1.63,
-        "sd_pct": 0.38,
-        "corr": 0.94,
-        "edge_x": 8.5,
-        "beta_add": -0.1,
-        "status": "OPEN"
-      },
-      {
-        "pair": "AUD/CAD",
-        "side": "L AUD / S CAD",
-        "z": -2.66,
-        "carry_pct": 2.21,
-        "sd_pct": 1.13,
-        "corr": 0.86,
-        "edge_x": 34.7,
-        "beta_add": 0.5,
-        "status": "COOLDOWN(14d)"
-      },
-      {
         "pair": "AUD/BRL",
         "side": "L AUD / S BRL",
-        "z": -2.56,
-        "carry_pct": -6.63,
-        "sd_pct": 0.74,
-        "corr": 0.78,
-        "edge_x": 12.5,
+        "z": -2.53,
+        "carry_pct": -6.46,
+        "sd_pct": 0.8,
+        "corr": 0.79,
+        "edge_x": 13.3,
         "beta_add": -0.2,
         "status": "WATCH"
       },
       {
-        "pair": "MXN/KRW",
-        "side": "L MXN / L KRW",
-        "z": -2.55,
-        "carry_pct": 1.48,
-        "sd_pct": 3.09,
-        "corr": -0.69,
-        "edge_x": 36.3,
-        "beta_add": 2.0,
-        "status": "WATCH"
-      },
-      {
-        "pair": "GBP/CHF",
-        "side": "L GBP / S CHF",
-        "z": -2.37,
-        "carry_pct": 4.3,
-        "sd_pct": 0.33,
-        "corr": 0.96,
-        "edge_x": 8.9,
-        "beta_add": 1.1,
-        "status": "WATCH"
-      },
-      {
-        "pair": "AUD/CHF",
-        "side": "L AUD / S CHF",
-        "z": -2.25,
-        "carry_pct": 4.88,
-        "sd_pct": 1.25,
-        "corr": 0.81,
-        "edge_x": 32.1,
-        "beta_add": 1.7,
-        "status": "WATCH"
-      },
-      {
-        "pair": "AUD/JPY",
-        "side": "L AUD / S JPY",
-        "z": -2.16,
-        "carry_pct": 3.56,
-        "sd_pct": 1.98,
-        "corr": 0.5,
-        "edge_x": 48.3,
-        "beta_add": 1.8,
-        "status": "WATCH"
-      },
-      {
-        "pair": "AUD/NZD",
-        "side": "L AUD / S NZD",
-        "z": -2.01,
-        "carry_pct": 1.82,
-        "sd_pct": 1.01,
-        "corr": 0.89,
-        "edge_x": 22.9,
-        "beta_add": 0.0,
-        "status": "COOLDOWN(19d)"
+        "pair": "AUD/CAD",
+        "side": "L AUD / S CAD",
+        "z": -2.11,
+        "carry_pct": 2.19,
+        "sd_pct": 1.21,
+        "corr": 0.85,
+        "edge_x": 28.8,
+        "beta_add": 0.5,
+        "status": "COOLDOWN(12d)"
       }
     ],
     "e3_cooldowns": [
       {
         "pair": "AUD/NZD",
-        "remain_days": 19
+        "remain_days": 17
       },
       {
         "pair": "BRL/NZD",
-        "remain_days": 15
+        "remain_days": 13
       },
       {
         "pair": "AUD/CAD",
-        "remain_days": 14
+        "remain_days": 12
+      },
+      {
+        "pair": "EUR/CHF",
+        "remain_days": 20
       }
     ],
     "e3_recent_closed": [
+      {
+        "exit_date": "2026-11-30",
+        "pair": "EUR/CHF",
+        "entry_date": "2026-11-02",
+        "hd": 20,
+        "reason": "TF",
+        "raw_pnl": -1036
+      },
       {
         "exit_date": "2026-11-25",
         "pair": "AUD/NZD",
@@ -4461,42 +4375,34 @@
         "hd": 23,
         "reason": "TF",
         "raw_pnl": -582
-      },
-      {
-        "exit_date": "2026-09-16",
-        "pair": "AUD/BRL",
-        "entry_date": "2026-08-14",
-        "hd": 23,
-        "reason": "TP",
-        "raw_pnl": 26704
       }
     ],
     "e4_rows": [
       {
         "ccy": "EUR",
         "is_g10": true,
-        "cta": -0.78,
+        "cta": -0.8,
         "agree": 6,
         "vol60_pct": 0.32,
-        "carry_vs_usd": -1.56,
+        "carry_vs_usd": -1.59,
         "open": null
       },
       {
         "ccy": "GBP",
         "is_g10": true,
-        "cta": -0.56,
+        "cta": -0.58,
         "agree": 6,
         "vol60_pct": 0.35,
-        "carry_vs_usd": -0.03,
+        "carry_vs_usd": -0.07,
         "open": null
       },
       {
         "ccy": "AUD",
         "is_g10": true,
-        "cta": -0.75,
+        "cta": -0.74,
         "agree": 6,
         "vol60_pct": 0.43,
-        "carry_vs_usd": 0.55,
+        "carry_vs_usd": 0.51,
         "open": null
       },
       {
@@ -4504,85 +4410,85 @@
         "is_g10": true,
         "cta": -0.82,
         "agree": 6,
-        "vol60_pct": 0.46,
-        "carry_vs_usd": -1.27,
+        "vol60_pct": 0.45,
+        "carry_vs_usd": -1.24,
         "open": {
           "side": "SHORT",
           "dir": -1,
           "entry_date": "2026-09-17",
-          "hd": 51,
+          "hd": 53,
           "stage": 2,
-          "raw_pnl": 38842,
+          "raw_pnl": 39545,
           "raw_notional_1x": -846766
         }
       },
       {
         "ccy": "CAD",
         "is_g10": true,
-        "cta": -0.6,
-        "agree": 6,
-        "vol60_pct": 0.28,
-        "carry_vs_usd": -1.66,
+        "cta": -0.59,
+        "agree": 5,
+        "vol60_pct": 0.27,
+        "carry_vs_usd": -1.68,
         "open": null
       },
       {
         "ccy": "JPY",
         "is_g10": true,
-        "cta": -0.37,
+        "cta": -0.4,
         "agree": 6,
-        "vol60_pct": 0.46,
-        "carry_vs_usd": -3.01,
+        "vol60_pct": 0.39,
+        "carry_vs_usd": -3.04,
         "open": null
       },
       {
         "ccy": "CHF",
         "is_g10": true,
-        "cta": -0.49,
-        "agree": 6,
-        "vol60_pct": 0.4,
-        "carry_vs_usd": -4.33,
+        "cta": -0.51,
+        "agree": 5,
+        "vol60_pct": 0.39,
+        "carry_vs_usd": -4.47,
         "open": {
           "side": "SHORT",
           "dir": -1,
           "entry_date": "2026-08-14",
-          "hd": 75,
+          "hd": 77,
           "stage": 2,
-          "raw_pnl": 45603,
+          "raw_pnl": 48859,
           "raw_notional_1x": -1366105
         }
       },
       {
         "ccy": "BRL",
         "is_g10": false,
-        "cta": -0.83,
-        "agree": 6,
-        "vol60_pct": 1.42,
-        "carry_vs_usd": 7.18,
+        "cta": -0.71,
+        "agree": 5,
+        "vol60_pct": 1.5,
+        "carry_vs_usd": 6.97,
         "open": null
       },
       {
         "ccy": "MXN",
         "is_g10": false,
-        "cta": -0.84,
+        "cta": -0.83,
         "agree": 6,
         "vol60_pct": 0.75,
-        "carry_vs_usd": 2.25,
+        "carry_vs_usd": 2.22,
         "open": null
       },
       {
         "ccy": "KRW",
         "is_g10": false,
-        "cta": 0.47,
-        "agree": 5,
+        "cta": 0.51,
+        "agree": 6,
         "vol60_pct": 0.55,
-        "carry_vs_usd": -0.78,
+        "carry_vs_usd": -0.93,
         "open": {
           "side": "LONG",
           "dir": 1,
           "entry_date": "2026-09-30",
-          "hd": 42,
+          "hd": 44,
           "stage": 2,
-          "raw_pnl": 8945,
+          "raw_pnl": 14891,
           "raw_notional_1x": 976245
         }
       }
@@ -4664,12 +4570,12 @@
         0.009,
         0.023,
         1.0,
-        -0.078
+        -0.077
       ],
       [
         0.186,
         0.062,
-        -0.078,
+        -0.077,
         1.0
       ]
     ]
@@ -4679,7 +4585,7 @@
       {
         "cid": "TU",
         "name": "미 국채 2Y (TU)",
-        "pnl_11y": 142789,
+        "pnl_11y": 150431,
         "trades": 15,
         "wr": 46.7,
         "pf": 2.37,
@@ -4726,9 +4632,9 @@
       {
         "sp": "US_2s10s",
         "label": "미국 2s10s 커브 (UXY vs TU)",
-        "pnl_26y": 1321329,
+        "pnl_26y": 1318547,
         "shp_26y": 0.72,
-        "pnl_11y": 213397,
+        "pnl_11y": 213323,
         "shp_11y": 0.27,
         "oos_shp": 0.55,
         "is_shp": -0.2,
@@ -4741,29 +4647,29 @@
         "label": "미-독 2Y 스프레드 (TU vs DU)",
         "pnl_26y": 858492,
         "shp_26y": 0.49,
-        "pnl_11y": 35782,
+        "pnl_11y": 40273,
         "shp_11y": 0.05,
         "oos_shp": 0.45,
-        "is_shp": -0.67,
+        "is_shp": -0.66,
         "trades": 44,
         "wr": 27.3,
         "pf": 1.11
       }
     ],
     "e3_summary": {
-      "trades": 554,
+      "trades": 555,
       "tr_yr": 21.4,
-      "wr": 47.3,
+      "wr": 47.2,
       "pf": 1.13,
-      "carry_26y": 1029209,
-      "cost_26y": 862547
+      "carry_26y": 1029938,
+      "cost_26y": 863083
     },
     "e4_summary": {
       "trades": 340,
       "tr_yr": 13.1,
       "wr": 32.4,
       "pf": 1.18,
-      "carry_26y": 241073,
+      "carry_26y": 241567,
       "cost_26y": 163102
     },
     "e4_currencies": [
@@ -4793,8 +4699,8 @@
       },
       {
         "ccy": "NZD",
-        "pnl_26y": 284050,
-        "pnl_11y": -119762,
+        "pnl_26y": 284753,
+        "pnl_11y": -119059,
         "trades": 23,
         "wr": 30.4,
         "pf": 1.93
@@ -4817,8 +4723,8 @@
       },
       {
         "ccy": "CHF",
-        "pnl_26y": -218910,
-        "pnl_11y": -53826,
+        "pnl_26y": -215655,
+        "pnl_11y": -50571,
         "trades": 31,
         "wr": 32.3,
         "pf": 0.47
@@ -4841,125 +4747,125 @@
       },
       {
         "ccy": "KRW",
-        "pnl_26y": -3117,
-        "pnl_11y": -103388,
+        "pnl_26y": 2829,
+        "pnl_11y": -97442,
         "trades": 31,
         "wr": 25.8,
         "pf": 0.97
       }
     ],
     "hedge_proof": {
-      "fx4_avg": -101052,
-      "e1_avg": -2072,
-      "e2_avg": 1242,
-      "e4_avg": 12596
+      "fx4_avg": -100808,
+      "e1_avg": -1759,
+      "e2_avg": 936,
+      "e4_avg": 13175
     }
   },
   "stress_table": [
     {
       "label": "기준 비용 (1.0x: G10 2bp / EM 5bp · 출구 50D)",
       "shp_26y": 0.58,
-      "shp_11y": 0.68,
-      "tot_5y": 6278257,
+      "shp_11y": 0.69,
+      "tot_5y": 6313933,
       "mdd_11y": 2579675,
       "verdict": "기준선",
-      "a_26_ann": 516352,
+      "a_26_ann": 517409,
       "a_26_shp": 0.58,
-      "a_11_ann": 618251,
-      "a_11_shp": 0.68,
-      "b_26_ann": 487971,
+      "a_11_ann": 620913,
+      "a_11_shp": 0.69,
+      "b_26_ann": 487827,
       "b_26_shp": 0.64,
-      "b_11_ann": 547900,
+      "b_11_ann": 547523,
       "b_11_shp": 0.67,
-      "c_26_ann": 607377,
+      "c_26_ann": 608605,
       "c_26_shp": 0.71,
-      "c_11_ann": 499500,
+      "c_11_ann": 503728,
       "c_11_shp": 0.58
     },
     {
       "label": "비용 스트레스 1.5x (G10 3bp / EM 7.5bp)",
       "shp_26y": 0.47,
       "shp_11y": 0.51,
-      "tot_5y": 4980117,
+      "tot_5y": 5015405,
       "mdd_11y": 2708031,
       "verdict": "통과",
-      "a_26_ann": 409309,
+      "a_26_ann": 410386,
       "a_26_shp": 0.47,
-      "a_11_ann": 455519,
+      "a_11_ann": 458259,
       "a_11_shp": 0.51,
-      "b_26_ann": 335692,
+      "b_26_ann": 336565,
       "b_26_shp": 0.47,
-      "b_11_ann": 281806,
+      "b_11_ann": 281613,
       "b_11_shp": 0.37,
-      "c_26_ann": 510915,
+      "c_26_ann": 512169,
       "c_26_shp": 0.6,
-      "c_11_ann": 358370,
+      "c_11_ann": 362682,
       "c_11_shp": 0.42
     },
     {
       "label": "비용 스트레스 2.0x (G10 4bp / EM 10bp)",
       "shp_26y": 0.3,
       "shp_11y": 0.34,
-      "tot_5y": 3712347,
+      "tot_5y": 3744922,
       "mdd_11y": 3012793,
       "verdict": "주의",
-      "a_26_ann": 267770,
+      "a_26_ann": 268792,
       "a_26_shp": 0.3,
-      "a_11_ann": 306257,
+      "a_11_ann": 308864,
       "a_11_shp": 0.34,
-      "b_26_ann": 148774,
+      "b_26_ann": 149625,
       "b_26_shp": 0.25,
-      "b_11_ann": 186919,
+      "b_11_ann": 188200,
       "b_11_shp": 0.25,
-      "c_26_ann": 369672,
+      "c_26_ann": 370867,
       "c_26_shp": 0.43,
-      "c_11_ann": 215339,
+      "c_11_ann": 219415,
       "c_11_shp": 0.25
     },
     {
       "label": "추세 출구 단축 (40D · 6σ/7σ)",
       "shp_26y": 0.57,
       "shp_11y": 0.59,
-      "tot_5y": 6165477,
+      "tot_5y": 6202672,
       "mdd_11y": 2698674,
       "verdict": "통과",
-      "a_26_ann": 500822,
+      "a_26_ann": 501897,
       "a_26_shp": 0.57,
-      "a_11_ann": 531605,
+      "a_11_ann": 534457,
       "a_11_shp": 0.59,
-      "b_26_ann": 532417,
+      "b_26_ann": 533253,
       "b_26_shp": 0.7,
-      "b_11_ann": 497868,
+      "b_11_ann": 497527,
       "b_11_shp": 0.6,
-      "c_26_ann": 538335,
-      "c_26_shp": 0.62,
-      "c_11_ann": 341073,
-      "c_11_shp": 0.39
+      "c_26_ann": 539664,
+      "c_26_shp": 0.63,
+      "c_11_ann": 345865,
+      "c_11_shp": 0.4
     },
     {
       "label": "추세 출구 확대 (60D · 8σ/9σ)",
       "shp_26y": 0.68,
-      "shp_11y": 0.74,
-      "tot_5y": 6471446,
+      "shp_11y": 0.75,
+      "tot_5y": 6506831,
       "mdd_11y": 2595612,
       "verdict": "통과",
-      "a_26_ann": 603896,
+      "a_26_ann": 604835,
       "a_26_shp": 0.68,
-      "a_11_ann": 672815,
-      "a_11_shp": 0.74,
-      "b_26_ann": 542746,
+      "a_11_ann": 675415,
+      "a_11_shp": 0.75,
+      "b_26_ann": 542585,
       "b_26_shp": 0.66,
-      "b_11_ann": 560858,
+      "b_11_ann": 560473,
       "b_11_shp": 0.67,
-      "c_26_ann": 633810,
+      "c_26_ann": 634754,
       "c_26_shp": 0.74,
-      "c_11_ann": 526496,
+      "c_11_ann": 530184,
       "c_11_shp": 0.61
     }
   ],
   "analog_analysis": {
-    "as_of": "2026-11-26",
-    "window_60d": "2026-09-03 ~ 2026-11-26",
+    "as_of": "2026-11-30",
+    "window_60d": "2026-09-07 ~ 2026-11-30",
     "curve_days": [
       0,
       5,
@@ -4979,68 +4885,68 @@
       {
         "name": "US 2Y (60D)",
         "unit": "bp",
-        "val": 30.5,
-        "z26": 0.68
+        "val": 33.8,
+        "z26": 0.75
       },
       {
         "name": "US 10Y (60D)",
         "unit": "bp",
-        "val": 8.7,
-        "z26": 0.21
+        "val": 15.1,
+        "z26": 0.36
       },
       {
         "name": "DE 2Y (60D)",
         "unit": "bp",
-        "val": 9.5,
-        "z26": 0.28
+        "val": 5.2,
+        "z26": 0.17
       },
       {
         "name": "DE 10Y (60D)",
         "unit": "bp",
-        "val": -9.3,
-        "z26": -0.24
+        "val": -11.7,
+        "z26": -0.31
       },
       {
         "name": "US 2s10s 레벨",
         "unit": "bp",
-        "val": 21.3,
-        "z26": -0.92
+        "val": 22.9,
+        "z26": -0.91
       },
       {
         "name": "US 2s10s (60D)",
         "unit": "bp",
-        "val": -21.8,
-        "z26": -0.73
+        "val": -18.7,
+        "z26": -0.63
       },
       {
         "name": "US2-DE2 레벨",
         "unit": "bp",
-        "val": 159.6,
-        "z26": 0.67
+        "val": 165.1,
+        "z26": 0.72
       },
       {
         "name": "US2-DE2 (60D)",
         "unit": "bp",
-        "val": 21.0,
-        "z26": 0.6
+        "val": 28.6,
+        "z26": 0.83
       },
       {
         "name": "광의 달러 (60D)",
         "unit": "%",
-        "val": 4.5,
-        "z26": 1.28
+        "val": 4.8,
+        "z26": 1.36
       },
       {
         "name": "EUR (60D)",
         "unit": "%",
-        "val": -5.8,
-        "z26": -1.37
+        "val": -6.1,
+        "z26": -1.43
       },
       {
         "name": "JPY (60D)",
         "unit": "%",
-        "val": 2.2,
-        "z26": 0.4
+        "val": 3.3,
+        "z26": 0.63
       },
       {
         "name": "AUD (60D)",
@@ -5051,26 +4957,26 @@
       {
         "name": "CHF (60D)",
         "unit": "%",
-        "val": 3.3,
-        "z26": 0.92
+        "val": 3.2,
+        "z26": 0.91
       },
       {
         "name": "EM FX (60D)",
         "unit": "%",
-        "val": -8.2,
-        "z26": -1.53
+        "val": -7.3,
+        "z26": -1.36
       },
       {
         "name": "MOVE 레벨",
         "unit": "pt",
-        "val": 97.5,
-        "z26": 0.28
+        "val": 95.3,
+        "z26": 0.21
       },
       {
         "name": "SPX (60D)",
         "unit": "%",
-        "val": -7.6,
-        "z26": -1.2
+        "val": -5.6,
+        "z26": -0.94
       }
     ],
     "top8": [
@@ -5079,10 +4985,10 @@
         "date": "2021-11-26",
         "ym": "2021-11",
         "tag": "파월 매파전환(일시적 폐기)·오미크론",
-        "sim_all": 87.9,
-        "sim_rates": 83.0,
-        "sim_fx": 95.1,
-        "cosine": 0.87,
+        "sim_all": 91.1,
+        "sim_rates": 87.6,
+        "sim_fx": 95.6,
+        "cosine": 0.91,
         "levels": {
           "us2": 0.5,
           "us10": 1.48,
@@ -5191,9 +5097,9 @@
         "date": "2022-07-15",
         "ym": "2022-07",
         "tag": "연준 75bp 자이언트스텝·강달러·커브 역전",
-        "sim_all": 87.1,
-        "sim_rates": 86.5,
-        "sim_fx": 89.0,
+        "sim_all": 87.2,
+        "sim_rates": 82.8,
+        "sim_fx": 92.9,
         "cosine": 0.89,
         "levels": {
           "us2": 3.12,
@@ -5299,13 +5205,122 @@
       },
       {
         "rank": 3,
+        "date": "2025-01-03",
+        "ym": "2025-01",
+        "tag": "트럼프 관세·인플레 재점화 피크",
+        "sim_all": 85.9,
+        "sim_rates": 75.2,
+        "sim_fx": 96.5,
+        "cosine": 0.86,
+        "levels": {
+          "us2": 4.28,
+          "us10": 4.6,
+          "de2": 2.16,
+          "us_2s10s": 32.0,
+          "move": 93.0,
+          "eur": 1.031,
+          "jpy": 157.3,
+          "aud": 0.622,
+          "krw": 1471.0,
+          "usd_d60": 6.1,
+          "spx_d60": 2.2
+        },
+        "positions_2e": {
+          "e1": [
+            "US10Y SHORT (S2, 49d)",
+            "DE2Y LONG (S2, 114d)"
+          ],
+          "fx4_stress": 0.84,
+          "fx4_allow": true,
+          "fx4_pairs": []
+        },
+        "same_month": {
+          "ym": "2025-01",
+          "pnl": -104332,
+          "e1": -147826,
+          "e3": 43494,
+          "mdd": 112506
+        },
+        "fwd_months": [
+          {
+            "m": "M+1",
+            "span": "01-03~01-31",
+            "us2_bp": -8.0,
+            "us10_bp": -6.0,
+            "slp_bp": 2.0,
+            "usd_pct": -0.3,
+            "aud_pct": 0.0,
+            "spx_pct": 1.6,
+            "pnl": -87755,
+            "e1": -131249,
+            "e3": 43494,
+            "mdd": 112506
+          },
+          {
+            "m": "M+2",
+            "span": "01-31~02-28",
+            "us2_bp": -21.0,
+            "us10_bp": -33.0,
+            "slp_bp": -12.0,
+            "usd_pct": -1.1,
+            "aud_pct": -0.1,
+            "spx_pct": -1.4,
+            "pnl": -79429,
+            "e1": -103382,
+            "e3": 23952,
+            "mdd": 151696
+          },
+          {
+            "m": "M+3",
+            "span": "02-28~03-28",
+            "us2_bp": -8.0,
+            "us10_bp": 4.0,
+            "slp_bp": 12.0,
+            "usd_pct": -2.3,
+            "aud_pct": 1.2,
+            "spx_pct": -6.5,
+            "pnl": 395944,
+            "e1": 244425,
+            "e3": 151519,
+            "mdd": 190195
+          }
+        ],
+        "fwd_3m": {
+          "us2_bp": -37.0,
+          "us10_bp": -35.0,
+          "slp_bp": 2.0,
+          "usd_pct": -3.6,
+          "pnl": 228759,
+          "e1": 9794,
+          "e3": 218965,
+          "mdd": 215932,
+          "w4_pnl": -67221,
+          "curve_60d": [
+            0,
+            12233,
+            -64440,
+            -8320,
+            -87755,
+            -149757,
+            -114618,
+            -114840,
+            -167185,
+            109589,
+            141335,
+            232409,
+            228759
+          ]
+        }
+      },
+      {
+        "rank": 4,
         "date": "2016-01-07",
         "ym": "2016-01",
         "tag": "연준 첫 인상 직후·중국 서킷브레이커 쇼크",
-        "sim_all": 85.1,
-        "sim_rates": 71.5,
-        "sim_fx": 92.0,
-        "cosine": 0.83,
+        "sim_all": 85.9,
+        "sim_rates": 77.4,
+        "sim_fx": 89.0,
+        "cosine": 0.84,
         "levels": {
           "us2": 0.95,
           "us10": 2.15,
@@ -5410,14 +5425,14 @@
         }
       },
       {
-        "rank": 4,
+        "rank": 5,
         "date": "2015-08-07",
         "ym": "2015-08",
         "tag": "중국 8.11 위안화 절하 쇼크·증시 급락",
-        "sim_all": 84.7,
-        "sim_rates": 57.4,
-        "sim_fx": 93.1,
-        "cosine": 0.83,
+        "sim_all": 85.5,
+        "sim_rates": 61.3,
+        "sim_fx": 92.6,
+        "cosine": 0.84,
         "levels": {
           "us2": 0.72,
           "us10": 2.16,
@@ -5521,14 +5536,14 @@
         }
       },
       {
-        "rank": 5,
+        "rank": 6,
         "date": "2018-06-01",
         "ym": "2018-06",
         "tag": "연준 매파 인상·미-중 관세·EM 통화 약세",
-        "sim_all": 82.5,
-        "sim_rates": 73.3,
-        "sim_fx": 95.3,
-        "cosine": 0.81,
+        "sim_all": 84.6,
+        "sim_rates": 76.2,
+        "sim_fx": 95.0,
+        "cosine": 0.83,
         "levels": {
           "us2": 2.47,
           "us10": 2.9,
@@ -5629,370 +5644,261 @@
         }
       },
       {
-        "rank": 6,
-        "date": "2025-01-03",
-        "ym": "2025-01",
-        "tag": "트럼프 관세·인플레 재점화 피크",
-        "sim_all": 81.2,
-        "sim_rates": 68.5,
-        "sim_fx": 94.9,
-        "cosine": 0.81,
-        "levels": {
-          "us2": 4.28,
-          "us10": 4.6,
-          "de2": 2.16,
-          "us_2s10s": 32.0,
-          "move": 93.0,
-          "eur": 1.031,
-          "jpy": 157.3,
-          "aud": 0.622,
-          "krw": 1471.0,
-          "usd_d60": 6.1,
-          "spx_d60": 2.2
-        },
-        "positions_2e": {
-          "e1": [
-            "US10Y SHORT (S2, 49d)",
-            "DE2Y LONG (S2, 114d)"
-          ],
-          "fx4_stress": 0.84,
-          "fx4_allow": true,
-          "fx4_pairs": []
-        },
-        "same_month": {
-          "ym": "2025-01",
-          "pnl": -104332,
-          "e1": -147826,
-          "e3": 43494,
-          "mdd": 112506
-        },
-        "fwd_months": [
-          {
-            "m": "M+1",
-            "span": "01-03~01-31",
-            "us2_bp": -8.0,
-            "us10_bp": -6.0,
-            "slp_bp": 2.0,
-            "usd_pct": -0.3,
-            "aud_pct": 0.0,
-            "spx_pct": 1.6,
-            "pnl": -87755,
-            "e1": -131249,
-            "e3": 43494,
-            "mdd": 112506
-          },
-          {
-            "m": "M+2",
-            "span": "01-31~02-28",
-            "us2_bp": -21.0,
-            "us10_bp": -33.0,
-            "slp_bp": -12.0,
-            "usd_pct": -1.1,
-            "aud_pct": -0.1,
-            "spx_pct": -1.4,
-            "pnl": -79429,
-            "e1": -103382,
-            "e3": 23952,
-            "mdd": 151696
-          },
-          {
-            "m": "M+3",
-            "span": "02-28~03-28",
-            "us2_bp": -8.0,
-            "us10_bp": 4.0,
-            "slp_bp": 12.0,
-            "usd_pct": -2.3,
-            "aud_pct": 1.2,
-            "spx_pct": -6.5,
-            "pnl": 395944,
-            "e1": 244425,
-            "e3": 151519,
-            "mdd": 190195
-          }
-        ],
-        "fwd_3m": {
-          "us2_bp": -37.0,
-          "us10_bp": -35.0,
-          "slp_bp": 2.0,
-          "usd_pct": -3.6,
-          "pnl": 228759,
-          "e1": 9794,
-          "e3": 218965,
-          "mdd": 215932,
-          "w4_pnl": -67221,
-          "curve_60d": [
-            0,
-            12233,
-            -64440,
-            -8320,
-            -87755,
-            -149757,
-            -114618,
-            -114840,
-            -167185,
-            109589,
-            141335,
-            232409,
-            228759
-          ]
-        }
-      },
-      {
         "rank": 7,
-        "date": "2012-05-22",
-        "ym": "2012-05",
-        "tag": "그렉시트 공포·스페인 은행 위기·강달러",
-        "sim_all": 78.8,
-        "sim_rates": 33.0,
-        "sim_fx": 94.8,
-        "cosine": 0.77,
+        "date": "2005-08-19",
+        "ym": "2005-08",
+        "tag": "2005년 8월 금리 상승·플래트닝·달러 강세",
+        "sim_all": 81.3,
+        "sim_rates": 94.7,
+        "sim_fx": 79.4,
+        "cosine": 0.78,
         "levels": {
-          "us2": 0.29,
-          "us10": 1.77,
-          "de2": 0.06,
-          "us_2s10s": 148.0,
-          "move": 71.0,
-          "eur": 1.268,
-          "jpy": 80.0,
-          "aud": 0.981,
-          "krw": 1163.0,
-          "usd_d60": 4.2,
-          "spx_d60": -4.1
+          "us2": 4.02,
+          "us10": 4.21,
+          "de2": 2.2,
+          "us_2s10s": 18.0,
+          "move": 73.0,
+          "eur": 1.215,
+          "jpy": 110.5,
+          "aud": 0.751,
+          "krw": 1026.0,
+          "usd_d60": 2.5,
+          "spx_d60": 1.7
         },
         "positions_2e": {
           "e1": [
-            "US5Y LONG (S2, 30d)",
-            "DE10Y LONG (S2, 39d)"
+            "US2Y SHORT (S2, 21d)",
+            "DE10Y LONG (S2, 4d)"
           ],
-          "fx4_stress": 0.95,
+          "fx4_stress": 0.94,
           "fx4_allow": true,
           "fx4_pairs": [
-            "L KRW / S CHF (Z -1.0)"
+            "S CAD / S JPY (Z +1.2)",
+            "S CAD / L MXN (Z +2.7)"
           ]
         },
         "same_month": {
-          "ym": "2012-05",
-          "pnl": 224289,
-          "e1": 303286,
-          "e3": -78997,
-          "mdd": 65573
+          "ym": "2005-08",
+          "pnl": 63537,
+          "e1": -31138,
+          "e3": 94676,
+          "mdd": 163034
         },
         "fwd_months": [
           {
             "m": "M+1",
-            "span": "05-22~06-19",
-            "us2_bp": 0.0,
-            "us10_bp": -15.0,
-            "slp_bp": -15.0,
-            "usd_pct": -1.0,
-            "aud_pct": 3.8,
-            "spx_pct": 3.1,
-            "pnl": 31939,
-            "e1": 10372,
-            "e3": 21567,
-            "mdd": 184968
+            "span": "08-19~09-16",
+            "us2_bp": -4.0,
+            "us10_bp": 7.0,
+            "slp_bp": 11.0,
+            "usd_pct": -0.6,
+            "aud_pct": 2.1,
+            "spx_pct": 1.5,
+            "pnl": -230654,
+            "e1": -94607,
+            "e3": -136047,
+            "mdd": 230654
           },
           {
             "m": "M+2",
-            "span": "06-19~07-17",
-            "us2_bp": -5.0,
-            "us10_bp": -11.0,
-            "slp_bp": -6.0,
-            "usd_pct": 1.1,
-            "aud_pct": 1.2,
-            "spx_pct": 0.4,
-            "pnl": 47524,
-            "e1": 77322,
-            "e3": -29798,
-            "mdd": 101505
+            "span": "09-16~10-14",
+            "us2_bp": 28.0,
+            "us10_bp": 21.0,
+            "slp_bp": -7.0,
+            "usd_pct": 1.8,
+            "aud_pct": -2.0,
+            "spx_pct": -4.2,
+            "pnl": -195890,
+            "e1": -195890,
+            "e3": 0,
+            "mdd": 365991
           },
           {
             "m": "M+3",
-            "span": "07-17~08-14",
-            "us2_bp": 4.0,
-            "us10_bp": 23.0,
-            "slp_bp": 19.0,
-            "usd_pct": -0.5,
-            "aud_pct": 1.7,
-            "spx_pct": 2.9,
-            "pnl": -215837,
-            "e1": -177491,
-            "e3": -38345,
-            "mdd": 261413
+            "span": "10-14~11-11",
+            "us2_bp": 17.0,
+            "us10_bp": 9.0,
+            "slp_bp": -9.0,
+            "usd_pct": 2.5,
+            "aud_pct": -2.6,
+            "spx_pct": 4.0,
+            "pnl": 355359,
+            "e1": 358336,
+            "e3": -2977,
+            "mdd": 137798
           }
         ],
         "fwd_3m": {
-          "us2_bp": -1.0,
-          "us10_bp": -3.0,
-          "slp_bp": -2.0,
-          "usd_pct": -0.4,
-          "pnl": -136374,
-          "e1": -89798,
-          "e3": -46576,
-          "mdd": 349254,
-          "w4_pnl": -200520,
+          "us2_bp": 41.0,
+          "us10_bp": 36.0,
+          "slp_bp": -5.0,
+          "usd_pct": 3.7,
+          "pnl": -71185,
+          "e1": 67839,
+          "e3": -139024,
+          "mdd": 461855,
+          "w4_pnl": 68707,
           "curve_60d": [
             0,
-            64747,
-            178055,
-            53965,
-            31939,
-            -58663,
-            -6869,
-            53068,
-            79463,
-            93547,
-            -5070,
-            -108142,
-            -136374
+            -63614,
+            -104860,
+            -143026,
+            -230654,
+            -149244,
+            -294644,
+            -348094,
+            -426544,
+            -461855,
+            -199612,
+            -68798,
+            -71185
           ]
         }
       },
       {
         "rank": 8,
-        "date": "2005-10-26",
-        "ym": "2005-10",
-        "tag": "그린스펀 인상 후반부·고금리 플래트닝",
-        "sim_all": 78.8,
-        "sim_rates": 84.4,
-        "sim_fx": 75.5,
+        "date": "2015-02-19",
+        "ym": "2015-02",
+        "tag": "ECB QE 개시 직전·유럽 초저금리·강달러",
+        "sim_all": 78.1,
+        "sim_rates": 57.8,
+        "sim_fx": 87.2,
         "cosine": 0.75,
         "levels": {
-          "us2": 4.37,
-          "us10": 4.58,
-          "de2": 2.58,
-          "us_2s10s": 21.0,
-          "move": 82.0,
-          "eur": 1.207,
-          "jpy": 115.9,
-          "aud": 0.755,
-          "krw": 1043.0,
-          "usd_d60": 2.1,
-          "spx_d60": -4.4
+          "us2": 0.62,
+          "us10": 2.12,
+          "de2": -0.22,
+          "us_2s10s": 150.0,
+          "move": 98.0,
+          "eur": 1.137,
+          "jpy": 119.0,
+          "aud": 0.779,
+          "krw": 1102.0,
+          "usd_d60": 4.0,
+          "spx_d60": 1.2
         },
         "positions_2e": {
           "e1": [
-            "US2Y SHORT (S2, 18d)",
-            "DE2Y SHORT (S2, 10d)"
+            "DE10Y LONG (S2, 280d)"
           ],
-          "fx4_stress": 0.94,
+          "fx4_stress": 0.93,
           "fx4_allow": true,
           "fx4_pairs": [
-            "L EUR / S CHF (Z -1.0)"
+            "L AUD / S JPY (Z -0.6)"
           ]
         },
         "same_month": {
-          "ym": "2005-10",
-          "pnl": 97234,
-          "e1": 94840,
-          "e3": 2393,
-          "mdd": 167211
+          "ym": "2015-02",
+          "pnl": -144594,
+          "e1": -206621,
+          "e3": 62027,
+          "mdd": 212090
         },
         "fwd_months": [
           {
             "m": "M+1",
-            "span": "10-26~11-23",
-            "us2_bp": -2.0,
-            "us10_bp": -10.0,
-            "slp_bp": -7.0,
-            "usd_pct": 2.4,
-            "aud_pct": -2.3,
-            "spx_pct": 6.0,
-            "pnl": 366914,
-            "e1": 184220,
-            "e3": 182694,
-            "mdd": 137798
+            "span": "02-19~03-19",
+            "us2_bp": -1.0,
+            "us10_bp": -15.0,
+            "slp_bp": -14.0,
+            "usd_pct": 3.7,
+            "aud_pct": -1.9,
+            "spx_pct": -0.4,
+            "pnl": -258523,
+            "e1": 128132,
+            "e3": -386656,
+            "mdd": 420516
           },
           {
             "m": "M+2",
-            "span": "11-23~12-21",
-            "us2_bp": 9.0,
-            "us10_bp": 0.0,
-            "slp_bp": -9.0,
-            "usd_pct": -0.3,
-            "aud_pct": -0.6,
-            "spx_pct": -0.2,
-            "pnl": 489543,
-            "e1": 150104,
-            "e3": 339439,
-            "mdd": 92525
+            "span": "03-19~04-16",
+            "us2_bp": -12.0,
+            "us10_bp": -8.0,
+            "slp_bp": 5.0,
+            "usd_pct": -1.8,
+            "aud_pct": 2.0,
+            "spx_pct": 0.7,
+            "pnl": 222771,
+            "e1": 86109,
+            "e3": 136662,
+            "mdd": 110242
           },
           {
             "m": "M+3",
-            "span": "12-21~01-18",
-            "us2_bp": -11.0,
-            "us10_bp": -16.0,
-            "slp_bp": -4.0,
-            "usd_pct": -1.9,
-            "aud_pct": 1.9,
-            "spx_pct": 1.2,
-            "pnl": 22039,
-            "e1": -104178,
-            "e3": 126216,
-            "mdd": 123663
+            "span": "04-16~05-14",
+            "us2_bp": 6.0,
+            "us10_bp": 34.0,
+            "slp_bp": 28.0,
+            "usd_pct": -3.9,
+            "aud_pct": 3.5,
+            "spx_pct": 0.8,
+            "pnl": -470546,
+            "e1": -286085,
+            "e3": -184461,
+            "mdd": 540118
           }
         ],
         "fwd_3m": {
-          "us2_bp": -4.0,
-          "us10_bp": -25.0,
-          "slp_bp": -21.0,
-          "usd_pct": 0.1,
-          "pnl": 878496,
-          "e1": 230147,
-          "e3": 648349,
-          "mdd": 143067,
-          "w4_pnl": 738104,
+          "us2_bp": -7.0,
+          "us10_bp": 12.0,
+          "slp_bp": 19.0,
+          "usd_pct": -2.0,
+          "pnl": -506298,
+          "e1": -71844,
+          "e3": -434455,
+          "mdd": 647583,
+          "w4_pnl": -522786,
           "curve_60d": [
             0,
-            106960,
-            278238,
-            255905,
-            366914,
-            383132,
-            331157,
-            418166,
-            856457,
-            741771,
-            774097,
-            872215,
-            878496
+            56959,
+            25719,
+            -132912,
+            -258523,
+            -223949,
+            -185000,
+            8965,
+            -35753,
+            -326585,
+            -387793,
+            -495040,
+            -506298
           ]
         }
       }
     ],
     "summary": {
-      "avg_same_month": 22777,
-      "win_same_month": 4,
-      "avg_m1": 65771,
-      "win_m1": 6,
-      "avg_3m": 280381,
-      "med_3m": 167308,
-      "win_3m": 6,
-      "avg_e1_3m": 163572,
-      "avg_e3_3m": 116809,
-      "avg_mdd_3m": 235635,
-      "avg_w4_3m": 178778,
+      "avg_same_month": -27546,
+      "win_same_month": 3,
+      "avg_m1": -45233,
+      "win_m1": 4,
+      "avg_3m": 115431,
+      "med_3m": 54530,
+      "win_3m": 5,
+      "avg_e1_3m": 145528,
+      "avg_e3_3m": -30097,
+      "avg_mdd_3m": 312774,
+      "avg_w4_3m": 54820,
       "win_w4_3m": 4,
-      "avg_us10_3m_bp": 3.8,
-      "med_us10_3m_bp": -6.0,
-      "cnt_us10_down": 6,
-      "avg_slp_3m_bp": -17.0,
-      "cnt_flattening": 7,
-      "avg_usd_3m_pct": -0.16,
+      "avg_us10_3m_bp": 13.2,
+      "med_us10_3m_bp": 5.0,
+      "cnt_us10_down": 4,
+      "avg_slp_3m_bp": -12.4,
+      "cnt_flattening": 6,
+      "avg_usd_3m_pct": 0.09,
       "avg_curve_60d": [
         0,
-        20858,
-        46391,
-        54033,
-        65771,
-        52572,
-        85826,
-        107493,
-        198936,
-        216196,
-        254433,
-        285355,
-        280381
+        -1437,
+        -20539,
+        -19193,
+        -45233,
+        -34636,
+        -14666,
+        6197,
+        24159,
+        13226,
+        84879,
+        119366,
+        115431
       ]
     }
   }
