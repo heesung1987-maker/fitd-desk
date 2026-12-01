@@ -11,6 +11,30 @@ export function renderMomentumRecipe1Control(target) {
 }
 
 (function () {
+  const US_FUT_32_SPEC = {
+    TU:  { subDiv: 8, map: ['0', '1', '2', '3', '5', '6', '7', '8'] },
+    FV:  { subDiv: 4, map: ['0', '2', '5', '7'] },
+    TY:  { subDiv: 2, map: ['0', '5'] },
+    UXY: { subDiv: 2, map: ['0', '5'] },
+    WN:  { subDiv: 1, map: null },
+    US:  { subDiv: 1, map: null },
+  };
+  function fmtFutPx(cid, v, decFallback = 3) {
+    if (v === null || v === undefined || Number.isNaN(Number(v))) return '—';
+    const n = Number(v);
+    const spec = US_FUT_32_SPEC[String(cid || '').toUpperCase()];
+    if (!spec) return n.toLocaleString('en-US', { minimumFractionDigits: decFallback, maximumFractionDigits: decFallback });
+    const sign = n < 0 ? '-' : '';
+    const denom = 32 * spec.subDiv;
+    const totalTicks = Math.round(Math.abs(n) * denom);
+    const handle = Math.floor(totalTicks / denom);
+    const rem = totalTicks % denom;
+    const t32 = Math.floor(rem / spec.subDiv);
+    const sub = rem % spec.subDiv;
+    const t32Str = String(t32).padStart(2, '0');
+    if (spec.subDiv === 1) return `${sign}${handle}'${t32Str}`;
+    return `${sign}${handle}'${t32Str}.${spec.map[sub]}`;
+  }
   const WEIGHT_PROFILES = {
     W3: { id: 'W3', label: 'W3 단·중기 66% 집중 (레시피1)', weights: [0.14, 0.24, 0.28, 0.18, 0.10, 0.06] },
     W7: { id: 'W7', label: 'W7 중장기 85% 집중 (레시피2)', weights: [0.03, 0.05, 0.07, 0.20, 0.30, 0.35] },
@@ -380,8 +404,8 @@ export function renderMomentumRecipe1Control(target) {
             <div><strong>${esc(inst.id)}</strong> <span class="muted">${esc(inst.name)}</span></div>
             <div class="muted mono" style="font-size:11px;">${esc(inst.region)} · ${esc(inst.exchange)} · <strong>${esc(inst.contract)}</strong> (만기 ${esc(inst.expiry)})</div>
           </td>
-          <td class="num mono">
-            <div><strong>${num(inst.raw_close, 3)}</strong> <span class="muted" style="font-size:11px;">(신호가 ${num(inst.sig_close, 2)})</span></div>
+          <td class="num mono" title="십진수 ${num(inst.raw_close, 4)}">
+            <div><strong>${fmtFutPx(inst.id, inst.raw_close, 3)}</strong> <span class="muted" style="font-size:11px;">(신호가 ${num(inst.sig_close, 2)})</span></div>
             <div class="muted" style="font-size:11px;">MA20 ${num(inst.raw_ma20, 2)} / MA60 ${num(inst.raw_ma60, 2)}</div>
           </td>
           <td>

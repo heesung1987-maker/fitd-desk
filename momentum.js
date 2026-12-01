@@ -1,6 +1,6 @@
-import { configureMomentumCta, renderMomentumCta } from './momentum-cta.js?v=16';
+import { configureMomentumCta, renderMomentumCta } from './momentum-cta.js?v=17';
 import { renderMomentumSynergy } from './momentum-synergy.js?v=16';
-import { configureMomentumRecipe1Control, renderMomentumRecipe1Control } from './momentum-recipe1-control.js?v=16';
+import { configureMomentumRecipe1Control, renderMomentumRecipe1Control } from './momentum-recipe1-control.js?v=17';
 import { renderMomentumFxV2Monthly } from './momentum-fx-v2-monthly.js?v=16';
 import { renderMomentumV35 } from './momentum-v35.js?v=17';
 import { renderMomentumRadarV3 } from './momentum-radar-v3.js?v=17';

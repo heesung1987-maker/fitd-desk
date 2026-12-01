@@ -11,6 +11,30 @@ export function renderMomentumCta(target) {
 }
 
 (function () {
+  const US_FUT_32_SPEC = {
+    TU:  { subDiv: 8, map: ['0', '1', '2', '3', '5', '6', '7', '8'] },
+    FV:  { subDiv: 4, map: ['0', '2', '5', '7'] },
+    TY:  { subDiv: 2, map: ['0', '5'] },
+    UXY: { subDiv: 2, map: ['0', '5'] },
+    WN:  { subDiv: 1, map: null },
+    US:  { subDiv: 1, map: null },
+  };
+  function fmtFutPx(cid, v, decFallback = 3) {
+    if (v === null || v === undefined || Number.isNaN(Number(v))) return '—';
+    const n = Number(v);
+    const spec = US_FUT_32_SPEC[String(cid || '').toUpperCase()];
+    if (!spec) return n.toLocaleString('en-US', { minimumFractionDigits: decFallback, maximumFractionDigits: decFallback });
+    const sign = n < 0 ? '-' : '';
+    const denom = 32 * spec.subDiv;
+    const totalTicks = Math.round(Math.abs(n) * denom);
+    const handle = Math.floor(totalTicks / denom);
+    const rem = totalTicks % denom;
+    const t32 = Math.floor(rem / spec.subDiv);
+    const sub = rem % spec.subDiv;
+    const t32Str = String(t32).padStart(2, '0');
+    if (spec.subDiv === 1) return `${sign}${handle}'${t32Str}`;
+    return `${sign}${handle}'${t32Str}.${spec.map[sub]}`;
+  }
   const CORE_VARIANTS = ['BASE', 'TIER', 'STAGED_10_20', 'CTA_RECIPE2', 'FAST_3BEAT', 'SNIPER_S3'];
   const TOP_MODEL_ORDER = [
     'BASE',
@@ -532,8 +556,8 @@ export function renderMomentumCta(target) {
             <div><strong>${esc(r.id)}</strong> <span class="muted">${esc(r.label)}</span></div>
             <div class="muted mono" style="font-size:11.5px;">${esc(r.country)} · ${esc(r.contract)} · $${int(r.point_value)}/pt</div>
           </td>
-          <td class="num mono">
-            <div><strong>${num(r.price, 3)}</strong></div>
+          <td class="num mono" title="십진수 ${num(r.price, 4)}">
+            <div><strong>${fmtFutPx(r.id, r.price, 3)}</strong></div>
             <div class="muted" style="font-size:11.5px;">MA20 ${num(b.ma20, 2)} / MA60 ${num(b.ma60, 2)}</div>
           </td>
           <td>
@@ -896,10 +920,10 @@ export function renderMomentumCta(target) {
         ? `${t.entry_contract}→${t.exit_contract} (롤오버)`
         : (t.entry_contract || `${t.id}1`);
       const pxFlow = [
-        `진입 ${num(t.entry_price, 3)}`,
-        t.add_price ? `증액 ${num(t.add_price, 3)}` : null,
-        t.partial_tp_price ? `부분익절 ${num(t.partial_tp_price, 3)}` : null,
-        isOpen ? `현재가 ${num(t.last_raw_close || t.exit_price, 3)}` : `청산 ${num(t.exit_price, 3)}`
+        `진입 ${fmtFutPx(t.id, t.entry_price, 3)}`,
+        t.add_price ? `증액 ${fmtFutPx(t.id, t.add_price, 3)}` : null,
+        t.partial_tp_price ? `부분익절 ${fmtFutPx(t.id, t.partial_tp_price, 3)}` : null,
+        isOpen ? `현재가 ${fmtFutPx(t.id, t.last_raw_close || t.exit_price, 3)}` : `청산 ${fmtFutPx(t.id, t.exit_price, 3)}`
       ].filter(Boolean).join(' → ');
 
       return `
@@ -940,7 +964,7 @@ export function renderMomentumCta(target) {
           <td class="mono">${esc(t.entry_date)} → ${esc(t.exit_date)} (${int(t.hold_days)}일)</td>
           <td><strong>${esc(t.id)}</strong> <span class="mono muted">${esc(t.entry_contract || '')}</span></td>
           <td>${dirBadge(t.direction === 'LONG' || t.direction > 0 ? 1 : -1, String(t.direction))}</td>
-          <td class="mono" style="font-size:11.5px;">${num(t.entry_price, 3)} → ${num(t.exit_price, 3)}</td>
+          <td class="mono" style="font-size:11.5px;">${fmtFutPx(t.id, t.entry_price, 3)} → ${fmtFutPx(t.id, t.exit_price, 3)}</td>
           <td style="font-size:12px;color:#b45309;font-weight:600;">${esc(t.reject_reason || '4/6 주기 동의 미달')}</td>
           <td class="num mono ${clsPnl(netVal)}">
             <strong>${usd(netVal)}</strong><br>

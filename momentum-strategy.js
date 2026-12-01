@@ -27,6 +27,32 @@ const fmtNum = (v, d = 0) =>
     ? '—'
     : Number(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 
+const US_FUT_32_SPEC = {
+  TU:  { subDiv: 8, map: ['0', '1', '2', '3', '5', '6', '7', '8'] },
+  FV:  { subDiv: 4, map: ['0', '2', '5', '7'] },
+  TY:  { subDiv: 2, map: ['0', '5'] },
+  UXY: { subDiv: 2, map: ['0', '5'] },
+  WN:  { subDiv: 1, map: null },
+  US:  { subDiv: 1, map: null },
+};
+
+const fmtFutPx = (cid, v, decFallback = 3) => {
+  if (v == null || !Number.isFinite(Number(v))) return '—';
+  const n = Number(v);
+  const spec = US_FUT_32_SPEC[String(cid || '').toUpperCase()];
+  if (!spec) return fmtNum(n, decFallback);
+  const sign = n < 0 ? '-' : '';
+  const denom = 32 * spec.subDiv;
+  const totalTicks = Math.round(Math.abs(n) * denom);
+  const handle = Math.floor(totalTicks / denom);
+  const rem = totalTicks % denom;
+  const t32 = Math.floor(rem / spec.subDiv);
+  const sub = rem % spec.subDiv;
+  const t32Str = String(t32).padStart(2, '0');
+  if (spec.subDiv === 1) return `${sign}${handle}'${t32Str}`;
+  return `${sign}${handle}'${t32Str}.${spec.map[sub]}`;
+};
+
 const fmtSigned = (v, d = 2) => {
   if (v == null || !Number.isFinite(Number(v))) return '—';
   const n = Number(v);
@@ -243,7 +269,7 @@ function openFuturesOrderDialog(cid, suggestedSignedCt, engineTag = '2E-E1') {
       <label>체결 계약수 (Contracts)
         <input id="f-ct" type="number" min="1" max="5000" step="1" value="${absCt}" required>
       </label>
-      <label>체결 선물가격 (${esc(fq.contract)})
+      <label>체결 선물가격 (${esc(fq.contract)} · BBG ${esc(fmtFutPx(cid, livePx, 3))})
         <input id="f-px" type="number" step="any" value="${livePx}" required>
       </label>
       <label>대응 현물금리 (%)
@@ -431,7 +457,7 @@ function openClosePositionDialog(pos) {
         </select>
       </label>
       ${isFut && fq ? `
-      <label>청산 체결 선물가 (${esc(fq.contract)})
+      <label>청산 체결 선물가 (${esc(fq.contract)} · BBG ${esc(fmtFutPx(cid, fq.live_px, 3))})
         <input id="cl-fpx" type="number" step="any" value="${fq.live_px}" required>
       </label>` : ''}
     </div>
@@ -826,7 +852,7 @@ function renderCockpit(data, s, scaleMul) {
                   const hasPos = r.pos_ids.length > 0;
                   return `<tr>
                     <td><b>${esc(r.cid)}</b> <span class="muted">${esc(r.contract)}</span><div class="pair-sub">${esc(r.name)}</div></td>
-                    <td class="number"><b>${fmtNum(r.live_px, 3)}</b><div class="pair-sub ${clsVal(-(r.chg_bp || 0))}">${fmtSigned(r.chg_bp, 1)}bp (${fmtNum(r.live_yield_pct, 2)}%)</div></td>
+                    <td class="number" title="십진수 ${fmtNum(r.live_px, 4)}"><b>${fmtFutPx(r.cid, r.live_px, 3)}</b><div class="pair-sub ${clsVal(-(r.chg_bp || 0))}">${fmtSigned(r.chg_bp, 1)}bp (${fmtNum(r.live_yield_pct, 2)}%)</div></td>
                     <td class="number"><b class="${clsVal(r.target_ct)}">${fmtSigned(r.target_ct, 0)} ct</b>${!is2E ? `<div class="pair-sub">E1 ${fmtSigned(r.e1_ct, 1)} / E2 ${fmtSigned(r.e2_ct, 1)}</div>` : ''}</td>
                     <td class="number"><b>${fmtSigned(r.actual_ct, 0)} ct</b><div class="pair-sub">${fmtUsd(r.actual_dv01)}/bp</div></td>
                     <td class="number">${ordTxt}</td>
@@ -940,7 +966,7 @@ function renderCockpit(data, s, scaleMul) {
                   return `<tr>
                     <td><b>${esc(r.cid)}</b> <span class="muted">${esc(r.contract || '')}</span></td>
                     <td class="number"><b class="${clsVal(r.cta)}">${fmtSigned(r.cta, 2)}</b> <span class="muted">(${r.agree}/6)</span></td>
-                    <td class="number">${fmtNum(r.live_px, 3)}<div class="pair-sub ${clsVal(-(r.chg_bp || 0))}">${fmtSigned(r.chg_bp, 1)}bp</div></td>
+                    <td class="number" title="십진수 ${fmtNum(r.live_px, 4)}">${fmtFutPx(r.cid, r.live_px, 3)}<div class="pair-sub ${clsVal(-(r.chg_bp || 0))}">${fmtSigned(r.chg_bp, 1)}bp</div></td>
                     <td>${exitBar}</td>
                     <td class="number"><b class="${clsVal(tgtCt)}">${tgtCt ? fmtSigned(tgtCt, 0) + ' ct' : '—'}</b></td>
                     <td>${liveStatusPill(r.live_status)}</td>
