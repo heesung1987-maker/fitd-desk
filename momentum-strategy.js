@@ -1,5 +1,5 @@
 import { getChartTheme } from './chart-utils.js?v=16';
-import { renderPositionAnalyticsView, bindPositionAnalyticsEvents } from './position-analytics.js?v=3';
+import { renderPositionAnalyticsView, bindPositionAnalyticsEvents } from './position-analytics.js?v=4';
 
 let ctx = null;
 let a4Data = null;
@@ -152,16 +152,29 @@ function reconcileFromLiveState(statePositions, lo) {
           pnlUsd = side1 * ct * (lp - ep) * (FUT_PV_USD[cid1] || 1000);
         }
       } else if (cls === 'FX') {
+        const toUsdUnit = (ccy, q) => {
+          const n = Number(q || 0);
+          if (!Number.isFinite(n) || n <= 0) return null;
+          if (ccy === 'CAD') return n > 1.0 ? 1.0 / n : n;
+          if (ccy === 'JPY' && n > 10) return 1.0 / n;
+          if (ccy === 'KRW' && n > 100) return 1.0 / n;
+          if (ccy === 'MXN' && n > 3) return 1.0 / n;
+          if (ccy === 'BRL' && n > 1.5) return 1.0 / n;
+          if (ccy === 'CHF' && n < 1.0) return 1.0 / n;
+          return n;
+        };
         const c1 = LEG_TO_CCY[p.leg1];
         const c2 = p.leg2 ? LEG_TO_CCY[p.leg2] : null;
         let fxPnl = 0;
         if (c1 && lo?.fx_quotes?.[c1] && Number(p.entry_quote1) > 0) {
-          const cur1 = Number(lo.fx_quotes[c1].fitd_quote || lo.fx_quotes[c1].live_spot || 0);
-          if (cur1 > 0) fxPnl += side1 * s1 * Math.log(cur1 / Number(p.entry_quote1));
+          const u1Now = toUsdUnit(c1, lo.fx_quotes[c1].fitd_quote || lo.fx_quotes[c1].live_spot);
+          const u1Ent = toUsdUnit(c1, p.entry_quote1);
+          if (u1Now && u1Ent) fxPnl += side1 * s1 * Math.log(u1Now / u1Ent);
         }
         if (c2 && lo?.fx_quotes?.[c2] && Number(p.entry_quote2) > 0) {
-          const cur2 = Number(lo.fx_quotes[c2].fitd_quote || lo.fx_quotes[c2].live_spot || 0);
-          if (cur2 > 0) fxPnl += side2 * s2 * Math.log(cur2 / Number(p.entry_quote2));
+          const u2Now = toUsdUnit(c2, lo.fx_quotes[c2].fitd_quote || lo.fx_quotes[c2].live_spot);
+          const u2Ent = toUsdUnit(c2, p.entry_quote2);
+          if (u2Now && u2Ent) fxPnl += side2 * s2 * Math.log(u2Now / u2Ent);
         }
         pnlUsd = fxPnl;
       }

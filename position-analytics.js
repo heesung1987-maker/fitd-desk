@@ -103,10 +103,26 @@ const INVERSE_USD_CCYS = new Set(['JPY', 'CAD', 'CHF', 'MXN', 'BRL', 'KRW']);
 function fxMarketLabel(ccy) {
   return INVERSE_USD_CCYS.has(ccy) ? `USD/${ccy}` : `${ccy}/USD`;
 }
-function fitdToMarketSpot(ccy, fitdQuote) {
-  const n = Number(fitdQuote || 0);
+/**
+ * Converts a FITD quote (or manually entered quote) to canonical `USD per 1 unit of ccy`
+ * matching `Math.exp(asset_history / 100)`.
+ * Handles CAD's `neg_log_100` quirk where `fitd_quote` stores market `USD/CAD` (~1.42) instead of `1/1.42`.
+ */
+function quoteToUsdPerUnit(ccy, q) {
+  const n = Number(q || 0);
   if (!Number.isFinite(n) || n <= 0) return null;
-  return INVERSE_USD_CCYS.has(ccy) ? 1.0 / n : n;
+  if (ccy === 'CAD') return n > 1.0 ? 1.0 / n : n;
+  if (ccy === 'JPY' && n > 10) return 1.0 / n;
+  if (ccy === 'KRW' && n > 100) return 1.0 / n;
+  if (ccy === 'MXN' && n > 3) return 1.0 / n;
+  if (ccy === 'BRL' && n > 1.5) return 1.0 / n;
+  if (ccy === 'CHF' && n < 1.0) return 1.0 / n; // market USD/CHF ~0.84 vs FITD CHF/USD ~1.19
+  return n;
+}
+function fitdToMarketSpot(ccy, q) {
+  const u = quoteToUsdPerUnit(ccy, q);
+  if (!u) return null;
+  return INVERSE_USD_CCYS.has(ccy) ? 1.0 / u : u;
 }
 function spotDecimals(ccy) {
   if (ccy === 'KRW') return 1;
@@ -240,18 +256,20 @@ function buildUnifiedBook(stateObj, a4Data, ledgerObj) {
     } else if (cls === 'FX') {
       const c1 = LEG_TO_CCY[p.leg1];
       const c2 = p.leg2 ? LEG_TO_CCY[p.leg2] : null;
-      const q1Now = c1 && lo.fx_quotes?.[c1] ? Number(lo.fx_quotes[c1].fitd_quote || lo.fx_quotes[c1].live_spot || 0) : 0;
-      const q2Now = c2 && lo.fx_quotes?.[c2] ? Number(lo.fx_quotes[c2].fitd_quote || lo.fx_quotes[c2].live_spot || 0) : 0;
-      leg1PnlUsd = (q1Now > 0 && entryQ1 > 0) ? side1 * s1 * Math.log(q1Now / entryQ1) : 0;
-      leg2PnlUsd = (p.leg2 && q2Now > 0 && entryQ2 > 0) ? side2 * s2 * Math.log(q2Now / entryQ2) : 0;
-      if (p.leg2 && q1Now > 0 && q2Now > 0) {
-        curPx = q1Now / q2Now;
-        if (entryQ1 > 0 && entryQ2 > 0) {
-          moveMetric = side1 * 100 * Math.log(curPx / (entryQ1 / entryQ2));
+      const u1Now = c1 && lo.fx_quotes?.[c1] ? quoteToUsdPerUnit(c1, lo.fx_quotes[c1].fitd_quote || lo.fx_quotes[c1].live_spot) : null;
+      const u2Now = c2 && lo.fx_quotes?.[c2] ? quoteToUsdPerUnit(c2, lo.fx_quotes[c2].fitd_quote || lo.fx_quotes[c2].live_spot) : null;
+      const u1Ent = c1 ? quoteToUsdPerUnit(c1, entryQ1) : null;
+      const u2Ent = c2 ? quoteToUsdPerUnit(c2, entryQ2) : null;
+      leg1PnlUsd = (u1Now && u1Ent) ? side1 * s1 * Math.log(u1Now / u1Ent) : 0;
+      leg2PnlUsd = (p.leg2 && u2Now && u2Ent) ? side2 * s2 * Math.log(u2Now / u2Ent) : 0;
+      if (p.leg2 && u1Now && u2Now) {
+        curPx = u1Now / u2Now;
+        if (u1Ent && u2Ent) {
+          moveMetric = side1 * 100 * Math.log(curPx / (u1Ent / u2Ent));
         }
-      } else if (q1Now > 0) {
-        curPx = q1Now;
-        if (entryQ1 > 0) moveMetric = side1 * 100 * Math.log(curPx / entryQ1);
+      } else if (u1Now) {
+        curPx = fitdToMarketSpot(c1, u1Now);
+        if (u1Ent) moveMetric = side1 * 100 * Math.log(u1Now / u1Ent);
       }
       if (p.status === 'OPEN' && (p._browser_local || entDt === todayStr)) {
         unrealUsd = leg1PnlUsd + leg2PnlUsd;
@@ -355,10 +373,12 @@ function buildUnifiedBook(stateObj, a4Data, ledgerObj) {
     if (t1 && t2 && !usedIds.has(t1.id) && !usedIds.has(t2.id) && t1.side1 * t2.side1 < 0) {
       usedIds.add(t1.id);
       usedIds.add(t2.id);
-      const q1Now = lo.fx_quotes?.[c1]?.fitd_quote || 0;
-      const q2Now = lo.fx_quotes?.[c2]?.fitd_quote || 0;
-      const curCross = q1Now > 0 && q2Now > 0 ? q1Now / q2Now : null;
-      const entCross = t1.entry_quote1 > 0 && t2.entry_quote1 > 0 ? t1.entry_quote1 / t2.entry_quote1 : null;
+      const u1Now = quoteToUsdPerUnit(c1, lo.fx_quotes?.[c1]?.fitd_quote || lo.fx_quotes?.[c1]?.live_spot);
+      const u2Now = quoteToUsdPerUnit(c2, lo.fx_quotes?.[c2]?.fitd_quote || lo.fx_quotes?.[c2]?.live_spot);
+      const u1Ent = quoteToUsdPerUnit(c1, t1.entry_quote1);
+      const u2Ent = quoteToUsdPerUnit(c2, t2.entry_quote1);
+      const curCross = u1Now && u2Now ? u1Now / u2Now : null;
+      const entCross = u1Ent && u2Ent ? u1Ent / u2Ent : null;
       const mvPct = curCross && entCross ? t1.side1 * 100 * Math.log(curCross / entCross) : null;
       const totU = (t1.unrealized_pnl_usd || 0) + (t2.unrealized_pnl_usd || 0);
       const totR = (t1.realized_pnl_usd || 0) + (t2.realized_pnl_usd || 0);
@@ -604,7 +624,11 @@ function buildModelPositions(a4Data) {
       holding_days: op.hd || 0,
       entry_quote1: q1?.fitd_quote || null,
       entry_quote2: q2?.fitd_quote || null,
-      cur_px: q1?.fitd_quote && q2?.fitd_quote ? q1.fitd_quote / q2.fitd_quote : null,
+      cur_px: (() => {
+        const u1 = quoteToUsdPerUnit(c1, q1?.fitd_quote || q1?.live_spot);
+        const u2 = quoteToUsdPerUnit(c2, q2?.fitd_quote || q2?.live_spot);
+        return u1 && u2 ? u1 / u2 : null;
+      })(),
       lots_count: 1,
       total_pnl_usd: op.raw_pnl || 0,
       unrealized_pnl_usd: op.raw_pnl || 0,
@@ -833,8 +857,10 @@ function buildFxPairSeries(pos, stateObj, a4Data, lookback) {
   const c1 = LEG_TO_CCY[l1], c2 = l2 ? LEG_TO_CCY[l2] : null;
   const q1 = c1 ? lo.fx_quotes?.[c1] : null;
   const q2 = c2 ? lo.fx_quotes?.[c2] : null;
-  if (lo.live_date && q1?.fitd_quote && (!l2 || q2?.fitd_quote)) {
-    const liveVal = l2 ? Number(q1.fitd_quote) / Number(q2.fitd_quote) : Number(q1.fitd_quote);
+  const u1Live = c1 && q1 ? quoteToUsdPerUnit(c1, q1.fitd_quote || q1.live_spot) : null;
+  const u2Live = c2 && q2 ? quoteToUsdPerUnit(c2, q2.fitd_quote || q2.live_spot) : null;
+  if (lo.live_date && u1Live && (!l2 || u2Live)) {
+    const liveVal = l2 ? u1Live / u2Live : u1Live;
     if (dates[dates.length - 1] === lo.live_date) pxArr[pxArr.length - 1] = liveVal;
     else { dates.push(lo.live_date); pxArr.push(liveVal); }
   }
@@ -982,9 +1008,11 @@ function renderTechPanel(pos, stateObj, a4Data) {
     }
     const bars = fxPair.bars;
     const last = bars[bars.length - 1];
-    const entryCross = pos.leg2 && pos.entry_quote1 > 0 && pos.entry_quote2 > 0
-      ? pos.entry_quote1 / pos.entry_quote2
-      : (pos.entry_quote1 > 0 ? pos.entry_quote1 : null);
+    const u1Ent = quoteToUsdPerUnit(fxPair.c1, pos.entry_quote1);
+    const u2Ent = pos.leg2 ? quoteToUsdPerUnit(fxPair.c2, pos.entry_quote2) : null;
+    const entryCross = pos.leg2 && u1Ent && u2Ent
+      ? u1Ent / u2Ent
+      : (u1Ent || null);
 
     const w = 1040, hMain = 235, hSub = 120, padL = 74, padR = 72, padT = 26, padB = 26;
     const x = (i) => padL + (i * (w - padL - padR)) / Math.max(1, bars.length - 1);
@@ -1250,9 +1278,12 @@ export function renderPositionAnalyticsView(a4Data, stateObj, ledgerObj) {
             <tbody>
               ${inspectList.map((p) => {
                 const isSel = selPos && selPos.id === p.id;
+                const c1p = LEG_TO_CCY[p.leg1], c2p = p.leg2 ? LEG_TO_CCY[p.leg2] : null;
+                const u1p = c1p ? quoteToUsdPerUnit(c1p, p.entry_quote1) : null;
+                const u2p = c2p ? quoteToUsdPerUnit(c2p, p.entry_quote2) : null;
                 const avgTxt = p.asset_class === 'Rates' && p.entry_futures_px
                   ? fmtFutPx(p.core_id, p.entry_futures_px, 3)
-                  : (p.leg2 && p.entry_quote1 && p.entry_quote2 ? fmtNum(p.entry_quote1 / p.entry_quote2, 4) : (p.entry_quote1 ? fmtNum(p.entry_quote1, 4) : '—'));
+                  : (p.leg2 && u1p && u2p ? fmtNum(u1p / u2p, 4) : (u1p ? fmtNum(fitdToMarketSpot(c1p, u1p), spotDecimals(c1p)) : '—'));
                 const curTxt = p.asset_class === 'Rates' && p.cur_px
                   ? fmtFutPx(p.core_id, p.cur_px, 3)
                   : (p.cur_px ? fmtNum(p.cur_px, 4) : '—');
@@ -1328,9 +1359,12 @@ export function renderPositionAnalyticsView(a4Data, stateObj, ledgerObj) {
             </thead>
             <tbody>
               ${filteredHist.map((t) => {
+                const c1t = LEG_TO_CCY[t.leg1], c2t = t.leg2 ? LEG_TO_CCY[t.leg2] : null;
+                const u1t = c1t ? quoteToUsdPerUnit(c1t, t.entry_quote1) : null;
+                const u2t = c2t ? quoteToUsdPerUnit(c2t, t.entry_quote2) : null;
                 const entPxTxt = t.asset_class === 'Rates' && t.entry_futures_px
                   ? fmtFutPx(t.core_id, t.entry_futures_px, 3)
-                  : (t.leg2 && t.entry_quote1 && t.entry_quote2 ? fmtNum(t.entry_quote1 / t.entry_quote2, 4) : (t.entry_quote1 ? fmtNum(t.entry_quote1, 4) : '—'));
+                  : (t.leg2 && u1t && u2t ? fmtNum(u1t / u2t, 4) : (u1t ? fmtNum(fitdToMarketSpot(c1t, u1t), spotDecimals(c1t)) : '—'));
                 const endPxVal = t.status === 'CLOSED' ? (t.exit_futures_px || t.exit_quote1) : (t.cur_px || null);
                 const endPxTxt = t.asset_class === 'Rates' && endPxVal
                   ? fmtFutPx(t.core_id, endPxVal, 3)
