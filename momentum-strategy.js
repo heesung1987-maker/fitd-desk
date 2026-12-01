@@ -1,11 +1,13 @@
 import { getChartTheme } from './chart-utils.js?v=16';
+import { renderPositionAnalyticsView, bindPositionAnalyticsEvents } from './position-analytics.js?v=1';
 
 let ctx = null;
 let a4Data = null;
+let ledgerData = null;
 let lastStateKey = null;
 let loading = false;
 
-let activeTab = 'COCKPIT'; // 'COCKPIT' | 'ANALOG' | 'PERF' | 'RULES' | 'AUDIT'
+let activeTab = 'COCKPIT'; // 'COCKPIT' | 'MY_POS' | 'ANALOG' | 'PERF' | 'RULES' | 'AUDIT'
 let selectedSetting = 'A'; // 'A' (2E 50/50 Vol $0.8M default) | 'B' (2E Soft Hybrid) | 'C' (4E W4 Ref)
 let customVolM = 0.8;      // Linear scaler for Setting A (0.4, 0.6, 0.8, 1.0, 1.2)
 let perfPeriod = '11Y';    // '11Y' | '26Y' | 'REGIMES'
@@ -1692,6 +1694,12 @@ export async function renderMomentumStrategy(target) {
     target.innerHTML = `<div class="panel" style="padding:20px;color:#dc2626;"><b>데이터 오류:</b> ${esc(data?.error || '스냅샷을 불러올 수 없습니다.')}</div>`;
     return;
   }
+  if (activeTab === 'MY_POS') {
+    try {
+      const lr = await fetch('/api/desk-ledger?t=' + Date.now(), { cache: 'no-store' });
+      if (lr.ok) ledgerData = await lr.json();
+    } catch (e) {}
+  }
 
   const s = data.settings?.[selectedSetting] || data.settings?.A;
   const lo = data.live_overlay || {};
@@ -1705,6 +1713,7 @@ export async function renderMomentumStrategy(target) {
       <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;">
         <div class="segmented" role="group" aria-label="2엔진 화면 전환">
           <button type="button" data-a4-tab="COCKPIT" class="${activeTab === 'COCKPIT' ? 'on' : ''}">실시간 운용·액션</button>
+          <button type="button" data-a4-tab="MY_POS" class="${activeTab === 'MY_POS' ? 'on' : ''}">포지션 성과분석</button>
           <button type="button" data-a4-tab="ANALOG" class="${activeTab === 'ANALOG' ? 'on' : ''}">싱크로율 분석 (TOP 8)</button>
           <button type="button" data-a4-tab="PERF" class="${activeTab === 'PERF' ? 'on' : ''}">성과·월간 분석</button>
           <button type="button" data-a4-tab="RULES" class="${activeTab === 'RULES' ? 'on' : ''}">전략 룰북</button>
@@ -1738,6 +1747,8 @@ export async function renderMomentumStrategy(target) {
     ${
       activeTab === 'COCKPIT'
         ? renderCockpit(data, s, scaleMul)
+        : activeTab === 'MY_POS'
+        ? renderPositionAnalyticsView(data, ctx?.getState?.(), ledgerData)
         : activeTab === 'ANALOG'
         ? renderAnalogView(data)
         : activeTab === 'PERF'
@@ -1810,31 +1821,36 @@ export async function renderMomentumStrategy(target) {
   const gotoBook = target.querySelector('#a4-goto-book');
   if (gotoBook) gotoBook.onclick = () => ctx.setTab('book');
 
+  const triggerLedgerCsv = () => {
+    const isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.port === '8090';
+    if (isLocal) {
+      window.open('/api/desk-ledger.csv', '_blank');
+      return;
+    }
+    const allPos = ctx?.getState?.()?.positions || [];
+    const rows = [['id', 'status', 'strategy', 'asset_class', 'name', 'signal_date', 'entry_date', 'exit_date', 'side1', 'side2', 'leg1_size', 'leg2_size', 'contracts', 'entry_futures_px', 'entry_quote1', 'entry_quote2', 'realized_pnl', 'unrealized_pnl', 'pnl_currency', 'notes']];
+    allPos.forEach((p) => {
+      const mm = p.momentum_meta || {};
+      rows.push([
+        p.id, p.status, p.strategy, p.asset_class, p.name,
+        p.signal_date || '', p.entry_date || '', p.exit_date || '',
+        p.side1 || 0, p.side2 || 0, p.leg1_size || 0, p.leg2_size || 0,
+        mm.contracts || '', mm.entry_futures_px || '',
+        p.entry_quote1 || '', p.entry_quote2 || '',
+        p.realized_pnl || 0, p.unrealized_pnl || 0, p.pnl_currency || 'USD', p.notes || '',
+      ]);
+    });
+    downloadCsv(`fitd_desk_trade_ledger_${todayKst()}.csv`, rows);
+    ctx.toast('성과 분석용 거래 백데이터 CSV를 다운로드했습니다.');
+  };
+
+  if (activeTab === 'MY_POS') {
+    bindPositionAnalyticsEvents(target, () => renderMomentumStrategy(target), triggerLedgerCsv);
+  }
+
   const ledgerCsvBtn = target.querySelector('#a4-ledger-csv');
   if (ledgerCsvBtn) {
-    ledgerCsvBtn.onclick = async () => {
-      const isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.port === '8090';
-      if (isLocal) {
-        window.open('/api/desk-ledger.csv', '_blank');
-        return;
-      }
-      // On GitHub Pages, combine live ctx.getState().positions (server + browser-local) into clean UTF-8-SIG CSV
-      const allPos = ctx?.getState?.()?.positions || [];
-      const rows = [['id', 'status', 'strategy', 'asset_class', 'name', 'signal_date', 'entry_date', 'exit_date', 'side1', 'side2', 'leg1_size', 'leg2_size', 'contracts', 'entry_futures_px', 'entry_quote1', 'entry_quote2', 'realized_pnl', 'unrealized_pnl', 'pnl_currency', 'notes']];
-      allPos.forEach((p) => {
-        const mm = p.momentum_meta || {};
-        rows.push([
-          p.id, p.status, p.strategy, p.asset_class, p.name,
-          p.signal_date || '', p.entry_date || '', p.exit_date || '',
-          p.side1 || 0, p.side2 || 0, p.leg1_size || 0, p.leg2_size || 0,
-          mm.contracts || '', mm.entry_futures_px || '',
-          p.entry_quote1 || '', p.entry_quote2 || '',
-          p.realized_pnl || 0, p.unrealized_pnl || 0, p.pnl_currency || 'USD', p.notes || '',
-        ]);
-      });
-      downloadCsv(`fitd_desk_trade_ledger_${todayKst()}.csv`, rows);
-      ctx.toast('성과 분석용 거래 백데이터 CSV를 다운로드했습니다.');
-    };
+    ledgerCsvBtn.onclick = triggerLedgerCsv;
   }
 
   const syncLocalBtn = target.querySelector('#a4-sync-local-to-server');
