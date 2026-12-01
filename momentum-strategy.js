@@ -181,7 +181,10 @@ function reconcileFromLiveState(statePositions, lo) {
       contracts: ctVal,
       core_id: cid1,
       contract: mmeta?.contract || null,
-      entry_futures_px: mmeta?.entry_futures_px || null,
+      entry_futures_px: mmeta?.entry_futures_px != null ? Number(mmeta.entry_futures_px) : null,
+      average_entry_quote1: Number(p.average_entry_quote1 ?? p.entry_quote1 ?? 0),
+      average_entry_quote2: p.leg2 ? Number(p.average_entry_quote2 ?? p.entry_quote2 ?? 0) : null,
+      lots_count: Array.isArray(p.lots) && p.lots.length ? p.lots.length : 1,
       current_leg1_size: s1,
       current_leg2_size: s2,
       pnl_currency: pnlCcy,
@@ -452,7 +455,7 @@ function openFuturesOrderDialog(cid, suggestedSignedCt, engineTag = '2E-E1') {
     try {
       const c = Math.max(1, Math.round(Number($('#f-ct').value) || 1));
       const side1 = Number($('#f-side').value);
-      await ctx.api('/api/positions', {
+      const res = await ctx.api('/api/positions', {
         action: 'manual_open',
         shape: 'SINGLE',
         strategy: 'MOMENTUM',
@@ -473,7 +476,12 @@ function openFuturesOrderDialog(cid, suggestedSignedCt, engineTag = '2E-E1') {
         notes: $('#f-notes').value,
       });
       $('#position-dialog').close();
-      ctx.toast(`${fq.contract} ${side1 < 0 ? 'SHORT' : 'LONG'} ${c}계약 등록 완료 (#book 동기화)`);
+      const msg = res?.merged
+        ? `${fq.contract} ${side1 < 0 ? 'SHORT' : 'LONG'} +${c}계약 기존 포지션 합산 완료 (평단 자동 갱신)`
+        : res?.netted
+        ? `${fq.contract} 반대 방향 ${c}계약 자동 상계 처리 완료`
+        : `${fq.contract} ${side1 < 0 ? 'SHORT' : 'LONG'} ${c}계약 등록 완료 (#book 동기화)`;
+      ctx.toast(msg);
       lastStateKey = null;
       await ctx.onChange(true);
     } catch (err) {
@@ -549,7 +557,7 @@ function openFxOrderDialog({ mode = 'SINGLE', ccy1, ccy2 = null, side1 = 1, side
     const btn = $('#a4-dialog-submit');
     btn.disabled = true;
     try {
-      await ctx.api('/api/positions', {
+      const res = await ctx.api('/api/positions', {
         action: 'manual_open',
         shape: isPair ? 'PAIR' : 'SINGLE',
         strategy: $('#fx-strat').value.trim() || strategy,
@@ -566,7 +574,14 @@ function openFxOrderDialog({ mode = 'SINGLE', ccy1, ccy2 = null, side1 = 1, side
         notes: $('#fx-notes').value,
       });
       $('#position-dialog').close();
-      ctx.toast(`${isPair ? `${ccy1}/${ccy2}` : ccy1} FX 포지션 등록 완료 (#book 동기화)`);
+      const fxNm = isPair ? `${ccy1}/${ccy2}` : ccy1;
+      ctx.toast(
+        res?.merged
+          ? `${fxNm} 기존 포지션 합산 완료 (평단 자동 갱신)`
+          : res?.netted
+          ? `${fxNm} 반대 방향 자동 상계 처리 완료`
+          : `${fxNm} FX 포지션 등록 완료 (#book 동기화)`
+      );
       lastStateKey = null;
       await ctx.onChange(true);
     } catch (err) {
@@ -1238,7 +1253,7 @@ function renderCockpit(data, s, scaleMul) {
         openPositions.length
           ? `<div class="table-scroll">
               <table class="wide-table" style="font-size:12px;">
-                <thead><tr><th>포지션</th><th>전략</th><th>시그널 / 진입일</th><th class="number">현재 규모</th><th class="number">미실현 손익 (USD)</th><th>상태</th><th style="text-align:right;">액션</th></tr></thead>
+                <thead><tr><th>포지션</th><th>전략</th><th>시그널 / 진입일</th><th class="number">평균 단가</th><th class="number">현재 규모</th><th class="number">미실현 손익 (USD)</th><th>상태</th><th style="text-align:right;">액션</th></tr></thead>
                 <tbody>
                   ${openPositions
                     .map((p) => {
@@ -1248,6 +1263,19 @@ function renderCockpit(data, s, scaleMul) {
                             ? `${p.side1 > 0 ? '+' : '−'}${p.contracts} ct`
                             : `${fmtUsd(p.side1 * p.current_leg1_size)}/bp`
                           : `${fmtM(p.side1 * p.current_leg1_size)}${p.leg2 ? ` / ${fmtM(p.side2 * p.current_leg2_size)}` : ''}`;
+                      const lotsSub = p.lots_count > 1 ? `<div class="pair-sub">${p.lots_count}회 분할 평단</div>` : '';
+                      let avgPxHtml = '—';
+                      let avgPxTitle = '';
+                      if (p.asset_class === 'Rates' && p.entry_futures_px) {
+                        avgPxHtml = `<b>${esc(fmtFutPx(p.core_id, p.entry_futures_px, 3))}</b>${lotsSub}`;
+                        avgPxTitle = `십진수 평단 ${fmtNum(p.entry_futures_px, 4)}`;
+                      } else if (p.asset_class === 'Rates' && p.average_entry_quote1) {
+                        avgPxHtml = `<b>${fmtNum(p.average_entry_quote1, 3)}%</b>${lotsSub}`;
+                      } else if (p.asset_class === 'FX' && p.average_entry_quote1) {
+                        avgPxHtml = p.leg2 && p.average_entry_quote2
+                          ? `<b>${fmtNum(p.average_entry_quote1, 4)}</b><div class="pair-sub">/ ${fmtNum(p.average_entry_quote2, 4)}${p.lots_count > 1 ? ` · ${p.lots_count}회` : ''}</div>`
+                          : `<b>${fmtNum(p.average_entry_quote1, 4)}</b>${lotsSub}`;
+                      }
                       const dtCell = p.signal_date
                         ? `<b>${esc(p.entry_date || '—')}</b><div class="pair-sub">시그널 ${esc(fmtMd(p.signal_date))}</div>`
                         : `<b>${esc(p.entry_date || '—')}</b>`;
@@ -1256,6 +1284,7 @@ function renderCockpit(data, s, scaleMul) {
                         <td><b>${esc(p.name)}</b>${localTag}<div class="pair-sub">${esc(p.notes || '')}</div></td>
                         <td>${pill(p.strategy, 'dark')}</td>
                         <td>${dtCell}</td>
+                        <td class="number" title="${esc(avgPxTitle)}">${avgPxHtml}</td>
                         <td class="number"><b>${szTxt}</b></td>
                         <td class="number"><b class="${clsVal(p.unrealized_usd)}">${fmtUsd(p.unrealized_usd)}</b></td>
                         <td>${liveStatusPill(p.monitor)}</td>

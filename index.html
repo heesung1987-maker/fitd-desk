@@ -23,8 +23,112 @@
         var LOCAL_POS_KEY = 'fitd-cloud-local-positions';
         var lastCloudState = null;
 
+        var LEG_TO_CORE_LOCAL = { CME_ZT: 'TU', CME_ZF: 'FV', CME_ZN: 'UXY', EUREX_DU: 'DU', EUREX_RX: 'RX' };
+        var CORE_DV01_LOCAL = { TU: 38, FV: 46, UXY: 88, DU: 22, RX: 95 };
+
+        function _posCoreId(p) {
+          return (p && p.momentum_meta && p.momentum_meta.core_id) || LEG_TO_CORE_LOCAL[p && p.leg1] || null;
+        }
+        function _posContracts(p) {
+          if (p && p.momentum_meta && p.momentum_meta.contracts) return Number(p.momentum_meta.contracts);
+          var cid = _posCoreId(p);
+          if (!cid) return 0;
+          var s1 = Number((p && (p.current_leg1_size || p.leg1_size)) || 0);
+          var usdDv = (p && p.pnl_currency === 'KRW') ? s1 / 1390 : s1;
+          return Math.max(1, Math.round(usdDv / (CORE_DV01_LOCAL[cid] || 40)));
+        }
+        function _mergeIntoPosition(base, addP) {
+          var cls = base.asset_class || 'Rates';
+          var oldS1 = Number(base.current_leg1_size || base.leg1_size || 0);
+          var addS1 = Number(addP.current_leg1_size || addP.leg1_size || 0);
+          var oldS2 = Number(base.current_leg2_size || base.leg2_size || 0);
+          var addS2 = Number(addP.current_leg2_size || addP.leg2_size || 0);
+          var newS1 = oldS1 + addS1;
+          var newS2 = oldS2 + addS2;
+          var oldQ1 = Number(base.average_entry_quote1 || base.entry_quote1 || 0);
+          var addQ1 = Number(addP.average_entry_quote1 || addP.entry_quote1 || oldQ1 || 0);
+          var avgQ1 = newS1 > 0 ? (oldS1 * oldQ1 + addS1 * addQ1) / newS1 : oldQ1;
+          base.current_leg1_size = newS1;
+          base.current_leg2_size = newS2;
+          base.leg1_size = Number(base.leg1_size || 0) + addS1;
+          base.leg2_size = Number(base.leg2_size || 0) + addS2;
+          base.average_entry_quote1 = Math.round(avgQ1 * 1e6) / 1e6;
+          base.entry_quote1 = base.average_entry_quote1;
+          if (base.leg2) {
+            var oldQ2 = Number(base.average_entry_quote2 || base.entry_quote2 || 0);
+            var addQ2 = Number(addP.average_entry_quote2 || addP.entry_quote2 || oldQ2 || 0);
+            var avgQ2 = newS2 > 0 ? (oldS2 * oldQ2 + addS2 * addQ2) / newS2 : oldQ2;
+            base.average_entry_quote2 = Math.round(avgQ2 * 1e6) / 1e6;
+            base.entry_quote2 = base.average_entry_quote2;
+          }
+          if (cls === 'Rates' && !base.leg2) {
+            var cid = _posCoreId(base) || _posCoreId(addP);
+            var oldC = _posContracts(base);
+            var addC = _posContracts(addP);
+            var totC = oldC + addC;
+            var oldF = Number((base.momentum_meta && base.momentum_meta.entry_futures_px) || (addP.momentum_meta && addP.momentum_meta.entry_futures_px) || 0);
+            var addF = Number((addP.momentum_meta && addP.momentum_meta.entry_futures_px) || oldF || 0);
+            var avgF = (totC > 0 && oldF > 0 && addF > 0) ? (oldC * oldF + addC * addF) / totC : (addF || oldF);
+            base.momentum_meta = Object.assign({}, base.momentum_meta || {}, {
+              core_id: cid,
+              contract: (base.momentum_meta && base.momentum_meta.contract) || (addP.momentum_meta && addP.momentum_meta.contract) || (cid ? cid + 'H27' : ''),
+              contracts: totC,
+              peak_contracts: Math.max(Number((base.momentum_meta && base.momentum_meta.peak_contracts) || 0), totC),
+              entry_futures_px: Math.round(avgF * 1e5) / 1e5,
+              dv01_per_contract_usd: (CORE_DV01_LOCAL[cid] || 40),
+              stage_label: '합산 보유 (' + totC + '계약 · 평단 ' + avgF.toFixed(4) + ')'
+            });
+          }
+          base.lots = (base.lots || []).concat(addP.lots || [{ id: base.id + ':add_' + ((base.lots || []).length + 1), entry_date: addP.entry_date, entry_quote1: addQ1, leg1_size: addS1, remaining_fraction: 1.0 }]);
+          base.events = (base.events || []).concat(addP.events || []);
+          base.revision = Number(base.revision || 1) + 1;
+          if (base._orig_payload && base.momentum_meta) {
+            base._orig_payload = Object.assign({}, base._orig_payload, {
+              contracts: base.momentum_meta.contracts,
+              total_dv01_usd: Math.round(newS1),
+              entry_futures_px: base.momentum_meta.entry_futures_px,
+              quote1: base.average_entry_quote1
+            });
+          } else if (base._orig_payload && cls === 'FX') {
+            base._orig_payload = Object.assign({}, base._orig_payload, {
+              mio1: Math.round((newS1 / 1e6) * 1000) / 1000,
+              mio2: base.leg2 ? Math.round((newS2 / 1e6) * 1000) / 1000 : 0,
+              quote1: base.average_entry_quote1,
+              quote2: base.average_entry_quote2
+            });
+          }
+          return base;
+        }
+        function consolidateLocalPositions(arr) {
+          var out = [];
+          var changed = false;
+          var openKeyMap = {};
+          // Walk oldest-to-newest so earlier entry_date stays primary while newer fills merge into it
+          for (var i = arr.length - 1; i >= 0; i--) {
+            var p = arr[i];
+            if (!p) continue;
+            if (p.status !== 'OPEN') { out.unshift(p); continue; }
+            var cls = p.asset_class || (/^(CME_Z|EUREX_|UST_|KRW_|ICE_LG|OSE_JGB|ASX_)/.test(String(p.leg1 || '')) ? 'Rates' : 'FX');
+            p.asset_class = cls;
+            var key = cls === 'Rates' && !p.leg2
+              ? ('R:' + (_posCoreId(p) || p.leg1) + ':' + Number(p.side1 || 1))
+              : (p.leg2 ? ('P:' + p.leg1 + ':' + Number(p.side1 || 1) + ':' + p.leg2 + ':' + Number(p.side2 || 0)) : ('F:' + p.leg1 + ':' + Number(p.side1 || 1)));
+            if (openKeyMap[key]) {
+              _mergeIntoPosition(openKeyMap[key], p);
+              changed = true;
+            } else {
+              openKeyMap[key] = p;
+              out.unshift(p);
+            }
+          }
+          if (changed) saveLocalPositions(out);
+          return out;
+        }
         function loadLocalPositions() {
-          try { return JSON.parse(localStorage.getItem(LOCAL_POS_KEY) || '[]'); } catch (e) { return []; }
+          try {
+            var parsed = JSON.parse(localStorage.getItem(LOCAL_POS_KEY) || '[]');
+            return Array.isArray(parsed) ? consolidateLocalPositions(parsed) : [];
+          } catch (e) { return []; }
         }
         function saveLocalPositions(arr) {
           try { localStorage.setItem(LOCAL_POS_KEY, JSON.stringify(arr)); } catch (e) {}
@@ -145,6 +249,61 @@
               _orig_payload: body
             };
             if (mmeta) newPos.momentum_meta = mmeta;
+            // Check for existing OPEN position of same instrument (same direction -> weighted-avg merge, opposite -> auto-net)
+            var matchIdx = -1;
+            var matchSame = false;
+            var newCid = _posCoreId(newPos);
+            for (var mi = 0; mi < arr.length; mi++) {
+              var ep = arr[mi];
+              if (!ep || ep.status !== 'OPEN' || ep.asset_class !== cls) continue;
+              if (cls === 'Rates' && !leg2 && !ep.leg2 && _posCoreId(ep) === newCid && newCid) {
+                matchIdx = mi; matchSame = Number(ep.side1 || 1) === Number(newPos.side1 || 1); break;
+              }
+              if (cls === 'FX' && !leg2 && !ep.leg2 && ep.leg1 === leg1) {
+                matchIdx = mi; matchSame = Number(ep.side1 || 1) === Number(newPos.side1 || 1); break;
+              }
+              if (leg2 && ep.leg2 && ep.leg1 === leg1 && ep.leg2 === leg2) {
+                if (Number(ep.side1 || 1) === Number(newPos.side1 || 1) && Number(ep.side2 || 0) === Number(newPos.side2 || 0)) {
+                  matchIdx = mi; matchSame = true; break;
+                }
+                if (Number(ep.side1 || 1) === -Number(newPos.side1 || 1) && Number(ep.side2 || 0) === -Number(newPos.side2 || 0)) {
+                  matchIdx = mi; matchSame = false; break;
+                }
+              }
+            }
+            if (matchIdx !== -1 && matchSame) {
+              _mergeIntoPosition(arr[matchIdx], newPos);
+              saveLocalPositions(arr);
+              return makeJsonResp({ ok: true, id: arr[matchIdx].id, merged: true, local_only: true });
+            }
+            if (matchIdx !== -1 && !matchSame) {
+              var oldP = arr[matchIdx];
+              var oldQty = (cls === 'Rates' && !leg2) ? _posContracts(oldP) : Number(oldP.current_leg1_size || oldP.leg1_size || 0);
+              var addQty = (cls === 'Rates' && !leg2) ? _posContracts(newPos) : s1;
+              if (addQty >= oldQty - 1e-4) {
+                oldP.status = 'CLOSED';
+                oldP.remaining_fraction = 0;
+                oldP.exit_date = newPos.entry_date;
+                oldP.current_leg1_size = 0;
+                oldP.current_leg2_size = 0;
+                if (oldP.momentum_meta) oldP.momentum_meta.contracts = 0;
+                if (addQty > oldQty + 1e-4) {
+                  var exScale = (addQty - oldQty) / addQty;
+                  newPos.leg1_size *= exScale; newPos.current_leg1_size *= exScale;
+                  newPos.leg2_size *= exScale; newPos.current_leg2_size *= exScale;
+                  if (newPos.momentum_meta) newPos.momentum_meta.contracts = Math.max(1, Math.round(addQty - oldQty));
+                  arr.unshift(newPos);
+                }
+              } else {
+                var remScale = (oldQty - addQty) / oldQty;
+                oldP.current_leg1_size = Number(oldP.current_leg1_size || oldP.leg1_size || 0) * remScale;
+                oldP.current_leg2_size = Number(oldP.current_leg2_size || oldP.leg2_size || 0) * remScale;
+                oldP.remaining_fraction = Number(oldP.remaining_fraction || 1) * remScale;
+                if (oldP.momentum_meta) oldP.momentum_meta.contracts = Math.max(1, Math.round(oldQty - addQty));
+              }
+              saveLocalPositions(arr);
+              return makeJsonResp({ ok: true, id: oldP.id, netted: true, local_only: true });
+            }
             arr.unshift(newPos);
             saveLocalPositions(arr);
             return makeJsonResp({ ok: true, id: pid, local_only: true });
@@ -360,6 +519,6 @@
   <div id="toast" role="status"></div>
   <dialog id="position-dialog" aria-label="포지션 입력"></dialog>
 
-  <script type="module" src="./app.js?v=26"></script>
+  <script type="module" src="./app.js?v=27"></script>
 </body>
 </html>
