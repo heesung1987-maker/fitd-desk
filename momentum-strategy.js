@@ -1,5 +1,5 @@
 import { getChartTheme } from './chart-utils.js?v=16';
-import { renderPositionAnalyticsView, bindPositionAnalyticsEvents } from './position-analytics.js?v=1';
+import { renderPositionAnalyticsView, bindPositionAnalyticsEvents } from './position-analytics.js?v=3';
 
 let ctx = null;
 let a4Data = null;
