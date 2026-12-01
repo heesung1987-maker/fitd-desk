@@ -630,7 +630,7 @@ function renderCockpit(data, s, scaleMul) {
       band = drift <= 15 ? 'IN_BAND' : 'REBAL_NEEDED';
     }
     return {
-      cid: frow.cid, name: frow.name, contract: fq.contract || frow.cid + 'Z26',
+      cid: frow.cid, name: frow.name, contract: fq.contract || frow.cid + 'H27',
       live_px: fq.live_px, chg_bp: fq.chg_bp, live_yield_pct: fq.live_yield_pct,
       e1_ct: e1Ct, e2_ct: e2Ct, target_ct: tgtCt, actual_ct: actCt, delta_ct: deltaCt,
       actual_dv01: Number(baseRec.actual_dv01 || 0), delta_dv01: Math.round(deltaCt * dv01Unit),
