@@ -87,6 +87,151 @@ const clsVal = (v) => {
   return n > 0 ? 'green' : 'red';
 };
 
+const fmtMd = (d) => (d && String(d).length >= 10 ? String(d).slice(5, 10) : (d || '—'));
+
+const LEG1_TO_FUT = {
+  CME_ZT: 'TU',
+  CME_ZF: 'FV',
+  CME_ZN: 'UXY',
+  EUREX_DU: 'DU',
+  EUREX_RX: 'RX',
+};
+
+const LEG_TO_CCY = {
+  CME_6E: 'EUR',
+  CME_6B: 'GBP',
+  CME_6A: 'AUD',
+  CME_6N: 'NZD',
+  CME_6C: 'CAD',
+  CME_6J: 'JPY',
+  MOM_CHF: 'CHF',
+  CME_6L: 'BRL',
+  CME_6M: 'MXN',
+  CME_KRW: 'KRW',
+};
+
+const FUT_PV_USD = { TU: 2000, FV: 1000, UXY: 1000, DU: 1080, RX: 1080 };
+const FUT_DV01_DEF = { TU: 38, FV: 46, UXY: 88, DU: 22, RX: 95 };
+
+function reconcileFromLiveState(statePositions, lo) {
+  const futActual = {};
+  ['TU', 'FV', 'UXY', 'DU', 'RX'].forEach((c) => {
+    futActual[c] = { cid: c, actual_ct: 0, actual_dv01: 0, unrealized_usd: 0, pos_ids: [] };
+  });
+  const fxActual = {};
+  Object.values(LEG_TO_CCY).forEach((ccy) => {
+    fxActual[ccy] = { ccy, actual_usd: 0, unrealized_usd: 0, pos_ids: [] };
+  });
+  const openList = [];
+
+  for (const p of statePositions || []) {
+    if (!p || p.status !== 'OPEN') continue;
+    const pid = p.id;
+    const cls = p.asset_class || (/^(CME_Z|EUREX_|UST_|KRW_|ICE_LG|OSE_JGB|ASX_)/.test(String(p.leg1 || '')) ? 'Rates' : 'FX');
+    const side1 = Number(p.side1 || 1);
+    const side2 = Number(p.side2 || 0);
+    const pnlCcy = p.pnl_currency || 'USD';
+    const mmeta = p.momentum_meta && typeof p.momentum_meta === 'object' ? p.momentum_meta : null;
+    const cid1 = (mmeta && mmeta.core_id) || LEG1_TO_FUT[p.leg1] || null;
+    const s1 = Number(p.current_leg1_size ?? p.leg1_size ?? 0);
+    const s2 = Number(p.current_leg2_size ?? p.leg2_size ?? 0);
+
+    let pnlUsd = Number(p.unrealized_pnl || 0);
+    if (pnlCcy === 'KRW') pnlUsd /= 1390.0;
+
+    // Live mark-to-market fallback for browser-local positions (not server-marked yet)
+    if (p._browser_local && Math.abs(pnlUsd) < 1e-6) {
+      if (cls === 'Rates' && cid1 && lo?.fut_quotes?.[cid1]) {
+        const fq = lo.fut_quotes[cid1];
+        const ct = Number(mmeta?.contracts || Math.round(s1 / (FUT_DV01_DEF[cid1] || 40)));
+        const ep = Number(mmeta?.entry_futures_px || fq.live_px || 0);
+        const lp = Number(fq.live_px || ep);
+        if (ep > 0 && lp > 0) {
+          pnlUsd = side1 * ct * (lp - ep) * (FUT_PV_USD[cid1] || 1000);
+        }
+      } else if (cls === 'FX') {
+        const c1 = LEG_TO_CCY[p.leg1];
+        const c2 = p.leg2 ? LEG_TO_CCY[p.leg2] : null;
+        let fxPnl = 0;
+        if (c1 && lo?.fx_quotes?.[c1] && Number(p.entry_quote1) > 0) {
+          const cur1 = Number(lo.fx_quotes[c1].fitd_quote || lo.fx_quotes[c1].live_spot || 0);
+          if (cur1 > 0) fxPnl += side1 * s1 * Math.log(cur1 / Number(p.entry_quote1));
+        }
+        if (c2 && lo?.fx_quotes?.[c2] && Number(p.entry_quote2) > 0) {
+          const cur2 = Number(lo.fx_quotes[c2].fitd_quote || lo.fx_quotes[c2].live_spot || 0);
+          if (cur2 > 0) fxPnl += side2 * s2 * Math.log(cur2 / Number(p.entry_quote2));
+        }
+        pnlUsd = fxPnl;
+      }
+    }
+
+    const ctVal = mmeta && mmeta.contracts ? Number(mmeta.contracts) : (cls === 'Rates' && cid1 ? Math.round(((pnlCcy === 'KRW' ? s1 / 1390 : s1) / (FUT_DV01_DEF[cid1] || 40))) : null);
+    openList.push({
+      id: pid,
+      name: p.name || p.pair_id || pid,
+      asset_class: cls,
+      strategy: p.strategy || 'MANUAL',
+      shape: p.shape || (p.leg2 ? 'PAIR' : 'SINGLE'),
+      signal_date: p.signal_date || '',
+      entry_date: p.entry_date || '',
+      side1,
+      side2,
+      leg1: p.leg1,
+      leg2: p.leg2,
+      contracts: ctVal,
+      core_id: cid1,
+      contract: mmeta?.contract || null,
+      entry_futures_px: mmeta?.entry_futures_px || null,
+      current_leg1_size: s1,
+      current_leg2_size: s2,
+      pnl_currency: pnlCcy,
+      unrealized_usd: Math.round(pnlUsd),
+      monitor: p.monitor || 'HOLD',
+      notes: p.notes || '',
+      _browser_local: Boolean(p._browser_local),
+      _orig_payload: p._orig_payload || null,
+    });
+
+    if (cls === 'Rates') {
+      if (cid1 && futActual[cid1]) {
+        const dvUnit = Number(mmeta?.dv01_per_contract_usd || FUT_DV01_DEF[cid1] || 40);
+        const ct1 = mmeta && mmeta.contracts ? Number(mmeta.contracts) * side1 : ((pnlCcy === 'KRW' ? s1 / 1390 : s1) * side1) / dvUnit;
+        const dv1 = ct1 * dvUnit;
+        futActual[cid1].actual_ct += ct1;
+        futActual[cid1].actual_dv01 += dv1;
+        futActual[cid1].unrealized_usd += pnlUsd;
+        if (!futActual[cid1].pos_ids.includes(pid)) futActual[cid1].pos_ids.push(pid);
+      }
+      if (p.leg2) {
+        const cid2 = LEG1_TO_FUT[p.leg2];
+        if (cid2 && futActual[cid2]) {
+          const dvUnit2 = FUT_DV01_DEF[cid2] || 40;
+          const dv2 = (pnlCcy === 'KRW' ? s2 / 1390 : s2) * side2;
+          futActual[cid2].actual_ct += dv2 / dvUnit2;
+          futActual[cid2].actual_dv01 += dv2;
+          if (!futActual[cid2].pos_ids.includes(pid)) futActual[cid2].pos_ids.push(pid);
+        }
+      }
+    } else if (cls === 'FX') {
+      const c1 = LEG_TO_CCY[p.leg1];
+      if (c1 && fxActual[c1]) {
+        fxActual[c1].actual_usd += side1 * s1;
+        fxActual[c1].unrealized_usd += pnlUsd;
+        if (!fxActual[c1].pos_ids.includes(pid)) fxActual[c1].pos_ids.push(pid);
+      }
+      if (p.leg2) {
+        const c2 = LEG_TO_CCY[p.leg2];
+        if (c2 && fxActual[c2]) {
+          fxActual[c2].actual_usd += side2 * s2;
+          if (!fxActual[c2].pos_ids.includes(pid)) fxActual[c2].pos_ids.push(pid);
+        }
+      }
+    }
+  }
+
+  return { futActMap: futActual, fxActMap: fxActual, openPositions: openList };
+}
+
 function todayKst() {
   const p = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Seoul',
@@ -318,6 +463,7 @@ function openFuturesOrderDialog(cid, suggestedSignedCt, engineTag = '2E-E1') {
         contracts: c,
         rates_currency: 'USD',
         total_dv01_usd: Math.round(c * fq.dv01_ct),
+        signal_date: e1r?.open?.signal_date || '',
         entry_date: $('#f-date').value,
         entry_futures_px: Number($('#f-px').value),
         quote1: Number($('#f-yld').value),
@@ -340,7 +486,7 @@ function openFuturesOrderDialog(cid, suggestedSignedCt, engineTag = '2E-E1') {
   };
 }
 
-function openFxOrderDialog({ mode = 'SINGLE', ccy1, ccy2 = null, side1 = 1, side2 = -1, mio1 = 1.0, mio2 = 1.0, strategy = 'ACTIVE_2E_FX4', label = '' }) {
+function openFxOrderDialog({ mode = 'SINGLE', ccy1, ccy2 = null, side1 = 1, side2 = -1, mio1 = 1.0, mio2 = 1.0, strategy = 'ACTIVE_2E_FX4', label = '', signalDate = '' }) {
   const lo = a4Data?.live_overlay || {};
   const q1 = lo.fx_quotes?.[ccy1] || {};
   const q2 = ccy2 ? (lo.fx_quotes?.[ccy2] || {}) : null;
@@ -415,6 +561,7 @@ function openFxOrderDialog({ mode = 'SINGLE', ccy1, ccy2 = null, side1 = 1, side
         mio2: isPair ? Number($('#fx-m2').value) : 0,
         quote1: Number($('#fx-q1').value),
         quote2: isPair ? Number($('#fx-q2').value) : null,
+        signal_date: signalDate || '',
         entry_date: $('#fx-date').value,
         notes: $('#fx-notes').value,
       });
@@ -634,10 +781,23 @@ function renderCockpit(data, s, scaleMul) {
   const ls = s.live_scales || {};
   const is2E = (s.weights?.[1] || 0) === 0 && (s.weights?.[3] || 0) === 0;
 
+  // Always reconcile directly against live ctx.getState().positions (merges BOTH Desk Server & Cloud browser-local positions!)
+  const liveStatePos = ctx?.getState?.()?.positions;
+  const useClientRec = Array.isArray(liveStatePos) && liveStatePos.some((p) => p && p.status === 'OPEN');
+  const clientRec = useClientRec ? reconcileFromLiveState(liveStatePos, lo) : null;
+
   const futActMap = {};
-  (rec.futures || []).forEach((r) => (futActMap[r.cid] = r));
+  if (clientRec) {
+    Object.assign(futActMap, clientRec.futActMap);
+  } else {
+    (rec.futures || []).forEach((r) => (futActMap[r.cid] = r));
+  }
   const fxActMap = {};
-  (rec.fx || []).forEach((r) => (fxActMap[r.ccy] = r));
+  if (clientRec) {
+    Object.assign(fxActMap, clientRec.fxActMap);
+  } else {
+    (rec.fx || []).forEach((r) => (fxActMap[r.ccy] = r));
+  }
 
   const futExecRows = (s.live_net_futures?.rows || []).map((frow) => {
     const baseRec = futActMap[frow.cid] || {};
@@ -703,7 +863,8 @@ function renderCockpit(data, s, scaleMul) {
   const stressVal = Number(e3m.stress || 1.0);
   const stressPct = Math.min(100, Math.max(0, (stressVal / 1.5) * 100));
   const stressTone = stressVal >= 1.25 ? '#dc2626' : stressVal >= 1.12 ? '#d97706' : '#0d9488';
-  const openPositions = rec.actual_open_positions || [];
+  const openPositions = clientRec ? clientRec.openPositions : (rec.actual_open_positions || []);
+  const localOnlyCnt = openPositions.filter((p) => p._browser_local).length;
   const eff1 = Number(ls.eff_e1 || 2.60) * scaleMul;
   const eff3 = Number(ls.eff_e3 || 2.14) * scaleMul;
   const top1Analog = data.analog_analysis?.top8?.[0];
@@ -957,11 +1118,16 @@ function renderCockpit(data, s, scaleMul) {
                     const bp = Number(op.dist_exit_bp ?? 0);
                     const pct = Math.min(100, Math.max(4, (sig / 8.0) * 100));
                     const bcol = sig <= 0 ? '#dc2626' : sig <= 1.5 ? '#d97706' : '#0d9488';
+                    const sigDt = op.signal_date || op.entry_date || '';
+                    const entDt = op.exec_date || op.entry_date || '';
+                    const dtSub = sigDt
+                      ? `<div class="pair-sub" style="margin-top:2px;">시그널 <b>${esc(fmtMd(sigDt))}</b> → 진입 <b>${esc(fmtMd(entDt))}</b>${op.new_today ? ' <span style="color:#0d9488;font-weight:800;">(신규)</span>' : ''}</div>`
+                      : '';
                     exitBar = `
                       <div style="font-size:11px;"><b>${esc(op.side)}</b> (${op.hd}d · S${op.stage}) · 여유 <b style="color:${bcol};">${fmtNum(sig, 1)}σ (${fmtNum(bp, 1)}bp)</b></div>
                       <div style="height:5px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:3px;max-width:170px;">
                         <div style="width:${pct.toFixed(0)}%;height:100%;background:${bcol};"></div>
-                      </div>`;
+                      </div>${dtSub}`;
                   }
                   return `<tr>
                     <td><b>${esc(r.cid)}</b> <span class="muted">${esc(r.contract || '')}</span></td>
@@ -1010,8 +1176,10 @@ function renderCockpit(data, s, scaleMul) {
                   const f1 = calcFxFut(c1, (op.s1 || 1) * legUsd, lo.fx_quotes?.[c1]?.live_spot);
                   const f2 = calcFxFut(c2, (op.s2 || -1) * legUsd, lo.fx_quotes?.[c2]?.live_spot);
                   const isNew = Boolean(op.new_today);
+                  const sigDt = op.signal_date || op.entry_date || '';
+                  const entDt = op.exec_date || op.entry_date || '';
                   return `<tr style="${isNew ? 'background:rgba(13,148,136,0.07);' : ''}">
-                    <td><b>${esc(op.pair)}</b><div class="pair-sub">${esc(op.side)} · ${isNew ? '오늘 아침 신규(0d)' : `${op.hd}d`}</div></td>
+                    <td><b>${esc(op.pair)}</b><div class="pair-sub">${esc(op.side)} · ${isNew ? '오늘 아침 신규(0d)' : `${op.hd}d`}</div><div class="pair-sub">시그널 <b>${esc(fmtMd(sigDt))}</b> → 진입 <b>${esc(fmtMd(entDt))}</b></div></td>
                     <td>
                       <div style="font-size:11px;">진입 ${fmtSigned(op.entry_z, 2)}σ → <b style="color:${zcol};">실시간 ${fmtSigned(lz, 2)}σ</b></div>
                       <div style="height:5px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:3px;max-width:170px;">
@@ -1023,7 +1191,7 @@ function renderCockpit(data, s, scaleMul) {
                     <td>${liveStatusPill(op.live_status)}</td>
                     <td style="text-align:right;">
                       <button type="button" class="btn ${isNew ? 'primary' : 'quiet'} a4-open-fx-pair"
-                        data-c1="${esc(c1)}" data-c2="${esc(c2)}" data-s1="${op.s1 || 1}" data-s2="${op.s2 || -1}" data-mio="${(legUsd / 1e6).toFixed(2)}"
+                        data-c1="${esc(c1)}" data-c2="${esc(c2)}" data-s1="${op.s1 || 1}" data-s2="${op.s2 || -1}" data-mio="${(legUsd / 1e6).toFixed(2)}" data-sigdate="${esc(sigDt)}"
                         style="padding:3px 8px;font-size:11px;">${isNew ? '신규 등록' : '페어 등록'}</button>
                     </td>
                   </tr>`;
@@ -1058,15 +1226,19 @@ function renderCockpit(data, s, scaleMul) {
       <div class="panel-head">
         <div>
           <h2 style="margin:0;">현재 등록된 실보유 북 (#book 실시간 연동 · ${openPositions.length}건)</h2>
-          <small>위 주문표에서 [주문 등록] · [FX 등록] · [페어 등록]으로 입력한 포지션이 실시간 추적됩니다.</small>
+          <small>위 주문표에서 [주문 등록] · [FX 등록] · [페어 등록]으로 입력한 포지션이 실시간 추적되며, 데스크 성과 백데이터(<code>desk_trade_ledger</code>)에 자동 누적됩니다.${localOnlyCnt ? ` <b style="color:#d97706;">(브라우저 임시저장 ${localOnlyCnt}건 포함)</b>` : ''}</small>
         </div>
-        <button type="button" class="btn quiet" id="a4-goto-book">포지션 모니터(#book) 전체 보기</button>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          ${localOnlyCnt ? `<button type="button" class="btn primary" id="a4-sync-local-to-server" style="padding:5px 10px;font-size:11.5px;">로컬 포지션 서버 이관 (${localOnlyCnt})</button>` : ''}
+          <button type="button" class="btn quiet" id="a4-ledger-csv" style="padding:5px 10px;font-size:11.5px;">성과 백데이터 CSV</button>
+          <button type="button" class="btn quiet" id="a4-goto-book">포지션 모니터(#book) 전체 보기</button>
+        </div>
       </div>
       ${
         openPositions.length
           ? `<div class="table-scroll">
               <table class="wide-table" style="font-size:12px;">
-                <thead><tr><th>포지션</th><th>전략</th><th>진입일</th><th class="number">현재 규모</th><th class="number">미실현 손익 (USD)</th><th>상태</th><th style="text-align:right;">액션</th></tr></thead>
+                <thead><tr><th>포지션</th><th>전략</th><th>시그널 / 진입일</th><th class="number">현재 규모</th><th class="number">미실현 손익 (USD)</th><th>상태</th><th style="text-align:right;">액션</th></tr></thead>
                 <tbody>
                   ${openPositions
                     .map((p) => {
@@ -1076,10 +1248,14 @@ function renderCockpit(data, s, scaleMul) {
                             ? `${p.side1 > 0 ? '+' : '−'}${p.contracts} ct`
                             : `${fmtUsd(p.side1 * p.current_leg1_size)}/bp`
                           : `${fmtM(p.side1 * p.current_leg1_size)}${p.leg2 ? ` / ${fmtM(p.side2 * p.current_leg2_size)}` : ''}`;
+                      const dtCell = p.signal_date
+                        ? `<b>${esc(p.entry_date || '—')}</b><div class="pair-sub">시그널 ${esc(fmtMd(p.signal_date))}</div>`
+                        : `<b>${esc(p.entry_date || '—')}</b>`;
+                      const localTag = p._browser_local ? ` ${pill('브라우저 저장', 'amber')}` : '';
                       return `<tr>
-                        <td><b>${esc(p.name)}</b><div class="pair-sub">${esc(p.notes || '')}</div></td>
+                        <td><b>${esc(p.name)}</b>${localTag}<div class="pair-sub">${esc(p.notes || '')}</div></td>
                         <td>${pill(p.strategy, 'dark')}</td>
-                        <td>${esc(p.entry_date || '—')}</td>
+                        <td>${dtCell}</td>
                         <td class="number"><b>${szTxt}</b></td>
                         <td class="number"><b class="${clsVal(p.unrealized_usd)}">${fmtUsd(p.unrealized_usd)}</b></td>
                         <td>${liveStatusPill(p.monitor)}</td>
@@ -1605,6 +1781,96 @@ export async function renderMomentumStrategy(target) {
   const gotoBook = target.querySelector('#a4-goto-book');
   if (gotoBook) gotoBook.onclick = () => ctx.setTab('book');
 
+  const ledgerCsvBtn = target.querySelector('#a4-ledger-csv');
+  if (ledgerCsvBtn) {
+    ledgerCsvBtn.onclick = async () => {
+      const isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.port === '8090';
+      if (isLocal) {
+        window.open('/api/desk-ledger.csv', '_blank');
+        return;
+      }
+      // On GitHub Pages, combine live ctx.getState().positions (server + browser-local) into clean UTF-8-SIG CSV
+      const allPos = ctx?.getState?.()?.positions || [];
+      const rows = [['id', 'status', 'strategy', 'asset_class', 'name', 'signal_date', 'entry_date', 'exit_date', 'side1', 'side2', 'leg1_size', 'leg2_size', 'contracts', 'entry_futures_px', 'entry_quote1', 'entry_quote2', 'realized_pnl', 'unrealized_pnl', 'pnl_currency', 'notes']];
+      allPos.forEach((p) => {
+        const mm = p.momentum_meta || {};
+        rows.push([
+          p.id, p.status, p.strategy, p.asset_class, p.name,
+          p.signal_date || '', p.entry_date || '', p.exit_date || '',
+          p.side1 || 0, p.side2 || 0, p.leg1_size || 0, p.leg2_size || 0,
+          mm.contracts || '', mm.entry_futures_px || '',
+          p.entry_quote1 || '', p.entry_quote2 || '',
+          p.realized_pnl || 0, p.unrealized_pnl || 0, p.pnl_currency || 'USD', p.notes || '',
+        ]);
+      });
+      downloadCsv(`fitd_desk_trade_ledger_${todayKst()}.csv`, rows);
+      ctx.toast('성과 분석용 거래 백데이터 CSV를 다운로드했습니다.');
+    };
+  }
+
+  const syncLocalBtn = target.querySelector('#a4-sync-local-to-server');
+  if (syncLocalBtn) {
+    syncLocalBtn.onclick = async () => {
+      syncLocalBtn.disabled = true;
+      try {
+        const raw = JSON.parse(localStorage.getItem('fitd-cloud-local-positions') || '[]');
+        const openLocal = raw.filter((p) => p && p.status === 'OPEN' && p._browser_local);
+        let okCnt = 0;
+        const remain = [];
+        for (const p of raw) {
+          if (!p || p.status !== 'OPEN' || !p._browser_local) {
+            remain.push(p);
+            continue;
+          }
+          const payload = p._orig_payload || {
+            action: 'manual_open',
+            shape: p.shape || (p.leg2 ? 'PAIR' : 'SINGLE'),
+            strategy: p.strategy || 'MANUAL',
+            core_id: p.momentum_meta?.core_id || LEG1_TO_FUT[p.leg1] || undefined,
+            contract: p.momentum_meta?.contract || undefined,
+            contracts: p.momentum_meta?.contracts || undefined,
+            entry_futures_px: p.momentum_meta?.entry_futures_px || undefined,
+            rates_currency: p.pnl_currency || 'USD',
+            total_dv01_usd: p.asset_class === 'Rates' ? Number(p.leg1_size || 0) : undefined,
+            leg1: p.leg1,
+            leg2: p.leg2 || null,
+            side1: p.side1,
+            side2: p.side2 || 0,
+            mio1: p.asset_class === 'FX' ? Number(p.leg1_size || 0) / 1e6 : undefined,
+            mio2: p.asset_class === 'FX' && p.leg2 ? Number(p.leg2_size || 0) / 1e6 : 0,
+            quote1: p.entry_quote1,
+            quote2: p.entry_quote2,
+            signal_date: p.signal_date || '',
+            entry_date: p.entry_date,
+            notes: p.notes || '',
+          };
+          const resp = await fetch('http://localhost:8090/api/positions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          if (resp.ok) {
+            okCnt += 1;
+          } else {
+            remain.push(p);
+          }
+        }
+        if (okCnt > 0) {
+          localStorage.setItem('fitd-cloud-local-positions', JSON.stringify(remain));
+          ctx.toast(`브라우저 임시 포지션 ${okCnt}건을 데스크 서버 백데이터로 이관 완료!`);
+          lastStateKey = null;
+          await ctx.onChange(true);
+        } else {
+          ctx.toast('로컬 서버(http://localhost:8090)에 연결할 수 없습니다. 메인 데스크 PC에서 시도하거나 http://localhost:8090 에서 직접 등록하세요.');
+        }
+      } catch (e) {
+        ctx.toast('서버 이관 실패 (브라우저 HTTPS→HTTP 차단 시 http://localhost:8090 사용 권장): ' + e.message);
+      } finally {
+        syncLocalBtn.disabled = false;
+      }
+    };
+  }
+
   const csvBtn = target.querySelector('#a4-csv-59m');
   if (csvBtn) {
     csvBtn.onclick = () => {
@@ -1639,10 +1905,15 @@ export async function renderMomentumStrategy(target) {
         mio2: Number(b.dataset.mio),
         strategy: 'ACTIVE_2E_FX4',
         label: `2엔진 50/50 FX4 · ${b.dataset.c1}/${b.dataset.c2} 페어 체결`,
+        signalDate: b.dataset.sigdate || '',
       });
   });
   const openPosMap = {};
   (lo.reconcile?.actual_open_positions || []).forEach((p) => (openPosMap[p.id] = p));
+  const livePosAll = ctx?.getState?.()?.positions;
+  if (Array.isArray(livePosAll)) {
+    reconcileFromLiveState(livePosAll, lo).openPositions.forEach((p) => (openPosMap[p.id] = p));
+  }
   target.querySelectorAll('.a4-close-pos').forEach((b) => {
     b.onclick = () => openClosePositionDialog(openPosMap[b.dataset.pid]);
   });

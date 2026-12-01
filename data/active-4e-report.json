@@ -2,7 +2,7 @@
   "meta": {
     "model_name": "2엔진 50/50 액티브 FICC 북 (E1 국채방향 50% + FX4 평균회귀 50% · Vol $0.8M · 실BBG 3M캐리)",
     "as_of": "2026-11-30",
-    "generated_at": "2026-12-01 13:14:48",
+    "generated_at": "2026-12-01 13:37:06",
     "default_setting": "A",
     "active_engines": [
       "E1",
@@ -3986,7 +3986,9 @@
         "open": {
           "side": "SHORT",
           "dir": -1,
+          "signal_date": "2026-11-11",
           "entry_date": "2026-11-12",
+          "exec_date": "2026-11-12",
           "entry_px": 100.79,
           "hd": 13,
           "stage": 2,
@@ -4049,7 +4051,9 @@
         "open": {
           "side": "SHORT",
           "dir": -1,
+          "signal_date": "2026-07-07",
           "entry_date": "2026-07-08",
+          "exec_date": "2026-07-08",
           "entry_px": 106.45,
           "hd": 104,
           "stage": 2,
@@ -4269,7 +4273,9 @@
       {
         "pair": "EUR/CHF",
         "side": "L EUR / S CHF",
-        "entry_date": "2026-11-02",
+        "signal_date": "2026-11-02",
+        "entry_date": "2026-11-03",
+        "exec_date": "2026-11-03",
         "entry_z": -2.83,
         "cur_z": -0.92,
         "tp_z": 0.2,
@@ -4284,7 +4290,9 @@
       {
         "pair": "AUD/EUR",
         "side": "L AUD / S EUR",
-        "entry_date": "2026-11-18",
+        "signal_date": "2026-11-18",
+        "entry_date": "2026-11-19",
+        "exec_date": "2026-11-19",
         "entry_z": -2.42,
         "cur_z": -1.31,
         "tp_z": 0.2,
@@ -4299,7 +4307,9 @@
       {
         "pair": "GBP/CAD",
         "side": "L GBP / S CAD",
-        "entry_date": "2026-11-25",
+        "signal_date": "2026-11-25",
+        "entry_date": "2026-11-26",
+        "exec_date": "2026-11-26",
         "entry_z": -2.46,
         "cur_z": -2.7,
         "tp_z": 0.2,
@@ -4376,7 +4386,7 @@
       {
         "exit_date": "2026-11-25",
         "pair": "AUD/NZD",
-        "entry_date": "2026-11-12",
+        "entry_date": "2026-11-13",
         "hd": 8,
         "reason": "HC",
         "raw_pnl": -22322
@@ -4384,7 +4394,7 @@
       {
         "exit_date": "2026-11-19",
         "pair": "BRL/NZD",
-        "entry_date": "2026-11-17",
+        "entry_date": "2026-11-18",
         "hd": 1,
         "reason": "HC",
         "raw_pnl": -36359
@@ -4392,7 +4402,7 @@
       {
         "exit_date": "2026-11-18",
         "pair": "AUD/CAD",
-        "entry_date": "2026-11-03",
+        "entry_date": "2026-11-04",
         "hd": 10,
         "reason": "HC",
         "raw_pnl": -17296
@@ -4400,7 +4410,7 @@
       {
         "exit_date": "2026-10-28",
         "pair": "AUD/JPY",
-        "entry_date": "2026-09-30",
+        "entry_date": "2026-10-01",
         "hd": 20,
         "reason": "TP",
         "raw_pnl": 24852
@@ -4408,7 +4418,7 @@
       {
         "exit_date": "2026-10-12",
         "pair": "MXN/NZD",
-        "entry_date": "2026-09-29",
+        "entry_date": "2026-09-30",
         "hd": 8,
         "reason": "HC",
         "raw_pnl": -227
@@ -4416,7 +4426,7 @@
       {
         "exit_date": "2026-09-25",
         "pair": "AUD/MXN",
-        "entry_date": "2026-09-22",
+        "entry_date": "2026-09-23",
         "hd": 2,
         "reason": "SZ",
         "raw_pnl": -15808
@@ -4424,7 +4434,7 @@
       {
         "exit_date": "2026-09-22",
         "pair": "KRW/CHF",
-        "entry_date": "2026-08-20",
+        "entry_date": "2026-08-21",
         "hd": 23,
         "reason": "TF",
         "raw_pnl": -582
@@ -4432,7 +4442,7 @@
       {
         "exit_date": "2026-09-16",
         "pair": "AUD/BRL",
-        "entry_date": "2026-08-14",
+        "entry_date": "2026-08-17",
         "hd": 23,
         "reason": "TP",
         "raw_pnl": 26704

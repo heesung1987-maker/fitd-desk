@@ -62,9 +62,10 @@
           if (act === 'manual_open') {
             var leg1 = body.leg1;
             var leg2 = body.leg2 || null;
-            var a1 = assetsMap[leg1] || { name: leg1, class: 'FX' };
+            var isRatesGuess = Boolean(body.core_id) || /^(CME_Z|EUREX_|UST_|KRW_|ICE_LG|OSE_JGB|ASX_)/.test(String(leg1 || ''));
+            var a1 = assetsMap[leg1] || { name: leg1, class: isRatesGuess ? 'Rates' : 'FX' };
             var a2 = leg2 ? (assetsMap[leg2] || { name: leg2 }) : null;
-            var cls = a1.class || 'FX';
+            var cls = a1.class || (isRatesGuess ? 'Rates' : 'FX');
             var krw = cls === 'Rates' && (body.rates_currency || 'KRW') === 'KRW';
             var s1 = cls === 'Rates'
               ? (Number(krw ? body.total_sensitivity_manwon : body.total_dv01_usd) || 100) * (krw ? 10000 : 1) * (leg2 ? (Number(body.leg1_weight || 50) / 100) : 1)
@@ -76,26 +77,47 @@
             var q1 = Number(body.quote1 || 0);
             var q2 = leg2 ? Number(body.quote2 || 0) : null;
             var rowMatch = (st.rows || []).find(function(r) { return r.id === (leg1 + '-' + leg2) || r.id === (leg2 + '-' + leg1); });
+            var mmeta = null;
+            if ((body.strategy === 'MOMENTUM' || body.core_id) && !leg2) {
+              var ctIn = Math.max(1, Math.round(Number(body.contracts || 1)));
+              var dvPerC = s1 / Math.max(1, ctIn);
+              mmeta = {
+                core_id: body.core_id || 'TU',
+                contract: body.contract || ((body.core_id || 'TU') + 'H27'),
+                contracts: ctIn,
+                initial_contracts: ctIn,
+                peak_contracts: ctIn,
+                entry_futures_px: Number(body.entry_futures_px || 100),
+                initial_futures_px: Number(body.entry_futures_px || 100),
+                current_futures_px: Number(body.entry_futures_px || 100),
+                dv01_per_contract_usd: dvPerC,
+                stop_futures_px: Number(body.stop_futures_px || 0),
+                stage: body.stage || 'STAGE_1_SCOUT',
+                stage_label: body.stage_label || ('보유 ' + ctIn + '계약')
+              };
+            }
+            var dispName = a2 ? (a1.name + ' / ' + a2.name) : (mmeta ? (a1.name + ' (' + mmeta.contract + ' 국채선물)') : a1.name);
             var newPos = {
               id: pid,
               schema_version: 2,
               revision: 1,
               pair_id: leg2 ? (leg1 + '-' + leg2) : leg1,
-              name: a2 ? (a1.name + ' / ' + a2.name) : a1.name,
+              name: dispName,
               asset_class: cls,
-              pnl_currency: cls === 'Rates' ? (body.rates_currency || 'KRW') : 'USD',
-              strategy: body.strategy || 'MANUAL',
+              pnl_currency: cls === 'Rates' ? (body.rates_currency || 'USD') : 'USD',
+              strategy: body.strategy || (mmeta ? 'MOMENTUM' : 'MANUAL'),
               shape: leg2 ? (body.shape || 'PAIR') : 'SINGLE',
               leg1: leg1,
               leg2: leg2,
-              node1: a1.name,
+              node1: mmeta ? (a1.name + ' (' + mmeta.contract + ')') : a1.name,
               node2: a2 ? a2.name : null,
               side1: Number(body.side1 || 1),
               side2: leg2 ? Number(body.side2 || -1) : 0,
+              signal_date: body.signal_date || '',
               entry_date: body.entry_date || asOf,
               status: 'OPEN',
               monitor: 'HOLD',
-              monitor_flags: [{ code: 'HOLD', reason: '클라우드 브라우저 로컬 저장 포지션 (전사 공유 등록은 메인 데스크 PC에서 자동 동기화됩니다)' }],
+              monitor_flags: [{ code: 'HOLD', reason: '클라우드 브라우저 저장 포지션 (로컬 서버 연결 시 자동 백데이터 이관 가능)' }],
               leg1_size: s1,
               leg2_size: s2,
               current_leg1_size: s1,
@@ -116,11 +138,13 @@
               stop_z: 3.7,
               hardcap: Number(body.hardcap || 0),
               notes: body.notes || '',
-              lots: [{ id: pid + ':original', entry_date: body.entry_date || asOf, entry_quote1: q1, entry_quote2: q2, leg1_size: s1, leg2_size: s2, remaining_fraction: 1.0, unrealized_pnl: 0 }],
-              events: [{ type: 'OPEN', trade_date: body.entry_date || asOf, quote1: q1, quote2: q2, leg1_size: s1, leg2_size: s2, remaining_fraction: 1.0, notes: body.notes || '', created_at: nowIso }],
+              lots: [{ id: pid + ':original', entry_date: body.entry_date || asOf, entry_quote1: q1, entry_quote2: q2, leg1_size: s1, leg2_size: s2, contracts: mmeta ? mmeta.contracts : null, entry_futures_px: mmeta ? mmeta.entry_futures_px : null, remaining_fraction: 1.0, unrealized_pnl: 0 }],
+              events: [{ type: 'OPEN', trade_date: body.entry_date || asOf, quote1: q1, quote2: q2, futures_px: mmeta ? mmeta.entry_futures_px : null, contracts: mmeta ? mmeta.contracts : null, leg1_size: s1, leg2_size: s2, remaining_fraction: 1.0, notes: body.notes || '', created_at: nowIso }],
               history_points: [],
-              _browser_local: true
+              _browser_local: true,
+              _orig_payload: body
             };
+            if (mmeta) newPos.momentum_meta = mmeta;
             arr.unshift(newPos);
             saveLocalPositions(arr);
             return makeJsonResp({ ok: true, id: pid, local_only: true });
@@ -221,6 +245,9 @@
           }
           if (urlStr.indexOf('/api/active-4e') === 0) {
             return origFetch('./data/active-4e-' + modePref + '.json?' + ts, { cache: 'no-store' });
+          }
+          if (urlStr.indexOf('/api/desk-ledger') === 0) {
+            return origFetch('./data/desk-ledger.json?' + ts, { cache: 'no-store' });
           }
           if (urlStr.indexOf('/api/momentum-strategy') === 0) {
             return origFetch('./data/momentum-strategy.json?' + ts, { cache: 'no-store' });
@@ -333,6 +360,6 @@
   <div id="toast" role="status"></div>
   <dialog id="position-dialog" aria-label="포지션 입력"></dialog>
 
-  <script type="module" src="./app.js?v=25"></script>
+  <script type="module" src="./app.js?v=26"></script>
 </body>
 </html>
