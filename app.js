@@ -1,5 +1,5 @@
 import { PAIR_SORTS, sortPairs } from './pair-sort.js';
-import { configureTreasury, renderTreasury } from './treasury.js?v=16';
+import { configureTreasury, renderTreasury } from './treasury.js?v=17';
 import { configureMomentum, renderMomentum as renderMomentumView } from './momentum.js?v=20';
 import { configureHoldings, renderHoldings, openHoldingDialog } from './holdings.js?v=16';
 import { configureMomentumStrategy, renderMomentumStrategy } from './momentum-strategy.js?v=37';
@@ -829,7 +829,15 @@ function renderTable() {
                   r.name
                 )} 상세">
                   <td>
-                    <div class="pair-name">${esc(r.name)}</div>
+                    <div class="pair-name">${esc(r.name)}${
+                  state.data_mode === 'live' && Array.isArray(r.proxy_legs) && r.proxy_legs.length
+                    ? `<span title="${esc(
+                        r.proxy_legs
+                          .map((pl) => `${pl.name}: 현물 ${Number(pl.cash_yield_pct).toFixed(4)}% + ${pl.fut_contract || pl.fut_ticker} (${pl.fut_delta_bp >= 0 ? '+' : ''}${Number(pl.fut_delta_bp).toFixed(2)}bp) = ${Number(pl.implied_yield_pct).toFixed(4)}%`)
+                          .join(' | ')
+                      )}" style="display:inline-block;margin-left:5px;padding:1px 5px;border-radius:999px;font-size:10px;font-weight:700;background:rgba(37,99,235,0.12);color:#1d4ed8;border:1px solid rgba(37,99,235,0.32);">선물환산</span>`
+                    : ''
+                }</div>
                     <div class="pair-sub">${esc(r.asset_class)} · ${
                   r.asset_class === 'Rates'
                     ? r.direction_sign > 0
@@ -1048,6 +1056,19 @@ function renderDetail() {
               &nbsp;|&nbsp; 전일 종가(${esc(r.prev_close_as_of)}): <b>${signed(
                 r.prev_close_oos_z
               )}σ</b>
+            </div>`
+          : ''
+      }
+      ${
+        state.data_mode === 'live' && Array.isArray(r.proxy_legs) && r.proxy_legs.length
+          ? `<div class="data-info" style="margin-top:6px;padding:6px 10px;font-size:12px;border-left:3px solid #2563eb;">
+              <b style="color:#1d4ed8;">현물 마감 후 선물환산 반영</b> · ${r.proxy_legs
+                .map(
+                  (pl) =>
+                    `<b>${esc(pl.name)}</b> 현물 ${Number(pl.cash_yield_pct).toFixed(4)}% + ${esc(pl.fut_contract || pl.fut_ticker)} (${pl.fut_delta_bp >= 0 ? '+' : ''}${Number(pl.fut_delta_bp).toFixed(2)}bp) → <b>${Number(pl.implied_yield_pct).toFixed(4)}%</b>`
+                )
+                .join(' &nbsp;|&nbsp; ')}
+              <span class="muted">(현물 장 재개 시 자동 복귀)</span>
             </div>`
           : ''
       }

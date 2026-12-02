@@ -442,21 +442,37 @@ function curvePanel(d) {
 function overview(d, state) {
   const th = getChartTheme();
   const isLive = state?.data_mode === 'live';
+  const gSeries = state.treasury?.global?.series || [];
   const cards = d.levels
     .map(
-      (r) =>
-        `<button class="ust-yield-card ${
+      (r) => {
+        const sMeta = isLive
+          ? gSeries.find((s) => (s.code === r.id || s.id === r.id || (s.country === d.country?.id && Number(s.tenor) === Number(r.tenor))))
+          : null;
+        const isProxy = Boolean(sMeta && sMeta.pricing_source === 'FUTURES_PROXY' && sMeta.proxy_info);
+        const subLbl = r.fresh
+          ? isLive
+            ? isProxy
+              ? `선물환산 · ${esc(sMeta.proxy_info.fut_contract || 'FUT')}`
+              : 'BBG · LIVE'
+            : 'KIS · DAILY'
+          : r.last
+          ? '기준일 누락'
+          : 'KIS 수록 대기';
+        const tipAttr = isProxy ? ` title="${esc(fmtProxyTip(sMeta))}"` : '';
+        return `<button class="ust-yield-card ${
           r.fresh ? '' : 'ust-waiting'
-        }" data-ust-focus="${r.id}"><span class="ust-card-label">${r.name}<small>${
-          r.fresh ? (isLive ? 'BBG · LIVE' : 'KIS · DAILY') : r.last ? '기준일 누락' : 'KIS 수록 대기'
-        }</small></span><strong>${fmt(
+        }" data-ust-focus="${r.id}"${tipAttr}><span class="ust-card-label">${r.name}<small${
+          isProxy ? ' style="color:#1d4ed8;font-weight:700;"' : ''
+        }>${subLbl}</small></span><strong>${fmt(
           r.yield_pct,
           3
         )}<small>%</small></strong><span class="ust-card-bottom"><b class="${color(
           r.changes['1D']
         )}">${signed(r.changes['1D'])} bp <small>1D</small></b>${spark(
           r.history
-        )}</span></button>`
+        )}</span></button>`;
+      }
     )
     .join('');
   const refs = ['1D', '3D'].map((k) => [k, d.references[k]]);
@@ -840,6 +856,17 @@ function distribution(r) {
   return `<svg id="cross-histogram" class="ust-chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="최근 ${crossWindow}개 스프레드의 표준편차 단위 분포">${body}</svg>`;
 }
 
+function findSeriesMeta(g, countryId, tenor) {
+  return (g?.series || []).find((s) => s.country === countryId && Number(s.tenor) === Number(tenor)) || null;
+}
+
+function fmtProxyTip(s) {
+  const pi = s?.proxy_info;
+  if (!pi) return '';
+  const sign = Number(pi.fut_delta_bp) >= 0 ? '+' : '';
+  return `${s.name || s.code}: 현물 마감 ${Number(pi.cash_yield_pct).toFixed(4)}% (${pi.cash_last_update || ''}) + ${pi.fut_contract || pi.fut_ticker} 선물 (${pi.fut_anchor_px}→${pi.fut_px}, ${sign}${Number(pi.fut_delta_bp).toFixed(2)}bp) = ${Number(pi.implied_yield_pct).toFixed(4)}%`;
+}
+
 function crossPanel(g) {
   if (!g)
     return '<div class="panel"><div class="empty">글로벌 금리 수집 후 국가간 스프레드가 표시됩니다.</div></div>';
@@ -911,7 +938,16 @@ function crossPanel(g) {
     r.as_of || '관측 없음'
   } ${
     r.fresh ? '' : '· 요청 기준일 누락'
-  }. 양수는 A 금리가 B보다 높다는 뜻입니다.</p></div><div class="cta-stats cross-stats">${[
+  }. 양수는 A 금리가 B보다 높다는 뜻입니다.${(() => {
+    const sA = findSeriesMeta(g, crossA, crossTenor);
+    const sB = findSeriesMeta(g, crossB, crossTenor);
+    const notes = [sA, sB]
+      .filter((s) => s?.pricing_source === 'FUTURES_PROXY' && s?.proxy_info)
+      .map((s) => fmtProxyTip(s));
+    return notes.length
+      ? ` <span style="color:#1d4ed8;font-weight:700;">[선물환산 반영]</span> ${esc(notes.join(' · '))}`
+      : '';
+  })()}</p></div><div class="cta-stats cross-stats">${[
     ['현재 스프레드', fmt(r.value_bp, 2), 'bp'],
     ['기간 평균 / 표준편차', fmt(r.mean_bp, 2) + ' / ' + fmt(r.sd_bp, 2), 'bp'],
     ['현재 이격 Z', signed(r.z, 2), 'σ'],
@@ -923,18 +959,24 @@ function crossPanel(g) {
     )
     .join('')}</div><div class="panel">${head(
     '국가간 스프레드 이격 보드',
-    `${crossTenor}년을 가진 국가쌍 · 행을 선택하면 아래 상세 변경`,
+    `${crossTenor}년을 가진 국가쌍 · 행을 선택하면 아래 상세 변경 · 실시간 장마감 국가는 선물 변동분 자동 반영`,
     `<label class="cross-sort-label">정렬 <select id="cross-sort"><option value="abs_z">|Z| 큰 순</option><option value="z">Z 높은 순</option><option value="level">스프레드 높은 순</option><option value="move">1D 변화 높은 순</option></select></label>`
   )}<div class="table-scroll cross-board-scroll"><table id="cross-board"><thead><tr><th>국가 A − 국가 B</th><th class="number">현재 bp</th><th class="number">1D bp</th><th class="number">평균 bp</th><th class="number">표준편차 bp</th><th class="number">Z</th><th>공통 기준일</th></tr></thead><tbody>${rows
     .map(
-      (x) =>
-        `<tr class="${
+      (x) => {
+        const sA = findSeriesMeta(g, x.a, x.tenor);
+        const sB = findSeriesMeta(g, x.b, x.tenor);
+        const pNotes = [sA, sB].filter((s) => s?.pricing_source === 'FUTURES_PROXY' && s?.proxy_info);
+        const pTag = pNotes.length
+          ? `<span title="${esc(pNotes.map(fmtProxyTip).join(' | '))}" style="display:inline-block;margin-left:5px;padding:1px 5px;border-radius:999px;font-size:10px;font-weight:700;background:rgba(37,99,235,0.12);color:#1d4ed8;border:1px solid rgba(37,99,235,0.32);">선물 ${pNotes.map((s) => s.country).join('·')}</span>`
+          : '';
+        return `<tr class="${
           x.a === crossA && x.b === crossB ? 'selected' : ''
         }"><td><button class="ust-text-link" data-cross-a="${
           x.a
         }" data-cross-b="${x.b}">${name(x.a)} − ${name(x.b)} <small>${
           x.tenor
-        }Y</small></button></td><td class="number">${fmt(
+        }Y</small></button>${pTag}</td><td class="number">${fmt(
           x.value_bp
         )}</td><td class="number ${color(x.change_1d_bp)}">${signed(
           x.change_1d_bp
@@ -942,7 +984,8 @@ function crossPanel(g) {
           x.sd_bp
         )}</td><td class="number ${color(x.z)}">${signed(x.z, 2)}${
           finite(x.z) && Math.abs(x.z) >= 2 ? ' ●' : ''
-        }</td><td>${x.as_of || '—'}${x.fresh ? '' : ' · 누락'}</td></tr>`
+        }</td><td>${x.as_of || '—'}${x.fresh ? '' : ' · 누락'}</td></tr>`;
+      }
     )
     .join('')}</tbody></table></div></div><div class="panel cross-detail">${head(
     `${esc(a?.name)} − ${esc(b?.name)} ${crossTenor}Y · 추이와 이격`,
@@ -1477,7 +1520,12 @@ export function renderTreasury() {
       </div>
       <span class="ust-source">${
         state.data_mode === 'live'
-          ? `● BBG · LIVE (15m) <b>${esc(d.as_of || '관측 없음')}</b>`
+          ? `● BBG · LIVE (15m) <b>${esc(d.as_of || '관측 없음')}</b>${(() => {
+              const pList = (g?.series || []).filter((s) => s?.pricing_source === 'FUTURES_PROXY' && s?.proxy_info);
+              if (!pList.length) return '';
+              const tip = pList.map(fmtProxyTip).join('\n');
+              return ` <span title="${esc(tip)}" style="display:inline-block;margin-left:6px;padding:2px 7px;border-radius:999px;font-size:10.5px;font-weight:700;background:rgba(37,99,235,0.12);color:#1d4ed8;border:1px solid rgba(37,99,235,0.32);">장마감 선물환산 ${pList.length}만기</span>`;
+            })()}`
           : `KIS · DAILY CLOSE <b>${esc(d.as_of || '관측 없음')}</b>`
       }</span>
     </div>
