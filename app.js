@@ -831,8 +831,12 @@ function renderTable() {
                   <td>
                     <div class="pair-name">${esc(r.name)}</div>
                     <div class="pair-sub">${esc(r.asset_class)} · ${
-                  r.direction_sign > 0 ? 'LONG' : 'SHORT'
-                } residual</div>
+                  r.asset_class === 'Rates'
+                    ? r.direction_sign > 0
+                      ? 'Leg1 채권 SHORT(금리↑) · Leg2 채권 LONG(금리↓)'
+                      : 'Leg1 채권 LONG(금리↓) · Leg2 채권 SHORT(금리↑)'
+                    : `${r.direction_sign > 0 ? 'LONG' : 'SHORT'} residual`
+                }</div>
                   </td>
                   <td class="number">${zGaugeHtml(r.oos_z, r)}</td>
                   <td class="number ${
@@ -1077,8 +1081,20 @@ function renderDetail() {
       ${m('Refit Z', signed(r.refit_z) + ' σ')}
     </div>
     <div class="actions">
-      <div class="leg-action"><span>LEG 1</span><b>${esc(r.actions[0])}</b></div>
-      <div class="leg-action"><span>LEG 2</span><b>${esc(r.actions[1])}</b></div>
+      ${[0, 1]
+        .map((idx) => {
+          const rawAct = String((r.actions && r.actions[idx]) || '');
+          let dispAct = rawAct;
+          if (r.asset_class === 'Rates' && r.direction_sign) {
+            const legName = rawAct.replace(/\s+(LONG|SHORT)$/i, '').trim() || (idx === 0 ? r.leg1 : r.leg2);
+            const bondSide = idx === 0 ? -r.direction_sign : r.direction_sign;
+            dispAct = bondSide > 0
+              ? `${legName} 채권 LONG (금리 하락)`
+              : `${legName} 채권 SHORT (금리 상승)`;
+          }
+          return `<div class="leg-action"><span>LEG ${idx + 1}</span><b>${esc(dispAct)}</b></div>`;
+        })
+        .join('')}
     </div>
     <div class="risk-list">
       ${[
