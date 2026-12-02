@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="FITD 기반 글로벌 금리, 통계적 차익거래(RV), 포지션 및 모멘텀·CTA 연구 대시보드">
   <title>FITD · Trading Desk</title>
+  <script src="./shared-sync.js?v=1"></script>
   <script>
     (function() {
       try {
@@ -170,8 +171,7 @@
             throw err;
           });
         }
-        function handleLocalBrowserPosition(body) {
-          var arr = loadLocalPositions();
+        function applyPositionMutationToList(arr, body, deletedIds, isShared) {
           var act = body && body.action;
           var nowIso = new Date().toISOString();
           var st = lastCloudState || {};
@@ -193,7 +193,7 @@
             var s2 = !leg2 ? 0 : (cls === 'Rates'
               ? (Number(krw ? body.total_sensitivity_manwon : body.total_dv01_usd) || 100) * (krw ? 10000 : 1) * (1 - Number(body.leg1_weight || 50) / 100)
               : (Number(body.mio2 || 1) * 1e6));
-            var pid = 'local_' + Math.random().toString(16).slice(2, 10);
+            var pid = (isShared ? 'pos_' : 'local_') + Math.random().toString(16).slice(2, 10);
             var q1 = Number(body.quote1 || 0);
             var q2 = leg2 ? Number(body.quote2 || 0) : null;
             var rowMatch = (st.rows || []).find(function(r) { return r.id === (leg1 + '-' + leg2) || r.id === (leg2 + '-' + leg1); });
@@ -228,6 +228,7 @@
               id: pid,
               schema_version: 2,
               revision: 1,
+              updated_at: nowIso,
               pair_id: leg2 ? (leg1 + '-' + leg2) : leg1,
               name: dispName,
               asset_class: cls,
@@ -244,7 +245,7 @@
               entry_date: body.entry_date || asOf,
               status: 'OPEN',
               monitor: 'HOLD',
-              monitor_flags: [{ code: 'HOLD', reason: '클라우드 브라우저 저장 포지션 (로컬 서버 연결 시 자동 백데이터 이관 가능)' }],
+              monitor_flags: [{ code: 'HOLD', reason: isShared ? '팀 공용 클라우드 원장 실시간 동기화 포지션' : '브라우저 임시 저장 포지션 (팀 공유 연결 시 모든 PC에 동기화)' }],
               leg1_size: s1,
               leg2_size: s2,
               current_leg1_size: s1,
@@ -268,9 +269,9 @@
               lots: [{ id: pid + ':original', entry_date: body.entry_date || asOf, entry_quote1: q1, entry_quote2: q2, leg1_size: s1, leg2_size: s2, contracts: mmeta ? mmeta.contracts : null, entry_futures_px: mmeta ? mmeta.entry_futures_px : null, remaining_fraction: 1.0, unrealized_pnl: 0 }],
               events: [{ type: 'OPEN', trade_date: body.entry_date || asOf, quote1: q1, quote2: q2, futures_px: mmeta ? mmeta.entry_futures_px : null, contracts: mmeta ? mmeta.contracts : null, leg1_size: s1, leg2_size: s2, remaining_fraction: 1.0, notes: body.notes || '', created_at: nowIso }],
               history_points: [],
-              _browser_local: true,
               _orig_payload: body
             };
+            if (!isShared) newPos._browser_local = true;
             if (mmeta) newPos.momentum_meta = mmeta;
             // Check for existing OPEN position of same instrument (same direction -> weighted-avg merge, opposite -> auto-net)
             var matchIdx = -1;
@@ -296,8 +297,8 @@
             }
             if (matchIdx !== -1 && matchSame) {
               _mergeIntoPosition(arr[matchIdx], newPos);
-              saveLocalPositions(arr);
-              return makeJsonResp({ ok: true, id: arr[matchIdx].id, merged: true, local_only: true });
+              arr[matchIdx].updated_at = nowIso;
+              return { ok: true, id: arr[matchIdx].id, merged: true, shared_cloud: isShared, local_only: !isShared };
             }
             if (matchIdx !== -1 && !matchSame) {
               var oldP = arr[matchIdx];
@@ -324,27 +325,53 @@
                 oldP.remaining_fraction = Number(oldP.remaining_fraction || 1) * remScale;
                 if (oldP.momentum_meta) oldP.momentum_meta.contracts = Math.max(1, Math.round(oldQty - addQty));
               }
-              saveLocalPositions(arr);
-              return makeJsonResp({ ok: true, id: oldP.id, netted: true, local_only: true });
+              oldP.revision = Number(oldP.revision || 1) + 1;
+              oldP.updated_at = nowIso;
+              return { ok: true, id: oldP.id, netted: true, shared_cloud: isShared, local_only: !isShared };
             }
             arr.unshift(newPos);
-            saveLocalPositions(arr);
-            return makeJsonResp({ ok: true, id: pid, local_only: true });
+            return { ok: true, id: pid, shared_cloud: isShared, local_only: !isShared };
           }
           if (act === 'delete') {
-            arr = arr.filter(function(p) { return p.id !== body.id; });
-            saveLocalPositions(arr);
-            return makeJsonResp({ ok: true, deleted: body.id, local_only: true });
+            var did = String(body.id || '');
+            for (var di = arr.length - 1; di >= 0; di--) {
+              if (arr[di] && String(arr[di].id) === did) arr.splice(di, 1);
+            }
+            if (Array.isArray(deletedIds) && did && deletedIds.indexOf(did) === -1) {
+              deletedIds.push(did);
+              if (deletedIds.length > 300) deletedIds.splice(0, deletedIds.length - 300);
+            }
+            return { ok: true, deleted: did, shared_cloud: isShared, local_only: !isShared };
           }
-          var idx = arr.findIndex(function(p) { return p.id === body.id; });
+          var idx = arr.findIndex(function(p) { return p && String(p.id) === String(body.id); });
           if (idx === -1) {
-            return makeJsonResp({ error: '이 포지션은 메인 데스크 PC(localhost:8090)에서 관리되는 공유 포지션입니다. 메인 데스크 PC에서 수정/청산하면 클라우드에 자동 반영됩니다.' }, 400);
+            return {
+              error: isShared
+                ? '공유 원장에서 해당 포지션을 찾을 수 없습니다.'
+                : '이 포지션은 팀 공유 원장 포지션입니다. 우측 상단 "팀 공유 쓰기 연결" 후 수정/청산할 수 있습니다.',
+              status: 400
+            };
           }
-          if (act === 'note') arr[idx].notes = body.notes || '';
-          else if (act === 'close' || act === 'manual_close') {
-            arr[idx].status = 'CLOSED';
-            arr[idx].remaining_fraction = 0;
-            arr[idx].exit_date = body.trade_date || asOf;
+          if (act === 'note') {
+            arr[idx].notes = body.notes || '';
+          } else if (act === 'close' || act === 'manual_close') {
+            var frac = Number(body.close_fraction || 1);
+            if (frac > 0 && frac < 0.999) {
+              var keep = 1 - frac;
+              arr[idx].current_leg1_size = Number(arr[idx].current_leg1_size || arr[idx].leg1_size || 0) * keep;
+              arr[idx].current_leg2_size = Number(arr[idx].current_leg2_size || arr[idx].leg2_size || 0) * keep;
+              arr[idx].remaining_fraction = Number(arr[idx].remaining_fraction || 1) * keep;
+              if (arr[idx].momentum_meta && arr[idx].momentum_meta.contracts) {
+                arr[idx].momentum_meta.contracts = Math.max(1, Math.round(Number(arr[idx].momentum_meta.contracts) * keep));
+              }
+            } else {
+              arr[idx].status = 'CLOSED';
+              arr[idx].remaining_fraction = 0;
+              arr[idx].exit_date = body.trade_date || asOf;
+              arr[idx].current_leg1_size = 0;
+              arr[idx].current_leg2_size = 0;
+              if (arr[idx].momentum_meta) arr[idx].momentum_meta.contracts = 0;
+            }
           } else if (act === 'manual_edit') {
             if (body.quote1 != null) {
               arr[idx].entry_quote1 = arr[idx].average_entry_quote1 = Number(body.quote1);
@@ -356,10 +383,20 @@
               arr[idx].momentum_meta.entry_futures_px = Number(body.entry_futures_px);
             }
             if (body.quote2 != null) arr[idx].entry_quote2 = arr[idx].average_entry_quote2 = Number(body.quote2);
+            if (body.entry_date) arr[idx].entry_date = body.entry_date;
             if (body.notes != null) arr[idx].notes = body.notes;
           }
+          arr[idx].revision = Number(arr[idx].revision || 1) + 1;
+          arr[idx].updated_at = nowIso;
+          return { ok: true, id: body.id, shared_cloud: isShared, local_only: !isShared };
+        }
+
+        function handleLocalBrowserPosition(body) {
+          var arr = loadLocalPositions();
+          var res = applyPositionMutationToList(arr, body, null, false);
+          if (res && res.error) return makeJsonResp({ error: res.error }, res.status || 400);
           saveLocalPositions(arr);
-          return makeJsonResp({ ok: true, id: body.id, local_only: true });
+          return makeJsonResp(res, 200);
         }
 
         window.fetch = function(input, init) {
@@ -370,11 +407,25 @@
           if (urlStr.indexOf('mode=close') !== -1) modePref = 'close';
           else if (urlStr.indexOf('mode=live') !== -1) modePref = 'live';
 
-          // Bridge write actions (/api/positions, /api/settings) to local server if available on this PC, else browser-local fallback
+          // Write actions (/api/positions): Priority 1 -> Shared Cloud Ledger (works on ANY PC!), Priority 2 -> Local Bridge, Priority 3 -> Browser Local Fallback
           if (urlStr.indexOf('/api/positions') === 0 && method === 'POST') {
             var reqBody = {};
             try { reqBody = JSON.parse((init && init.body) || '{}'); } catch (e) {}
-            return tryLocalBridge(urlStr, init, 4000).catch(function() {
+            if (window.fitdSharedSync && window.fitdSharedSync.getStatus().hasWriteKey) {
+              return window.fitdSharedSync.runWithRetry(function(doc) {
+                return applyPositionMutationToList(doc.positions, reqBody, doc.deleted_ids, true);
+              }, 'shared ' + (reqBody.action || 'update')).then(function(out) {
+                // Also remove from local fallback if it was deleted or edited
+                if (reqBody.action === 'delete' && reqBody.id) {
+                  var locArr = loadLocalPositions().filter(function(p) { return p && String(p.id) !== String(reqBody.id); });
+                  saveLocalPositions(locArr);
+                }
+                return makeJsonResp(out, 200);
+              }, function(err) {
+                return makeJsonResp({ error: err.message || '공유 원장 저장 실패' }, err.status || 500);
+              });
+            }
+            return tryLocalBridge(urlStr, init, 3000).catch(function() {
               return handleLocalBrowserPosition(reqBody);
             });
           }
@@ -385,7 +436,10 @@
           }
           if (urlStr.indexOf('/api/refresh') === 0) {
             cloudBust = Date.now();
-            return tryLocalBridge(urlStr, init, 6000).catch(function() {
+            if (window.fitdSharedSync) {
+              window.fitdSharedSync.fetchSharedLedger(true);
+            }
+            return tryLocalBridge(urlStr, init, 4000).catch(function() {
               return origFetch('./data/cloud-status.json?t=' + cloudBust, { cache: 'no-store' });
             });
           }
@@ -408,12 +462,18 @@
             return origFetch('./data/cloud-status.json?t=' + cloudBust, { cache: 'no-store' });
           }
           if (urlStr.indexOf('/api/state') === 0) {
-            return origFetch('./data/state-' + modePref + '.json?' + ts, { cache: 'no-store' }).then(function(resp) {
+            var stProm = origFetch('./data/state-' + modePref + '.json?' + ts, { cache: 'no-store' });
+            var shProm = window.fitdSharedSync ? window.fitdSharedSync.fetchSharedLedger(false) : Promise.resolve({ doc: null });
+            return Promise.all([stProm, shProm]).then(function(pair) {
+              var resp = pair[0];
+              var shRes = pair[1] || {};
               if (!resp.ok) return resp;
               return resp.json().then(function(stObj) {
                 lastCloudState = stObj;
                 var lp = loadLocalPositions();
-                if (lp.length) {
+                if (window.fitdSharedSync) {
+                  stObj.positions = window.fitdSharedSync.mergeIntoStatePositions(stObj.positions || [], shRes.doc, lp);
+                } else if (lp.length) {
                   var existingIds = {};
                   (stObj.positions || []).forEach(function(p) { existingIds[p.id] = true; });
                   var merged = (stObj.positions || []).slice();
@@ -550,6 +610,6 @@
   <div id="toast" role="status"></div>
   <dialog id="position-dialog" aria-label="포지션 입력"></dialog>
 
-  <script type="module" src="./app.js?v=34"></script>
+  <script type="module" src="./app.js?v=35"></script>
 </body>
 </html>

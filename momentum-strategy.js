@@ -407,6 +407,225 @@ function openDialogShell(eyebrow, title, subtitle, bodyHtml, submitLabel) {
   return $('#a4-exec-form');
 }
 
+function openTeamSyncDialog() {
+  const syncApi = window.fitdSharedSync;
+  const st = syncApi ? syncApi.getStatus() : { isLocalServer: true, hasWriteKey: false, localPendingCount: 0 };
+
+  const d = $('#position-dialog');
+  if (!d) return;
+
+  const renderModal = (inviteInfo = null, errMsg = '') => {
+    const curSt = syncApi ? syncApi.getStatus() : st;
+    const isLocal = curSt.isLocalServer;
+    const connected = isLocal || curSt.hasWriteKey;
+
+    let bodyHtml = '';
+    if (isLocal) {
+      const invUrl = inviteInfo?.invite_url || '';
+      const invCode = inviteInfo?.sync_code || '';
+      bodyHtml = `
+        <div style="padding:10px 12px;border-radius:8px;background:rgba(13,148,136,0.10);border:1px solid rgba(13,148,136,0.32);font-size:12.5px;margin-bottom:12px;">
+          <b style="color:#0f766e;">메인 데스크 PC · 공유 클라우드 원장 자동 양방향 동기화 중</b><br>
+          <span class="muted">저장소: <code>${esc(curSt.owner)}/${esc(curSt.repo)}</code> · 브랜치 <code>${esc(curSt.branch)}</code> · 파일 <code>${esc(curSt.path)}</code></span>
+        </div>
+        <p style="font-size:12.5px;line-height:1.55;margin:0 0 10px;">
+          다른 PC(회사·집·팀원 PC)에서 <b>조회</b>는 별도 설정 없이 GitHub Pages 주소만 열면 바로 보입니다.<br>
+          다른 PC에서도 <b>포지션 등록·수정·청산</b>을 하려면 아래 <b>1클릭 초대 링크</b>를 해당 PC 브라우저에서 <b>딱 1회만</b> 열어주세요.
+        </p>
+        ${
+          invUrl
+            ? `<label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px;">1클릭 팀원 초대 링크 (열자마자 주소창에서 키 자동 제거 후 브라우저에 안전 저장)
+                <div style="display:flex;gap:6px;margin-top:4px;">
+                  <input id="ts-invite-url" type="text" readonly value="${esc(invUrl)}" style="flex:1;font-size:11.5px;">
+                  <button type="button" class="btn primary" id="ts-copy-url">링크 복사</button>
+                </div>
+              </label>
+              <label style="display:block;font-size:12px;font-weight:700;margin:10px 0 6px;">또는 동기화 코드 (직접 붙여넣기용)
+                <div style="display:flex;gap:6px;margin-top:4px;">
+                  <input id="ts-sync-code" type="text" readonly value="${esc(invCode)}" style="flex:1;font-size:11.5px;">
+                  <button type="button" class="btn quiet" id="ts-copy-code">코드 복사</button>
+                </div>
+              </label>`
+            : `<div class="muted" style="font-size:12px;margin-bottom:10px;">초대 링크를 불러오는 중...</div>`
+        }
+        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn quiet" id="ts-server-pull-now">지금 원격 원장 동기화</button>
+        </div>
+      `;
+    } else if (connected) {
+      const shareInv = syncApi.buildShareInviteFromBrowser();
+      bodyHtml = `
+        <div style="padding:10px 12px;border-radius:8px;background:rgba(13,148,136,0.10);border:1px solid rgba(13,148,136,0.32);font-size:12.5px;margin-bottom:12px;">
+          <b style="color:#0f766e;">팀 공유 클라우드 원장 연결됨 (모든 PC 실시간 공유)</b><br>
+          <span class="muted">이 브라우저에서 등록·수정·청산한 포지션은 즉시 <code>${esc(curSt.owner)}/${esc(curSt.repo)}@${esc(curSt.branch)}</code>에 저장되어 모든 PC에 공유됩니다.</span>
+          ${curSt.lastRemoteAt ? `<br><span class="muted">최근 원장 갱신: ${esc(String(curSt.lastRemoteAt).replace('T', ' ').slice(0, 19))} · 보유 ${curSt.lastRemoteOpen}건</span>` : ''}
+        </div>
+        ${
+          curSt.localPendingCount > 0
+            ? `<div style="padding:10px 12px;border-radius:8px;background:rgba(217,119,6,0.12);border:1px solid rgba(217,119,6,0.35);font-size:12.5px;margin-bottom:12px;">
+                이 브라우저에 이전 임시 저장 포지션 <b>${curSt.localPendingCount}건</b>이 남아 있습니다. 아래 버튼으로 공용 원장에 한 번에 올릴 수 있습니다.
+                <div style="margin-top:8px;">
+                  <button type="button" class="btn primary" id="ts-upload-local">임시 포지션 ${curSt.localPendingCount}건 공용 원장에 올리기</button>
+                </div>
+              </div>`
+            : ''
+        }
+        ${
+          shareInv
+            ? `<label style="display:block;font-size:12px;font-weight:700;margin-bottom:8px;">다른 PC / 팀원용 1클릭 초대 링크
+                <div style="display:flex;gap:6px;margin-top:4px;">
+                  <input id="ts-invite-url" type="text" readonly value="${esc(shareInv.invite_url)}" style="flex:1;font-size:11.5px;">
+                  <button type="button" class="btn quiet" id="ts-copy-url">링크 복사</button>
+                </div>
+              </label>`
+            : ''
+        }
+        <div style="margin-top:12px;display:flex;gap:8px;justify-content:space-between;align-items:center;">
+          <button type="button" class="btn quiet" id="ts-force-pull">원격 원장 즉시 새로고침</button>
+          <button type="button" class="btn quiet" id="ts-disconnect" style="color:#dc2626;">이 브라우저 쓰기 연결 해제</button>
+        </div>
+      `;
+    } else {
+      bodyHtml = `
+        <div style="padding:10px 12px;border-radius:8px;background:rgba(37,99,235,0.09);border:1px solid rgba(37,99,235,0.30);font-size:12.5px;margin-bottom:12px;">
+          <b style="color:#1d4ed8;">공유 원장 조회 전용 모드</b><br>
+          <span class="muted">다른 PC에서 공용 원장에 등록한 포지션은 지금도 자동 조회됩니다. 이 PC에서도 직접 등록·수정해서 팀 전체에 공유하려면 아래에 초대 링크 또는 동기화 코드를 한 번만 입력하세요.</span>
+        </div>
+        <label style="display:block;font-size:12px;font-weight:700;margin-bottom:8px;">초대 링크 / 동기화 코드 / GitHub 토큰
+          <textarea id="ts-input-key" rows="3" placeholder="메인 PC에서 복사한 초대 링크(https://...#...&sync_key=...) 또는 동기화 코드 / 토큰(ghp_...)을 붙여넣으세요" style="width:100%;margin-top:4px;font-size:12px;"></textarea>
+        </label>
+        <label style="display:block;font-size:12px;font-weight:700;margin-bottom:8px;">기기 별칭 (선택 · 예: 회사PC, 집PC, 홍길동)
+          <input id="ts-device-label" type="text" placeholder="예: 회사PC" value="${esc(curSt.deviceLabel || '')}" style="width:100%;margin-top:4px;">
+        </label>
+        <div style="margin-top:10px;">
+          <button type="button" class="btn primary" id="ts-connect-btn">공용 원장 쓰기 연결</button>
+        </div>
+      `;
+    }
+
+    d.innerHTML = `<form id="team-sync-form" style="max-width:560px;">
+      <div class="eyebrow">TEAM CLOUD LEDGER SYNC</div>
+      <h2 style="margin:2px 0 10px;">팀 공유 클라우드 포지션 원장</h2>
+      ${bodyHtml}
+      ${errMsg ? `<div class="form-error" style="margin-top:10px;">${esc(errMsg)}</div>` : ''}
+      <div class="dialog-actions" style="margin-top:16px;">
+        <button type="button" id="ts-close" class="btn">닫기</button>
+      </div>
+    </form>`;
+
+    $('#ts-close').onclick = () => d.close();
+    const copyUrlBtn = $('#ts-copy-url');
+    if (copyUrlBtn) {
+      copyUrlBtn.onclick = async () => {
+        const v = $('#ts-invite-url')?.value || '';
+        try { await navigator.clipboard.writeText(v); ctx.toast('팀원 초대 링크를 클립보드에 복사했습니다.'); }
+        catch (e) { $('#ts-invite-url')?.select(); document.execCommand('copy'); ctx.toast('초대 링크를 복사했습니다.'); }
+      };
+    }
+    const copyCodeBtn = $('#ts-copy-code');
+    if (copyCodeBtn) {
+      copyCodeBtn.onclick = async () => {
+        const v = $('#ts-sync-code')?.value || '';
+        try { await navigator.clipboard.writeText(v); ctx.toast('동기화 코드를 복사했습니다.'); }
+        catch (e) { $('#ts-sync-code')?.select(); document.execCommand('copy'); ctx.toast('동기화 코드를 복사했습니다.'); }
+      };
+    }
+    const srvPullBtn = $('#ts-server-pull-now');
+    if (srvPullBtn) {
+      srvPullBtn.onclick = async () => {
+        srvPullBtn.disabled = true;
+        try {
+          const r = await fetch('/api/shared-ledger-sync', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ push_local: true }) });
+          const j = await r.json();
+          if (!r.ok || !j.ok) throw new Error(j.reason || j.error || '동기화 실패');
+          ctx.toast(`공유 원장 동기화 완료 (보유 ${j.open_count}건 / 전체 ${j.total_count}건)`);
+          lastStateKey = null;
+          await ctx.onChange(true);
+          d.close();
+        } catch (e) {
+          renderModal(inviteInfo, e.message);
+        } finally {
+          srvPullBtn.disabled = false;
+        }
+      };
+    }
+    const connectBtn = $('#ts-connect-btn');
+    if (connectBtn && syncApi) {
+      connectBtn.onclick = async () => {
+        connectBtn.disabled = true;
+        try {
+          const rawKey = $('#ts-input-key')?.value || '';
+          const devLbl = $('#ts-device-label')?.value || '';
+          await syncApi.connectWithInput(rawKey, devLbl);
+          ctx.toast('팀 공유 클라우드 원장에 연결되었습니다! 이제 등록·수정 내역이 모든 PC에 실시간 공유됩니다.');
+          lastStateKey = null;
+          await ctx.onChange(true);
+          renderModal(null, '');
+        } catch (e) {
+          renderModal(null, e.message);
+        } finally {
+          connectBtn.disabled = false;
+        }
+      };
+    }
+    const upLocalBtn = $('#ts-upload-local');
+    if (upLocalBtn && syncApi) {
+      upLocalBtn.onclick = async () => {
+        upLocalBtn.disabled = true;
+        try {
+          const r = await syncApi.uploadLocalPositions();
+          ctx.toast(`브라우저 임시 포지션 ${r.uploaded}건을 팀 공유 원장에 업로드했습니다! 이제 모든 PC에서 보입니다.`);
+          lastStateKey = null;
+          await ctx.onChange(true);
+          d.close();
+        } catch (e) {
+          renderModal(null, e.message);
+        } finally {
+          upLocalBtn.disabled = false;
+        }
+      };
+    }
+    const forcePullBtn = $('#ts-force-pull');
+    if (forcePullBtn && syncApi) {
+      forcePullBtn.onclick = async () => {
+        forcePullBtn.disabled = true;
+        try {
+          await syncApi.fetchSharedLedger(true);
+          ctx.toast('원격 공유 원장을 새로 불러왔습니다.');
+          lastStateKey = null;
+          await ctx.onChange(true);
+          d.close();
+        } catch (e) {
+          renderModal(null, e.message);
+        } finally {
+          forcePullBtn.disabled = false;
+        }
+      };
+    }
+    const discBtn = $('#ts-disconnect');
+    if (discBtn && syncApi) {
+      discBtn.onclick = () => {
+        syncApi.disconnect();
+        ctx.toast('이 브라우저의 쓰기 연결을 해제했습니다 (조회 전용으로 전환).');
+        renderModal(null, '');
+      };
+    }
+  };
+
+  renderModal(null, '');
+  d.showModal();
+
+  if (st.isLocalServer) {
+    fetch('/api/shared-sync-invite', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((j) => {
+        if (j && j.ok) renderModal(j, '');
+        else renderModal(null, j?.error || '초대 링크를 생성할 수 없습니다.');
+      })
+      .catch((e) => renderModal(null, e.message));
+  }
+}
+
 function openFuturesOrderDialog(cid, suggestedSignedCt, engineTag = '2E-E1') {
   const lo = a4Data?.live_overlay || {};
   const fq = lo.fut_quotes?.[cid];
@@ -1269,7 +1488,8 @@ function renderCockpit(data, s, scaleMul) {
           <small>위 주문표에서 [주문 등록] · [FX 등록] · [페어 등록]으로 입력한 포지션이 실시간 추적되며, 데스크 성과 백데이터(<code>desk_trade_ledger</code>)에 자동 누적됩니다.${localOnlyCnt ? ` <b style="color:#d97706;">(브라우저 임시저장 ${localOnlyCnt}건 포함)</b>` : ''}</small>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-          ${localOnlyCnt ? `<button type="button" class="btn primary" id="a4-sync-local-to-server" style="padding:5px 10px;font-size:11.5px;">로컬 포지션 서버 이관 (${localOnlyCnt})</button>` : ''}
+          ${localOnlyCnt ? `<button type="button" class="btn primary" id="a4-sync-local-to-server" style="padding:5px 10px;font-size:11.5px;">${window.fitdSharedSync?.getStatus()?.hasWriteKey ? `공용 원장에 올리기 (${localOnlyCnt})` : `팀 공유 연결 후 올리기 (${localOnlyCnt})`}</button>` : ''}
+          <button type="button" class="btn quiet" id="a4-team-sync-inline" style="padding:5px 10px;font-size:11.5px;">팀 공유 설정</button>
           <button type="button" class="btn quiet" id="a4-ledger-csv" style="padding:5px 10px;font-size:11.5px;">성과 백데이터 CSV</button>
           <button type="button" class="btn quiet" id="a4-goto-book">포지션 모니터(#book) 전체 보기</button>
         </div>
@@ -1743,6 +1963,17 @@ export async function renderMomentumStrategy(target) {
           <button type="button" data-a4-tab="AUDIT" class="${activeTab === 'AUDIT' ? 'on' : ''}">스트레스 검증</button>
         </div>
         ${isLive ? pill(`BBG 실시간 · ${fetchedTime.slice(11, 16)} KST`, 'green') : pill(`FITD 종가 · ${lo.base_as_of || data.meta?.as_of}`, 'neutral')}
+        ${(() => {
+          const ts = window.fitdSharedSync?.getStatus();
+          if (!ts) return '';
+          if (ts.isLocalServer) {
+            return `<button type="button" class="btn quiet" id="a4-team-sync-top" style="padding:3px 9px;font-size:11.5px;border-color:rgba(13,148,136,0.45);color:#0f766e;">팀 공유 원장 · 초대 링크</button>`;
+          }
+          if (ts.hasWriteKey) {
+            return `<button type="button" class="btn quiet" id="a4-team-sync-top" style="padding:3px 9px;font-size:11.5px;border-color:rgba(13,148,136,0.45);color:#0f766e;">팀 공유 연결됨${ts.localPendingCount ? ` · 미업로드 ${ts.localPendingCount}` : ''}</button>`;
+          }
+          return `<button type="button" class="btn primary" id="a4-team-sync-top" style="padding:3px 9px;font-size:11.5px;">팀 공유 쓰기 연결</button>`;
+        })()}
       </div>
 
       <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;">
@@ -1876,13 +2107,38 @@ export async function renderMomentumStrategy(target) {
     ledgerCsvBtn.onclick = triggerLedgerCsv;
   }
 
+  if (window.fitdSharedSync?.consumeJustConnected?.()) {
+    ctx.toast('팀 공유 클라우드 원장에 자동 연결되었습니다! 이제 어느 PC에서 등록해도 모든 PC에 즉시 공유됩니다.');
+  }
+
+  target.querySelectorAll('#a4-team-sync-top, #a4-team-sync-inline').forEach((btn) => {
+    btn.onclick = () => openTeamSyncDialog();
+  });
+
   const syncLocalBtn = target.querySelector('#a4-sync-local-to-server');
   if (syncLocalBtn) {
     syncLocalBtn.onclick = async () => {
+      if (window.fitdSharedSync && !window.fitdSharedSync.isLocalServer) {
+        if (!window.fitdSharedSync.getStatus().hasWriteKey) {
+          openTeamSyncDialog();
+          return;
+        }
+        syncLocalBtn.disabled = true;
+        try {
+          const r = await window.fitdSharedSync.uploadLocalPositions();
+          ctx.toast(`브라우저 임시 포지션 ${r.uploaded}건을 팀 공유 클라우드 원장에 업로드 완료! 이제 모든 PC에서 보입니다.`);
+          lastStateKey = null;
+          await ctx.onChange(true);
+        } catch (e) {
+          ctx.toast('공용 원장 업로드 실패: ' + e.message);
+        } finally {
+          syncLocalBtn.disabled = false;
+        }
+        return;
+      }
       syncLocalBtn.disabled = true;
       try {
         const raw = JSON.parse(localStorage.getItem('fitd-cloud-local-positions') || '[]');
-        const openLocal = raw.filter((p) => p && p.status === 'OPEN' && p._browser_local);
         let okCnt = 0;
         const remain = [];
         for (const p of raw) {
@@ -1917,11 +2173,8 @@ export async function renderMomentumStrategy(target) {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload),
           });
-          if (resp.ok) {
-            okCnt += 1;
-          } else {
-            remain.push(p);
-          }
+          if (resp.ok) okCnt += 1;
+          else remain.push(p);
         }
         if (okCnt > 0) {
           localStorage.setItem('fitd-cloud-local-positions', JSON.stringify(remain));
@@ -1929,10 +2182,10 @@ export async function renderMomentumStrategy(target) {
           lastStateKey = null;
           await ctx.onChange(true);
         } else {
-          ctx.toast('로컬 서버(http://localhost:8090)에 연결할 수 없습니다. 메인 데스크 PC에서 시도하거나 http://localhost:8090 에서 직접 등록하세요.');
+          openTeamSyncDialog();
         }
       } catch (e) {
-        ctx.toast('서버 이관 실패 (브라우저 HTTPS→HTTP 차단 시 http://localhost:8090 사용 권장): ' + e.message);
+        openTeamSyncDialog();
       } finally {
         syncLocalBtn.disabled = false;
       }
