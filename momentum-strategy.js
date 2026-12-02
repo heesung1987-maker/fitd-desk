@@ -1,5 +1,5 @@
 import { getChartTheme } from './chart-utils.js?v=16';
-import { renderPositionAnalyticsView, bindPositionAnalyticsEvents } from './position-analytics.js?v=4';
+import { renderPositionAnalyticsView, bindPositionAnalyticsEvents } from './position-analytics.js?v=5';
 
 let ctx = null;
 let a4Data = null;
@@ -92,11 +92,11 @@ const clsVal = (v) => {
 const fmtMd = (d) => (d && String(d).length >= 10 ? String(d).slice(5, 10) : (d || '—'));
 
 const LEG1_TO_FUT = {
-  CME_ZT: 'TU',
-  CME_ZF: 'FV',
-  CME_ZN: 'UXY',
-  EUREX_DU: 'DU',
-  EUREX_RX: 'RX',
+  CME_ZT: 'TU', UST2: 'TU', USD2Y: 'TU', US2Y: 'TU', TU: 'TU',
+  CME_ZF: 'FV', UST5: 'FV', USD5Y: 'FV', US5Y: 'FV', FV: 'FV',
+  CME_ZN: 'UXY', UST10: 'UXY', USD10Y: 'UXY', US10Y: 'UXY', UXY: 'UXY', TY: 'UXY',
+  EUREX_DU: 'DU', BUND2: 'DU', DE2Y: 'DU', DU: 'DU',
+  EUREX_RX: 'RX', BUND10: 'RX', DE10Y: 'RX', RX: 'RX',
 };
 
 const LEG_TO_CCY = {
@@ -141,43 +141,53 @@ function reconcileFromLiveState(statePositions, lo) {
     let pnlUsd = Number(p.unrealized_pnl || 0);
     if (pnlCcy === 'KRW') pnlUsd /= 1390.0;
 
-    // Live mark-to-market fallback for browser-local positions (not server-marked yet)
-    if (p._browser_local && Math.abs(pnlUsd) < 1e-6) {
-      if (cls === 'Rates' && cid1 && lo?.fut_quotes?.[cid1]) {
-        const fq = lo.fut_quotes[cid1];
-        const ct = Number(mmeta?.contracts || Math.round(s1 / (FUT_DV01_DEF[cid1] || 40)));
-        const ep = Number(mmeta?.entry_futures_px || fq.live_px || 0);
-        const lp = Number(fq.live_px || ep);
-        if (ep > 0 && lp > 0) {
-          pnlUsd = side1 * ct * (lp - ep) * (FUT_PV_USD[cid1] || 1000);
-        }
-      } else if (cls === 'FX') {
-        const toUsdUnit = (ccy, q) => {
-          const n = Number(q || 0);
-          if (!Number.isFinite(n) || n <= 0) return null;
-          if (ccy === 'CAD') return n > 1.0 ? 1.0 / n : n;
-          if (ccy === 'JPY' && n > 10) return 1.0 / n;
-          if (ccy === 'KRW' && n > 100) return 1.0 / n;
-          if (ccy === 'MXN' && n > 3) return 1.0 / n;
-          if (ccy === 'BRL' && n > 1.5) return 1.0 / n;
-          if (ccy === 'CHF' && n < 1.0) return 1.0 / n;
-          return n;
-        };
-        const c1 = LEG_TO_CCY[p.leg1];
-        const c2 = p.leg2 ? LEG_TO_CCY[p.leg2] : null;
-        let fxPnl = 0;
-        if (c1 && lo?.fx_quotes?.[c1] && Number(p.entry_quote1) > 0) {
-          const u1Now = toUsdUnit(c1, lo.fx_quotes[c1].fitd_quote || lo.fx_quotes[c1].live_spot);
-          const u1Ent = toUsdUnit(c1, p.entry_quote1);
-          if (u1Now && u1Ent) fxPnl += side1 * s1 * Math.log(u1Now / u1Ent);
-        }
-        if (c2 && lo?.fx_quotes?.[c2] && Number(p.entry_quote2) > 0) {
-          const u2Now = toUsdUnit(c2, lo.fx_quotes[c2].fitd_quote || lo.fx_quotes[c2].live_spot);
-          const u2Ent = toUsdUnit(c2, p.entry_quote2);
-          if (u2Now && u2Ent) fxPnl += side2 * s2 * Math.log(u2Now / u2Ent);
-        }
-        pnlUsd = fxPnl;
+    // Always mark OPEN positions live from actual entry price / yield to live BBG quote
+    if (cls === 'Rates' && cid1 && lo?.fut_quotes?.[cid1]) {
+      const fq = lo.fut_quotes[cid1];
+      const dvPerC = Number(mmeta?.dv01_per_contract_usd || fq.dv01_ct || FUT_DV01_DEF[cid1] || 40);
+      const pvUsd = Number(fq.pv_usd || FUT_PV_USD[cid1] || 1000);
+      const ct = Number(mmeta?.contracts || Math.max(1, Math.round((pnlCcy === 'KRW' ? s1 / 1390 : s1) / dvPerC)));
+      const rawEp = Number(mmeta?.entry_futures_px ?? p._orig_payload?.entry_futures_px ?? 0);
+      const isSynth100 = rawEp === 100 && !(p._orig_payload && Number(p._orig_payload.entry_futures_px) === 100);
+      const lp = Number(fq.live_px || 0);
+      const techBars = lo?.fut_tech?.[cid1]?.bars;
+      const techYld = Array.isArray(techBars) && techBars.length ? techBars[techBars.length - 1]?.[9] : null;
+      const liveYld = fq.live_yield_pct != null ? Number(fq.live_yield_pct) : (techYld != null ? Number(techYld) : null);
+      const rawEntryYld = Number(p.average_entry_quote1 ?? p.entry_quote1 ?? 0);
+      const entryYld = rawEntryYld > 20 ? rawEntryYld / 100.0 : rawEntryYld;
+      if (rawEp > 10 && !isSynth100 && lp > 0 && ct > 0) {
+        pnlUsd = side1 * ct * (lp - rawEp) * pvUsd;
+      } else if (liveYld != null && entryYld > 0) {
+        const dvUsd = mmeta?.contracts && mmeta?.entry_futures_px != null ? ct * dvPerC : (pnlCcy === 'KRW' ? s1 / 1390 : s1);
+        pnlUsd = -side1 * dvUsd * ((liveYld - entryYld) * 100.0);
       }
+    } else if (cls === 'FX') {
+      const toUsdUnit = (ccy, q) => {
+        const n = Number(q || 0);
+        if (!Number.isFinite(n) || n <= 0) return null;
+        if (ccy === 'CAD') return n > 1.0 ? 1.0 / n : n;
+        if (ccy === 'JPY' && n > 10) return 1.0 / n;
+        if (ccy === 'KRW' && n > 100) return 1.0 / n;
+        if (ccy === 'MXN' && n > 3) return 1.0 / n;
+        if (ccy === 'BRL' && n > 1.5) return 1.0 / n;
+        if (ccy === 'CHF' && n < 1.0) return 1.0 / n;
+        return n;
+      };
+      const c1 = LEG_TO_CCY[p.leg1];
+      const c2 = p.leg2 ? LEG_TO_CCY[p.leg2] : null;
+      let fxPnl = 0;
+      let hasQuote = false;
+      if (c1 && lo?.fx_quotes?.[c1] && Number(p.entry_quote1) > 0) {
+        const u1Now = toUsdUnit(c1, lo.fx_quotes[c1].fitd_quote || lo.fx_quotes[c1].live_spot);
+        const u1Ent = toUsdUnit(c1, p.entry_quote1);
+        if (u1Now && u1Ent) { fxPnl += side1 * s1 * Math.log(u1Now / u1Ent); hasQuote = true; }
+      }
+      if (c2 && lo?.fx_quotes?.[c2] && Number(p.entry_quote2) > 0) {
+        const u2Now = toUsdUnit(c2, lo.fx_quotes[c2].fitd_quote || lo.fx_quotes[c2].live_spot);
+        const u2Ent = toUsdUnit(c2, p.entry_quote2);
+        if (u2Now && u2Ent) { fxPnl += side2 * s2 * Math.log(u2Now / u2Ent); hasQuote = true; }
+      }
+      if (hasQuote) pnlUsd = fxPnl;
     }
 
     const ctVal = mmeta && mmeta.contracts ? Number(mmeta.contracts) : (cls === 'Rates' && cid1 ? Math.round(((pnlCcy === 'KRW' ? s1 / 1390 : s1) / (FUT_DV01_DEF[cid1] || 40))) : null);

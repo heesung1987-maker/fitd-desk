@@ -110,6 +110,22 @@
             if (p.status !== 'OPEN') { out.unshift(p); continue; }
             var cls = p.asset_class || (/^(CME_Z|EUREX_|UST_|KRW_|ICE_LG|OSE_JGB|ASX_)/.test(String(p.leg1 || '')) ? 'Rates' : 'FX');
             p.asset_class = cls;
+            // Clean up legacy synthetic entry_futures_px=100 fallback from #book registrations without futures price
+            if (cls === 'Rates' && p.momentum_meta && Number(p.momentum_meta.entry_futures_px) === 100 && !(p._orig_payload && Number(p._orig_payload.entry_futures_px) === 100)) {
+              p.momentum_meta.entry_futures_px = null;
+              p.momentum_meta.initial_futures_px = null;
+              p.momentum_meta.current_futures_px = null;
+              if (!(p._orig_payload && Number(p._orig_payload.contracts) > 0)) {
+                var cidFix = _posCoreId(p);
+                var s1Fix = Number(p.current_leg1_size || p.leg1_size || 0);
+                var usdDvFix = (p.pnl_currency === 'KRW') ? s1Fix / 1390 : s1Fix;
+                if (cidFix && usdDvFix > 0) {
+                  p.momentum_meta.contracts = Math.max(1, Math.round(usdDvFix / (CORE_DV01_LOCAL[cidFix] || 40)));
+                  p.momentum_meta.dv01_per_contract_usd = CORE_DV01_LOCAL[cidFix] || 40;
+                }
+              }
+              changed = true;
+            }
             var key = cls === 'Rates' && !p.leg2
               ? ('R:' + (_posCoreId(p) || p.leg1) + ':' + Number(p.side1 || 1))
               : (p.leg2 ? ('P:' + p.leg1 + ':' + Number(p.side1 || 1) + ':' + p.leg2 + ':' + Number(p.side2 || 0)) : ('F:' + p.leg1 + ':' + Number(p.side1 || 1)));
@@ -183,17 +199,24 @@
             var rowMatch = (st.rows || []).find(function(r) { return r.id === (leg1 + '-' + leg2) || r.id === (leg2 + '-' + leg1); });
             var mmeta = null;
             if ((body.strategy === 'MOMENTUM' || body.core_id) && !leg2) {
-              var ctIn = Math.max(1, Math.round(Number(body.contracts || 1)));
-              var dvPerC = s1 / Math.max(1, ctIn);
+              var cidGuess = body.core_id || LEG_TO_CORE_LOCAL[leg1] || 'TU';
+              var defDv = CORE_DV01_LOCAL[cidGuess] || 40;
+              var usdDvIn = krw ? s1 / 1390 : s1;
+              var ctIn = Number(body.contracts) > 0
+                ? Math.max(1, Math.round(Number(body.contracts)))
+                : Math.max(1, Math.round(usdDvIn / defDv));
+              var dvPerC = usdDvIn > 0 ? usdDvIn / Math.max(1, ctIn) : defDv;
+              var rawFpx = Number(body.entry_futures_px || 0);
+              var fpxClean = rawFpx > 10 ? rawFpx : null;
               mmeta = {
-                core_id: body.core_id || 'TU',
-                contract: body.contract || ((body.core_id || 'TU') + 'H27'),
+                core_id: cidGuess,
+                contract: body.contract || (cidGuess + (cidGuess === 'DU' || cidGuess === 'RX' ? 'Z26' : 'H27')),
                 contracts: ctIn,
                 initial_contracts: ctIn,
                 peak_contracts: ctIn,
-                entry_futures_px: Number(body.entry_futures_px || 100),
-                initial_futures_px: Number(body.entry_futures_px || 100),
-                current_futures_px: Number(body.entry_futures_px || 100),
+                entry_futures_px: fpxClean,
+                initial_futures_px: fpxClean,
+                current_futures_px: fpxClean,
                 dv01_per_contract_usd: dvPerC,
                 stop_futures_px: Number(body.stop_futures_px || 0),
                 stage: body.stage || 'STAGE_1_SCOUT',
@@ -323,7 +346,15 @@
             arr[idx].remaining_fraction = 0;
             arr[idx].exit_date = body.trade_date || asOf;
           } else if (act === 'manual_edit') {
-            if (body.quote1 != null) arr[idx].entry_quote1 = arr[idx].average_entry_quote1 = Number(body.quote1);
+            if (body.quote1 != null) {
+              arr[idx].entry_quote1 = arr[idx].average_entry_quote1 = Number(body.quote1);
+              if (arr[idx].asset_class === 'Rates' && arr[idx].momentum_meta && body.entry_futures_px == null) {
+                arr[idx].momentum_meta.entry_futures_px = null;
+              }
+            }
+            if (body.entry_futures_px != null && arr[idx].momentum_meta) {
+              arr[idx].momentum_meta.entry_futures_px = Number(body.entry_futures_px);
+            }
             if (body.quote2 != null) arr[idx].entry_quote2 = arr[idx].average_entry_quote2 = Number(body.quote2);
             if (body.notes != null) arr[idx].notes = body.notes;
           }
@@ -519,6 +550,6 @@
   <div id="toast" role="status"></div>
   <dialog id="position-dialog" aria-label="포지션 입력"></dialog>
 
-  <script type="module" src="./app.js?v=31"></script>
+  <script type="module" src="./app.js?v=32"></script>
 </body>
 </html>

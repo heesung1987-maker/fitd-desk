@@ -90,7 +90,13 @@ function pill(text, tone = 'neutral') {
   return `<span style="display:inline-block;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap;${styles[tone] || styles.neutral}">${esc(text)}</span>`;
 }
 
-const LEG1_TO_FUT = { CME_ZT: 'TU', CME_ZF: 'FV', CME_ZN: 'UXY', EUREX_DU: 'DU', EUREX_RX: 'RX' };
+const LEG1_TO_FUT = {
+  CME_ZT: 'TU', UST2: 'TU', USD2Y: 'TU', US2Y: 'TU', TU: 'TU',
+  CME_ZF: 'FV', UST5: 'FV', USD5Y: 'FV', US5Y: 'FV', FV: 'FV',
+  CME_ZN: 'UXY', UST10: 'UXY', USD10Y: 'UXY', US10Y: 'UXY', UXY: 'UXY', TY: 'UXY',
+  EUREX_DU: 'DU', BUND2: 'DU', DE2Y: 'DU', DU: 'DU',
+  EUREX_RX: 'RX', BUND10: 'RX', DE10Y: 'RX', RX: 'RX',
+};
 const LEG_TO_CCY = {
   CME_6E: 'EUR', CME_6B: 'GBP', CME_6A: 'AUD', CME_6N: 'NZD', CME_6C: 'CAD',
   CME_6J: 'JPY', MOM_CHF: 'CHF', CME_6L: 'BRL', CME_6M: 'MXN', CME_KRW: 'KRW',
@@ -213,29 +219,38 @@ function buildUnifiedBook(stateObj, a4Data, ledgerObj) {
   for (const p of (stateObj?.positions || [])) {
     if (!p || !p.id) continue;
     const entDt = String(p.entry_date || '').slice(0, 10);
-    if (!entDt || entDt < INCEPTION_DATE) continue; // Ignore ALL pre-2026-12-01 trades!
+    // Ignore pre-2026-12-01 CLOSED legacy trades, but NEVER drop currently OPEN E1/FX4 positions
+    if (p.status !== 'OPEN' && (!entDt || entDt < INCEPTION_DATE)) continue;
     const eng = classify2Engine(p);
     if (eng !== 'E1_RATES' && eng !== 'E3_FX4') continue; // Strictly E1 Rates & E2 FX4 only!
 
     const prev = mergedMap[p.id] || {};
-    const cls = p.asset_class || (/^(CME_Z|EUREX_|UST_|KRW_|ICE_LG|OSE_JGB|ASX_)/.test(String(p.leg1 || '')) ? 'Rates' : 'FX');
+    const cls = p.asset_class || (/^(CME_Z|EUREX_|UST_|KRW_|ICE_LG|OSE_JGB|ASX_|USD\d|US\d|DE\d|BUND)/.test(String(p.leg1 || '')) ? 'Rates' : 'FX');
     const ccy = p.pnl_currency || 'USD';
     const mmeta = p.momentum_meta && typeof p.momentum_meta === 'object' ? p.momentum_meta : null;
-    const cid = (mmeta && mmeta.core_id) || LEG1_TO_FUT[p.leg1] || prev.core_id || null;
+    const cid = (mmeta && mmeta.core_id) || LEG1_TO_FUT[p.leg1] || LEG1_TO_FUT[String(p.node1 || '').split(' ')[0]] || prev.core_id || null;
     const side1 = Number(p.side1 || 1);
     const side2 = Number(p.side2 || 0);
     const s1 = Number(p.current_leg1_size ?? p.leg1_size ?? 0);
     const s2 = Number(p.current_leg2_size ?? p.leg2_size ?? 0);
-    const ct = mmeta?.contracts != null
+    const ct = mmeta?.contracts != null && Number(mmeta.contracts) > 0
       ? Number(mmeta.contracts)
-      : (cls === 'Rates' && cid ? Math.round(toUsd(s1, ccy) / (FUT_DV01_DEF[cid] || 40)) : null);
+      : (cls === 'Rates' && cid ? Math.max(1, Math.round(toUsd(s1, ccy) / (FUT_DV01_DEF[cid] || 40))) : null);
 
     let realUsd = toUsd(p.realized_pnl, ccy);
     let unrealUsd = p.status === 'OPEN' ? toUsd(p.unrealized_pnl, ccy) : 0;
     let leg1PnlUsd = unrealUsd;
     let leg2PnlUsd = 0;
     let curPx = null;
-    let entryPx = mmeta?.entry_futures_px != null ? Number(mmeta.entry_futures_px) : (prev.entry_futures_px ?? null);
+    const rawEntryPx = Number(
+      mmeta?.entry_futures_px ??
+      (Array.isArray(p.lots) && p.lots[0]?.entry_futures_px) ??
+      p._orig_payload?.entry_futures_px ??
+      prev.entry_futures_px ??
+      0
+    );
+    const isSynthetic100 = rawEntryPx === 100 && !(p._orig_payload && Number(p._orig_payload.entry_futures_px) === 100);
+    let entryPx = rawEntryPx > 10 && !isSynthetic100 ? rawEntryPx : null;
     let entryQ1 = Number(p.average_entry_quote1 ?? p.entry_quote1 ?? prev.entry_quote1 ?? 0);
     let entryQ2 = p.leg2 ? Number(p.average_entry_quote2 ?? p.entry_quote2 ?? prev.entry_quote2 ?? 0) : null;
     let moveMetric = null;
@@ -243,14 +258,34 @@ function buildUnifiedBook(stateObj, a4Data, ledgerObj) {
     if (cls === 'Rates' && cid && lo.fut_quotes?.[cid]) {
       const fq = lo.fut_quotes[cid];
       curPx = fq.live_px != null ? Number(fq.live_px) : null;
-      if (entryPx == null && curPx != null) entryPx = curPx;
-      if (p.status === 'OPEN' && curPx != null && entryPx != null) {
-        const bpPerPt = (FUT_PV_USD[cid] || 1000) / (FUT_DV01_DEF[cid] || 40);
-        moveMetric = side1 * (curPx - entryPx) * bpPerPt;
-        // Compute live MTM directly from actual entry price when browser-local or entered today
-        if ((p._browser_local || entDt === todayStr) && ct) {
-          unrealUsd = side1 * ct * (curPx - entryPx) * (FUT_PV_USD[cid] || 1000);
+      const techBars = lo.fut_tech?.[cid]?.bars;
+      const techYld = Array.isArray(techBars) && techBars.length ? techBars[techBars.length - 1]?.[9] : null;
+      const histArr = stateObj?.asset_history?.[p.leg1];
+      const histLastVal = Array.isArray(histArr) && histArr.length ? Number(histArr[histArr.length - 1]?.value) : null;
+      const histYld = histLastVal != null && Number.isFinite(histLastVal) ? (histLastVal > 20 ? histLastVal / 100.0 : histLastVal) : null;
+      const liveYld = fq.live_yield_pct != null
+        ? Number(fq.live_yield_pct)
+        : (techYld != null ? Number(techYld) : histYld);
+      const entryYldPct = entryQ1 > 20 ? entryQ1 / 100.0 : entryQ1;
+      const dvPerC = Number(mmeta?.dv01_per_contract_usd || fq.dv01_ct || FUT_DV01_DEF[cid] || 40);
+      const pvUsd = Number(fq.pv_usd || FUT_PV_USD[cid] || 1000);
+      const bpPerPt = pvUsd / Math.max(1, dvPerC);
+      if (p.status === 'OPEN') {
+        if (curPx != null && entryPx != null && ct) {
+          // Primary: exact live futures price mark-to-market (entry_futures_px -> live BBG futures price)
+          moveMetric = side1 * (curPx - entryPx) * bpPerPt;
+          unrealUsd = side1 * ct * (curPx - entryPx) * pvUsd;
           leg1PnlUsd = unrealUsd;
+        } else if (liveYld != null && entryYldPct > 0) {
+          // Fallback for yield-entered (#book / legacy) Rates positions: exact DV01 * yield move (bp)
+          const dyBp = (liveYld - entryYldPct) * 100.0;
+          const dvUsd = mmeta?.contracts && mmeta?.entry_futures_px != null ? ct * dvPerC : toUsd(s1, ccy);
+          moveMetric = -side1 * dyBp;
+          unrealUsd = -side1 * dvUsd * dyBp;
+          leg1PnlUsd = unrealUsd;
+          if (curPx != null && entryPx == null) {
+            entryPx = Number((curPx + dyBp / bpPerPt).toFixed(4));
+          }
         }
       }
     } else if (cls === 'FX') {
@@ -271,7 +306,7 @@ function buildUnifiedBook(stateObj, a4Data, ledgerObj) {
         curPx = fitdToMarketSpot(c1, u1Now);
         if (u1Ent) moveMetric = side1 * 100 * Math.log(u1Now / u1Ent);
       }
-      if (p.status === 'OPEN' && (p._browser_local || entDt === todayStr)) {
+      if (p.status === 'OPEN' && (u1Now && u1Ent)) {
         unrealUsd = leg1PnlUsd + leg2PnlUsd;
       }
     }
@@ -426,8 +461,15 @@ function buildUnifiedBook(stateObj, a4Data, ledgerObj) {
   });
 
   // Strictly build post-inception (>= 2026-12-01) daily PnL curve starting from first actual entry date
-  const entryDates = allTrades.map((t) => String(t.entry_date || '').slice(0, 10)).filter((d) => d >= INCEPTION_DATE).sort();
-  const firstEntryDate = entryDates.length ? entryDates[0] : null;
+  const entryDates = allTrades
+    .map((t) => {
+      const d = String(t.entry_date || '').slice(0, 10);
+      if (!d) return '';
+      return d < INCEPTION_DATE ? INCEPTION_DATE : d;
+    })
+    .filter(Boolean)
+    .sort();
+  const firstEntryDate = entryDates.length ? entryDates[0] : (rawOpenTrades.length ? todayStr : null);
   const dayMap = {};
 
   if (firstEntryDate) {
