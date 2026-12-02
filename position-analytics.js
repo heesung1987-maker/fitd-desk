@@ -201,7 +201,59 @@ function diagnoseFxPair(c1, c2, side1, side2, hd, totalUsd, le) {
 function buildUnifiedBook(stateObj, a4Data, ledgerObj) {
   const lo = a4Data?.live_overlay || {};
   const le = a4Data?.live_engines || {};
-  const todayStr = lo.live_date || stateObj?.as_of || INCEPTION_DATE;
+  const baseAsOf = a4Data?.meta?.as_of || stateObj?.base_as_of || stateObj?.as_of || INCEPTION_DATE;
+  const todayStr = lo.live_date || stateObj?.as_of || baseAsOf || INCEPTION_DATE;
+  const isLiveSession = Boolean(todayStr && baseAsOf && todayStr > baseAsOf);
+
+  const getFutPxOnDate = (cid, dt) => {
+    const fq = lo.fut_quotes?.[cid];
+    if (dt === todayStr && fq?.live_px != null) return Number(fq.live_px);
+    if (dt === baseAsOf && fq?.prev_px != null) return Number(fq.prev_px);
+    const bars = lo.fut_tech?.[cid]?.bars || [];
+    for (let i = bars.length - 1; i >= 0; i--) {
+      if (bars[i] && String(bars[i][0]) <= dt && bars[i][1] != null) return Number(bars[i][1]);
+    }
+    return fq?.prev_px != null ? Number(fq.prev_px) : (fq?.live_px != null ? Number(fq.live_px) : null);
+  };
+
+  const getRateYldOnDate = (leg1, cid, dt) => {
+    const fq = lo.fut_quotes?.[cid];
+    if (dt === todayStr && fq?.live_yield_pct != null) return Number(fq.live_yield_pct);
+    const hist = stateObj?.asset_history?.[leg1] || [];
+    for (let i = hist.length - 1; i >= 0; i--) {
+      const h = hist[i];
+      if (h && String(h.date) <= dt && h.value != null) {
+        const v = Number(h.value);
+        if (Number.isFinite(v)) return v > 20 ? v / 100.0 : v;
+      }
+    }
+    const bars = lo.fut_tech?.[cid]?.bars || [];
+    for (let i = bars.length - 1; i >= 0; i--) {
+      if (bars[i] && String(bars[i][0]) <= dt && bars[i][9] != null) return Number(bars[i][9]);
+    }
+    return null;
+  };
+
+  const getFxUsdUnitOnDate = (leg, ccy, dt) => {
+    if (!ccy) return null;
+    if (dt === todayStr) {
+      const fq = lo.fx_quotes?.[ccy];
+      const liveQ = quoteToUsdPerUnit(ccy, fq?.fitd_quote || fq?.live_spot);
+      if (liveQ) return liveQ;
+    }
+    const hist = stateObj?.asset_history?.[leg] || [];
+    for (let i = hist.length - 1; i >= 0; i--) {
+      const h = hist[i];
+      if (h && String(h.date) <= dt && h.value != null) {
+        const v = Number(h.value);
+        if (Number.isFinite(v)) return Math.exp(v / 100.0);
+      }
+    }
+    if (dt === baseAsOf && lo.fx_quotes?.[ccy]?.prev_spot) {
+      return quoteToUsdPerUnit(ccy, lo.fx_quotes[ccy].prev_spot);
+    }
+    return null;
+  };
 
   const ledgerById = {};
   (ledgerObj?.trades || []).forEach((t) => {
@@ -291,8 +343,8 @@ function buildUnifiedBook(stateObj, a4Data, ledgerObj) {
     } else if (cls === 'FX') {
       const c1 = LEG_TO_CCY[p.leg1];
       const c2 = p.leg2 ? LEG_TO_CCY[p.leg2] : null;
-      const u1Now = c1 && lo.fx_quotes?.[c1] ? quoteToUsdPerUnit(c1, lo.fx_quotes[c1].fitd_quote || lo.fx_quotes[c1].live_spot) : null;
-      const u2Now = c2 && lo.fx_quotes?.[c2] ? quoteToUsdPerUnit(c2, lo.fx_quotes[c2].fitd_quote || lo.fx_quotes[c2].live_spot) : null;
+      const u1Now = getFxUsdUnitOnDate(p.leg1, c1, todayStr);
+      const u2Now = p.leg2 ? getFxUsdUnitOnDate(p.leg2, c2, todayStr) : null;
       const u1Ent = c1 ? quoteToUsdPerUnit(c1, entryQ1) : null;
       const u2Ent = c2 ? quoteToUsdPerUnit(c2, entryQ2) : null;
       leg1PnlUsd = (u1Now && u1Ent) ? side1 * s1 * Math.log(u1Now / u1Ent) : 0;
@@ -368,6 +420,9 @@ function buildUnifiedBook(stateObj, a4Data, ledgerObj) {
       exit_quote1: prev.exit_quote1 ?? null,
       exit_quote2: prev.exit_quote2 ?? null,
       lots_count: Array.isArray(p.lots) && p.lots.length ? p.lots.length : (prev.lots_count || 1),
+      lots: Array.isArray(p.lots) && p.lots.length ? p.lots : null,
+      dv01_per_contract_usd: mmeta?.dv01_per_contract_usd ? Number(mmeta.dv01_per_contract_usd) : null,
+      _has_explicit_fpx: Boolean(p._orig_payload && Number(p._orig_payload.entry_futures_px) > 10),
       history_points: Array.isArray(p.history_points) ? p.history_points : [],
       realized_pnl_usd: Math.round(realUsd),
       unrealized_pnl_usd: Math.round(unrealUsd),
@@ -408,8 +463,8 @@ function buildUnifiedBook(stateObj, a4Data, ledgerObj) {
     if (t1 && t2 && !usedIds.has(t1.id) && !usedIds.has(t2.id) && t1.side1 * t2.side1 < 0) {
       usedIds.add(t1.id);
       usedIds.add(t2.id);
-      const u1Now = quoteToUsdPerUnit(c1, lo.fx_quotes?.[c1]?.fitd_quote || lo.fx_quotes?.[c1]?.live_spot);
-      const u2Now = quoteToUsdPerUnit(c2, lo.fx_quotes?.[c2]?.fitd_quote || lo.fx_quotes?.[c2]?.live_spot);
+      const u1Now = getFxUsdUnitOnDate(t1.leg1, c1, todayStr);
+      const u2Now = getFxUsdUnitOnDate(t2.leg1, c2, todayStr);
       const u1Ent = quoteToUsdPerUnit(c1, t1.entry_quote1);
       const u2Ent = quoteToUsdPerUnit(c2, t2.entry_quote1);
       const curCross = u1Now && u2Now ? u1Now / u2Now : null;
@@ -460,7 +515,9 @@ function buildUnifiedBook(stateObj, a4Data, ledgerObj) {
     if (!usedIds.has(t.id)) openTrades.push(t);
   });
 
-  // Strictly build post-inception (>= 2026-12-01) daily PnL curve starting from first actual entry date
+  // Strictly build post-inception (>= 2026-12-01) daily PnL curve starting from first actual entry date.
+  // Historical dates (< todayStr) are marked to official daily CLOSE prices; todayStr in live mode shows
+  // live intraday change vs prior close (e.g. 12/1 close PnL on 12/1 + 12/2 intraday delta on 12/2).
   const entryDates = allTrades
     .map((t) => {
       const d = String(t.entry_date || '').slice(0, 10);
@@ -472,42 +529,146 @@ function buildUnifiedBook(stateObj, a4Data, ledgerObj) {
   const firstEntryDate = entryDates.length ? entryDates[0] : (rawOpenTrades.length ? todayStr : null);
   const dayMap = {};
 
+  const markTradeOnCloseDate = (t, dt) => {
+    const ent = String(t.entry_date || '').slice(0, 10);
+    if (!ent || ent > dt) return { real: 0, unreal: 0 };
+    if (t.status === 'CLOSED' && t.exit_date && String(t.exit_date).slice(0, 10) <= dt) {
+      return { real: Number(t.realized_pnl_usd || 0), unreal: 0 };
+    }
+    const cls = t.asset_class;
+    const ccy = t.pnl_currency || 'USD';
+    const side1 = Number(t.side1 || 1);
+    const side2 = Number(t.side2 || 0);
+    const hasMultiLots = Array.isArray(t.lots) && t.lots.length > 1;
+    let unreal = 0;
+
+    if (cls === 'Rates' && t.core_id) {
+      const cid = t.core_id;
+      const fq = lo.fut_quotes?.[cid] || {};
+      const dvPerC = Number(t.dv01_per_contract_usd || fq.dv01_ct || FUT_DV01_DEF[cid] || 40);
+      const pvUsd = Number(fq.pv_usd || FUT_PV_USD[cid] || 1000);
+      const pxD = getFutPxOnDate(cid, dt);
+      const yldD = getRateYldOnDate(t.leg1, cid, dt);
+
+      const calcLotRates = (lCt, lFpx, lS1, lQ1, explicitFpx) => {
+        const isSynth100 = lFpx === 100 && !explicitFpx;
+        const cleanFpx = lFpx > 10 && !isSynth100 ? lFpx : null;
+        if (pxD != null && cleanFpx != null && lCt > 0) {
+          return side1 * lCt * (pxD - cleanFpx) * pvUsd;
+        }
+        const q1Pct = lQ1 > 20 ? lQ1 / 100.0 : lQ1;
+        if (yldD != null && q1Pct > 0) {
+          const dvUsd = toUsd(lS1, ccy);
+          return -side1 * dvUsd * ((yldD - q1Pct) * 100.0);
+        }
+        return 0;
+      };
+
+      if (hasMultiLots) {
+        for (const lot of t.lots) {
+          const lotDt = String(lot.entry_date || ent).slice(0, 10);
+          if (lotDt > dt) continue;
+          const rf = lot.remaining_fraction != null ? Number(lot.remaining_fraction) : 1.0;
+          if (rf <= 0) continue;
+          const lS1 = Number(lot.leg1_size || 0) * rf;
+          const lCt = lot.contracts != null && Number(lot.contracts) > 0
+            ? Number(lot.contracts) * rf
+            : Math.max(1, Math.round(toUsd(lS1, ccy) / dvPerC));
+          const lFpx = Number(lot.entry_futures_px || 0);
+          const lQ1 = Number(lot.entry_quote1 ?? t.entry_quote1 ?? 0);
+          unreal += calcLotRates(lCt, lFpx, lS1, lQ1, t._has_explicit_fpx);
+        }
+      } else {
+        unreal += calcLotRates(
+          Number(t.contracts || 0),
+          Number(t.entry_futures_px || 0),
+          Number(t.current_leg1_size || 0),
+          Number(t.entry_quote1 || 0),
+          t._has_explicit_fpx
+        );
+      }
+    } else if (cls === 'FX') {
+      const c1 = LEG_TO_CCY[t.leg1];
+      const c2 = t.leg2 ? LEG_TO_CCY[t.leg2] : null;
+      const u1D = getFxUsdUnitOnDate(t.leg1, c1, dt);
+      const u2D = t.leg2 ? getFxUsdUnitOnDate(t.leg2, c2, dt) : null;
+      if (hasMultiLots) {
+        for (const lot of t.lots) {
+          const lotDt = String(lot.entry_date || ent).slice(0, 10);
+          if (lotDt > dt) continue;
+          const rf = lot.remaining_fraction != null ? Number(lot.remaining_fraction) : 1.0;
+          if (rf <= 0) continue;
+          const u1E = quoteToUsdPerUnit(c1, lot.entry_quote1 ?? t.entry_quote1);
+          const u2E = t.leg2 ? quoteToUsdPerUnit(c2, lot.entry_quote2 ?? t.entry_quote2) : null;
+          if (u1D && u1E) unreal += side1 * (Number(lot.leg1_size || 0) * rf) * Math.log(u1D / u1E);
+          if (t.leg2 && u2D && u2E) unreal += side2 * (Number(lot.leg2_size || 0) * rf) * Math.log(u2D / u2E);
+        }
+      } else {
+        const u1E = quoteToUsdPerUnit(c1, t.entry_quote1);
+        const u2E = t.leg2 ? quoteToUsdPerUnit(c2, t.entry_quote2) : null;
+        if (u1D && u1E) unreal += side1 * Number(t.current_leg1_size || 0) * Math.log(u1D / u1E);
+        if (t.leg2 && u2D && u2E) unreal += side2 * Number(t.current_leg2_size || 0) * Math.log(u2D / u2E);
+      }
+    }
+    return { real: 0, unreal };
+  };
+
   if (firstEntryDate) {
-    (ledgerObj?.daily_series || []).forEach((d) => {
-      if (!d || !d.date || d.date < firstEntryDate) return;
-      const be = d.by_engine || {};
-      const e1 = be.E1_RATES || {};
-      const e3 = be.E3_FX4 || {};
-      const r = Number(e1.realized_usd || 0) + Number(e3.realized_usd || 0);
-      const u = Number(e1.unrealized_usd || 0) + Number(e3.unrealized_usd || 0);
-      if ((e1.open || 0) + (e1.closed || 0) + (e3.open || 0) + (e3.closed || 0) > 0) {
-        dayMap[d.date] = { date: d.date, realized: Math.round(r), unrealized: Math.round(u), cum: Math.round(r + u) };
+    // Collect all calendar/trading dates from firstEntryDate through todayStr
+    const dateSet = new Set();
+    Object.values(stateObj?.asset_history || {}).forEach((arr) => {
+      if (!Array.isArray(arr)) return;
+      for (let i = Math.max(0, arr.length - 120); i < arr.length; i++) {
+        const d = arr[i]?.date;
+        if (d && d >= firstEntryDate && d <= todayStr) dateSet.add(d);
       }
     });
-
-    const hpByDate = {};
-    allTrades.forEach((t) => {
-      const ccy = t.pnl_currency || 'USD';
-      const minDt = String(t.entry_date || firstEntryDate).slice(0, 10);
-      (t.history_points || []).forEach((hp) => {
-        if (!hp || !hp.date || hp.date < minDt) return;
-        if (!hpByDate[hp.date]) hpByDate[hp.date] = { realized: 0, unrealized: 0 };
-        hpByDate[hp.date].realized += toUsd(hp.realized, ccy);
-        hpByDate[hp.date].unrealized += toUsd(hp.unrealized, ccy);
+    Object.values(lo.fut_tech || {}).forEach((ft) => {
+      (ft?.bars || []).forEach((b) => {
+        const d = b && b[0];
+        if (d && d >= firstEntryDate && d <= todayStr) dateSet.add(d);
       });
     });
-    Object.entries(hpByDate).forEach(([dt, v]) => {
-      if (dt >= firstEntryDate && !dayMap[dt]) {
-        dayMap[dt] = { date: dt, realized: Math.round(v.realized), unrealized: Math.round(v.unrealized), cum: Math.round(v.realized + v.unrealized) };
-      }
+    allTrades.forEach((t) => {
+      const ed = String(t.entry_date || '').slice(0, 10);
+      if (ed && ed >= firstEntryDate && ed <= todayStr) dateSet.add(ed);
+      const xd = String(t.exit_date || '').slice(0, 10);
+      if (xd && xd >= firstEntryDate && xd <= todayStr) dateSet.add(xd);
     });
+    if (baseAsOf && baseAsOf >= firstEntryDate && baseAsOf <= todayStr) dateSet.add(baseAsOf);
+    if (todayStr >= firstEntryDate) dateSet.add(todayStr);
+
+    const histDates = [...dateSet].sort();
+    for (const dt of histDates) {
+      if (dt === todayStr) continue;
+      let rSum = 0;
+      let uSum = 0;
+      for (const t of allTrades) {
+        const res = markTradeOnCloseDate(t, dt);
+        rSum += res.real;
+        uSum += res.unreal;
+      }
+      dayMap[dt] = {
+        date: dt,
+        realized: Math.round(rSum),
+        unrealized: Math.round(uSum),
+        cum: Math.round(rSum + uSum),
+        isLive: false,
+      };
+    }
   }
 
   const totReal = allTrades.reduce((a, t) => a + (t.realized_pnl_usd || 0), 0);
   const totUnreal = rawOpenTrades.reduce((a, t) => a + (t.unrealized_pnl_usd || 0), 0);
   const totNet = totReal + totUnreal;
   if (firstEntryDate && todayStr >= firstEntryDate) {
-    dayMap[todayStr] = { date: todayStr, realized: Math.round(totReal), unrealized: Math.round(totUnreal), cum: Math.round(totNet) };
+    dayMap[todayStr] = {
+      date: todayStr,
+      realized: Math.round(totReal),
+      unrealized: Math.round(totUnreal),
+      cum: Math.round(totNet),
+      isLive: isLiveSession,
+    };
   }
 
   const sortedDays = Object.keys(dayMap).sort();
@@ -519,7 +680,15 @@ function buildUnifiedBook(stateObj, a4Data, ledgerObj) {
     peakCum = Math.max(peakCum, row.cum);
     const dd = row.cum - peakCum;
     maxDd = Math.min(maxDd, dd);
-    dailySeries.push({ date: dt, chg: Math.round(chg), cum: Math.round(row.cum), realized: row.realized, unrealized: row.unrealized, dd: Math.round(dd) });
+    dailySeries.push({
+      date: dt,
+      chg: Math.round(chg),
+      cum: Math.round(row.cum),
+      realized: row.realized,
+      unrealized: row.unrealized,
+      dd: Math.round(dd),
+      isLive: Boolean(row.isLive),
+    });
     prevCum = row.cum;
   }
 
@@ -576,6 +745,8 @@ function buildUnifiedBook(stateObj, a4Data, ledgerObj) {
 
   return {
     todayStr,
+    baseAsOf,
+    isLiveSession,
     firstEntryDate,
     allTrades,
     openTrades,
@@ -700,13 +871,16 @@ function renderPnlEquitySvg(series, mode) {
   }
 
   const pts = series.slice(-90);
-  const w = 1040, hEq = 210, hDd = 76, padL = 72, padR = 26, padT = 26, padB = 26;
-  const x = (i) => pts.length === 1 ? (padL + (w - padL - padR) / 2) : padL + (i * (w - padL - padR)) / (pts.length - 1);
+  const w = 1040, hEq = 216, hDd = 76, padL = 72, padR = 26, padT = 26, padB = 30;
+  const insetX = pts.length <= 3 ? 180 : (pts.length <= 6 ? 80 : 0);
+  const plotL = padL + insetX;
+  const plotR = w - padR - insetX;
+  const x = (i) => pts.length === 1 ? ((padL + w - padR) / 2) : plotL + (i * (plotR - plotL)) / (pts.length - 1);
 
   const vals = [0];
   pts.forEach((p) => { vals.push(p.cum, p.chg); });
-  const lo = Math.min(-3000, ...vals) * 1.15;
-  const hi = Math.max(3000, ...vals) * 1.15;
+  const lo = Math.min(-3000, ...vals) * 1.18;
+  const hi = Math.max(3000, ...vals) * 1.18;
   const y = (v) => padT + ((hi - v) / Math.max(1, hi - lo)) * (hEq - padT - padB);
   const y0 = y(0);
 
@@ -714,7 +888,7 @@ function renderPnlEquitySvg(series, mode) {
   const ddMin = Math.min(-1500, ...dds) * 1.15;
   const yDd = (v) => 10 + ((0 - v) / Math.max(1, -ddMin)) * (hDd - 28);
 
-  const barW = Math.max(6, Math.min(34, ((w - padL - padR) / Math.max(1, pts.length)) * 0.45));
+  const barW = pts.length <= 4 ? 46 : Math.max(6, Math.min(34, ((plotR - plotL) / Math.max(1, pts.length)) * 0.45));
   const linePath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(p.cum).toFixed(1)}`).join(' ');
   const ddPath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${yDd(p.dd || 0).toFixed(1)}`).join(' ');
   const ddArea = pts.length > 1
@@ -745,23 +919,29 @@ function renderPnlEquitySvg(series, mode) {
       const yv = y(p.chg);
       const top = Math.min(y0, yv);
       const bh = Math.max(2, Math.abs(yv - y0));
-      const fill = p.chg >= 0 ? 'rgba(13,148,136,0.48)' : 'rgba(220,38,38,0.48)';
-      const lbl = p.key || p.date;
-      return `<rect x="${(cx - barW / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="2" fill="${fill}">
+      const fill = p.chg >= 0 ? 'rgba(13,148,136,0.52)' : 'rgba(220,38,38,0.52)';
+      const tag = mode === 'DAILY' ? (p.isLive ? ' (실시간·전일대비)' : ' (종가 확정)') : '';
+      const lbl = `${p.key || p.date}${tag}`;
+      const valLbl = pts.length <= 12
+        ? `<text x="${cx.toFixed(1)}" y="${(p.chg >= 0 ? top - 5 : top + bh + 12).toFixed(1)}" text-anchor="middle" fill="${p.chg >= 0 ? '#0f766e' : '#b91c1c'}" font-size="10.5" font-weight="800">${esc(fmtUsd(p.chg))}</text>`
+        : '';
+      return `<rect x="${(cx - barW / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="3" fill="${fill}" ${p.isLive ? 'stroke="#2563eb" stroke-width="1.2" stroke-dasharray="3 2"' : ''}>
         <title>${lbl}: ${modeLbl} ${fmtUsd(p.chg)} | 누적 ${fmtUsd(p.cum)} | DD ${fmtUsd(p.dd)}</title>
-      </rect>`;
+      </rect>${valLbl}`;
     }).join('')}
     ${pts.length > 1 ? `<path d="${linePath}" fill="none" stroke="#2563eb" stroke-width="2.6"/>` : ''}
     ${pts.map((p, i) => {
-      const lbl = p.key || p.date;
+      const tag = mode === 'DAILY' ? (p.isLive ? ' (실시간)' : ' (종가)') : '';
+      const lbl = `${p.key || p.date}${tag}`;
       const showDot = pts.length <= 25 || i === pts.length - 1;
-      return showDot ? `<circle cx="${x(i).toFixed(1)}" cy="${y(p.cum).toFixed(1)}" r="${i === pts.length - 1 ? 4.5 : 2.8}" fill="#2563eb"><title>${lbl}: 누적 ${fmtUsd(p.cum)} (${modeLbl} ${fmtUsd(p.chg)})</title></circle>` : '';
+      return showDot ? `<circle cx="${x(i).toFixed(1)}" cy="${y(p.cum).toFixed(1)}" r="${i === pts.length - 1 ? 4.8 : 3.2}" fill="#2563eb"><title>${lbl}: 누적 ${fmtUsd(p.cum)} (${modeLbl} ${fmtUsd(p.chg)})</title></circle>` : '';
     }).join('')}
     ${pts.map((p, i) => {
       if (i % xStep !== 0 && i !== pts.length - 1) return '';
       const lbl = String(p.key || p.date);
       const shortLbl = lbl.length === 10 ? lbl.slice(5) : lbl;
-      return `<text x="${x(i).toFixed(1)}" y="${hEq - 7}" text-anchor="middle" fill="${ink}" font-size="10" font-weight="600">${esc(shortLbl)}</text>`;
+      const suffix = mode === 'DAILY' && pts.length <= 10 ? (p.isLive ? ' 실시간' : ' 종가') : '';
+      return `<text x="${x(i).toFixed(1)}" y="${hEq - 7}" text-anchor="middle" fill="${p.isLive ? '#1d4ed8' : ink}" font-size="10.5" font-weight="${p.isLive ? '800' : '600'}">${esc(shortLbl + suffix)}</text>`;
     }).join('')}
     <g transform="translate(0, ${hEq})">
       <line x1="${padL}" x2="${w - padR}" y1="${yDd(0).toFixed(1)}" y2="${yDd(0).toFixed(1)}" stroke="${ct.zero}" stroke-width="1"/>
@@ -1211,7 +1391,7 @@ export function renderPositionAnalyticsView(a4Data, stateObj, ledgerObj) {
       <div class="panel" style="padding:12px 14px;">
         <div style="font-size:11px;color:var(--muted);font-weight:700;">당일 손익 변동 (1D)</div>
         <div class="${clsVal(st.today1d)}" style="font-size:21px;font-weight:900;margin-top:4px;">${fmtUsd(st.today1d)}</div>
-        <div style="font-size:11px;color:var(--muted);margin-top:3px;">기준일 ${esc(book.todayStr)} · 운용 ${book.dailySeries.length}일차</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:3px;">${book.isLiveSession ? `${esc(book.todayStr)} 실시간 (전일 ${esc(book.baseAsOf)} 종가 대비)` : `기준일 ${esc(book.todayStr)} 종가 확정`} · 운용 ${book.dailySeries.length}일차</div>
       </div>
       <div class="panel" style="padding:12px 14px;">
         <div style="font-size:11px;color:var(--muted);font-weight:700;">실현 승률 · 손익비 (PF)</div>
@@ -1277,7 +1457,7 @@ export function renderPositionAnalyticsView(a4Data, stateObj, ledgerObj) {
             <tbody>
               ${activeSeries.slice().reverse().slice(0, 12).map((r) => `
                 <tr>
-                  <td><b>${esc(r.key || r.date)}</b></td>
+                  <td><b>${esc(r.key || r.date)}</b> ${ui.pnlPeriod === 'DAILY' ? (r.isLive ? pill('실시간 · 전일대비', 'blue') : pill('종가 확정', 'neutral')) : ''}</td>
                   <td class="number"><b class="${clsVal(r.chg)}">${fmtUsd(r.chg)}</b></td>
                   <td class="number"><b class="${clsVal(r.cum)}">${fmtUsd(r.cum)}</b></td>
                   <td class="number ${r.dd < 0 ? 'red' : 'muted'}">${fmtUsd(r.dd)}</td>
