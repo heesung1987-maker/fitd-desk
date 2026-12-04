@@ -8,6 +8,8 @@ let scaleMode = 'BT';   // 'BT' (126D Vol-Target) | 'CAP' (Strict $580k Ex-Ante 
 let customTotalVolK = 800; // Total 2-engine target vol in $k (default $800k)
 let chartMode = 'Y26';  // 'Y26' | 'M60' | 'E1_ONLY'
 let annualFilter = 'ALL'; // 'ALL' | '11Y' | '5Y'
+let monthlyYearFilter = 'ALL'; // 'ALL' | '2022' | '2023' | '2024' | '2025' | '2026'
+let monthlyModel = 'A2'; // 'A2' | 'A0' | 'A1' | 'A3'
 
 const LEG_TO_CID = {
   CME_ZT: 'TU', UST2: 'TU', US2Y: 'TU', TU: 'TU',
@@ -594,6 +596,33 @@ export async function renderMomentumA2(target) {
     annualFilter === '5Y' ? Number(r.year) >= 2022 : annualFilter === '11Y' ? Number(r.year) >= 2015 : true
   );
 
+  // Build 60-month (2022-2026) Year x Month matrix + detailed table
+  const moRowsAll = d.series.monthly_5y || [];
+  const moYears = [...new Set(moRowsAll.map((r) => String(r.ym).slice(0, 4)))].sort();
+  const moByYm = Object.fromEntries(moRowsAll.map((r) => [r.ym, r]));
+  const moRowsFiltered = moRowsAll.filter((r) =>
+    monthlyYearFilter === 'ALL' ? true : String(r.ym).startsWith(monthlyYearFilter)
+  );
+  const moKeyLabel = { A2: 'A2 (5종목 추천)', A0: '기존 A0', A1: 'A1 (9종목)', A3: 'A3 (반반)' }[monthlyModel] || 'A2';
+  const moCellBg = (v) => {
+    if (v == null || !Number.isFinite(v)) return '';
+    if (v >= 400000) return 'background:rgba(16,185,129,0.26);font-weight:700;';
+    if (v >= 150000) return 'background:rgba(16,185,129,0.14);';
+    if (v > 0) return 'background:rgba(16,185,129,0.06);';
+    if (v <= -250000) return 'background:rgba(239,68,68,0.24);font-weight:700;';
+    if (v <= -100000) return 'background:rgba(239,68,68,0.13);';
+    return 'background:rgba(239,68,68,0.06);';
+  };
+  const moSummaryArr = moRowsAll.map((r) => Number(r[monthlyModel] || 0));
+  const moPosCnt = moSummaryArr.filter((v) => v > 0).length;
+  const moAvg = moSummaryArr.length ? moSummaryArr.reduce((a, b) => a + b, 0) / moSummaryArr.length : 0;
+  let moMaxLossRun = 0, moCurRun = 0;
+  for (const v of moSummaryArr) {
+    if (v < 0) { moCurRun++; if (moCurRun > moMaxLossRun) moMaxLossRun = moCurRun; } else { moCurRun = 0; }
+  }
+  const moBest = moRowsAll.reduce((b, r) => (!b || r[monthlyModel] > b[monthlyModel] ? r : b), null);
+  const moWorst = moRowsAll.reduce((w, r) => (!w || r[monthlyModel] < w[monthlyModel] ? r : w), null);
+
   const perfSection = !showPerf ? '' : `
   <div class="panel below">
     <div class="panel-head" style="flex-wrap:wrap;gap:8px;">
@@ -608,6 +637,97 @@ export async function renderMomentumA2(target) {
       </div>
     </div>
     ${renderEquitySvg(d, chartMode)}
+  </div>
+
+  <div class="panel below">
+    <div class="panel-head" style="flex-wrap:wrap;gap:8px;">
+      <div>
+        <h2 style="margin:0;">최근 60개월 월별 성과 히트맵 (2022~2026 · 단위: $k)</h2>
+        <small>표시 모델: <b>${esc(moKeyLabel)}</b> · 승월 ${moPosCnt}/${moRowsAll.length} (${fmt((100 * moPosCnt) / Math.max(1, moRowsAll.length), 1)}%) · 월평균 ${fmtUsd(moAvg)} · 최대 연속 손실 ${moMaxLossRun}개월 · 최고 ${moBest ? `${moBest.ym} (${fmtUsd(moBest[monthlyModel])})` : '—'} · 최악 ${moWorst ? `${moWorst.ym} (${fmtUsd(moWorst[monthlyModel])})` : '—'}</small>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <div class="segmented" role="group" aria-label="월별 히트맵 모델">
+          <button type="button" data-a2-momod="A2" class="${monthlyModel === 'A2' ? 'on' : ''}">A2 (추천)</button>
+          <button type="button" data-a2-momod="A0" class="${monthlyModel === 'A0' ? 'on' : ''}">기존 A0</button>
+          <button type="button" data-a2-momod="A1" class="${monthlyModel === 'A1' ? 'on' : ''}">A1 (9종)</button>
+          <button type="button" data-a2-momod="A3" class="${monthlyModel === 'A3' ? 'on' : ''}">A3 (반반)</button>
+        </div>
+        <button class="btn quiet" id="a2-csv-monthly">↓ 월별 CSV</button>
+      </div>
+    </div>
+    <div class="table-scroll">
+      <table class="wide-table" style="font-size:11.5px;">
+        <thead>
+          <tr>
+            <th>연도</th>
+            ${[1,2,3,4,5,6,7,8,9,10,11,12].map((m) => `<th class="number">${String(m).padStart(2, '0')}월</th>`).join('')}
+            <th class="number"><b>연간 합계</b></th>
+            <th class="number">기존 A0 합계</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${moYears
+            .map((yr) => {
+              let ySum = 0, a0Sum = 0;
+              const cells = [1,2,3,4,5,6,7,8,9,10,11,12]
+                .map((m) => {
+                  const r = moByYm[`${yr}-${String(m).padStart(2, '0')}`];
+                  if (!r) return '<td class="number muted">—</td>';
+                  const v = Number(r[monthlyModel] || 0);
+                  ySum += v;
+                  a0Sum += Number(r.A0 || 0);
+                  return `<td class="number ${clsPnl(v)}" style="${moCellBg(v)}" title="${esc(r.ym)} | 국채 E1 ${fmtUsd(monthlyModel === 'A0' ? r.e1_old : monthlyModel === 'A1' ? r.e1v2_9 : r.e1v2_5)} / FX E3 ${fmtUsd(r.e3)}">${signed(v / 1000, 0)}</td>`;
+                })
+                .join('');
+              return `<tr><td><b>${yr}</b></td>${cells}<td class="number ${clsPnl(ySum)}" style="background:var(--panel2);"><b>${signed(ySum / 1000, 0)}k</b></td><td class="number muted">${signed(a0Sum / 1000, 0)}k</td></tr>`;
+            })
+            .join('')}
+        </tbody>
+      </table>
+    </div>
+    <div class="panel-head" style="border-top:1px solid var(--line);margin-top:4px;flex-wrap:wrap;gap:8px;">
+      <div>
+        <h3 style="margin:0;font-size:13px;">60개월 상세 월별 손익 (엔진 분해: 국채 E1_v2 vs FX E3 · 최신순)</h3>
+      </div>
+      <div class="segmented" role="group" aria-label="월별 연도 필터">
+        <button type="button" data-a2-moyr="ALL" class="${monthlyYearFilter === 'ALL' ? 'on' : ''}">전체 60개월</button>
+        ${moYears.map((yr) => `<button type="button" data-a2-moyr="${yr}" class="${monthlyYearFilter === yr ? 'on' : ''}">${yr}</button>`).join('')}
+      </div>
+    </div>
+    <div class="table-scroll" style="max-height:360px;overflow-y:auto;">
+      <table class="wide-table" style="font-size:11.6px;">
+        <thead>
+          <tr>
+            <th>연월</th>
+            <th class="number">국채 E1_v2 (A2)</th>
+            <th class="number">FX4 (E3)</th>
+            <th class="number"><b>A2 월간 합계</b></th>
+            <th class="number">A2 누적</th>
+            <th class="number">기존 A0 월간</th>
+            <th class="number">A2 − A0 차이</th>
+            <th class="number">A3 (반반)</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${moRowsFiltered
+            .slice()
+            .reverse()
+            .map(
+              (r) => `<tr>
+            <td><b>${esc(r.ym)}</b></td>
+            <td class="number ${clsPnl(r.e1v2_5)}">${fmtUsd(r.e1v2_5)}</td>
+            <td class="number ${clsPnl(r.e3)}">${fmtUsd(r.e3)}</td>
+            <td class="number ${clsPnl(r.A2)}" style="background:rgba(16,185,129,0.06);"><b>${fmtUsd(r.A2)}</b></td>
+            <td class="number">${fmtM(r.A2_cum)}</td>
+            <td class="number ${clsPnl(r.A0)}">${fmtUsd(r.A0)}</td>
+            <td class="number ${clsPnl(r.A2 - r.A0)}">${fmtUsd(r.A2 - r.A0)}</td>
+            <td class="number ${clsPnl(r.A3)}">${fmtUsd(r.A3)}</td>
+          </tr>`
+            )
+            .join('')}
+        </tbody>
+      </table>
+    </div>
   </div>
 
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:14px;margin-top:14px;">
@@ -775,6 +895,27 @@ export async function renderMomentumA2(target) {
       renderMomentumA2(target);
     };
   });
+  target.querySelectorAll('[data-a2-momod]').forEach((b) => {
+    b.onclick = () => {
+      monthlyModel = b.dataset.a2Momod;
+      renderMomentumA2(target);
+    };
+  });
+  target.querySelectorAll('[data-a2-moyr]').forEach((b) => {
+    b.onclick = () => {
+      monthlyYearFilter = b.dataset.a2Moyr;
+      renderMomentumA2(target);
+    };
+  });
+  const csvMoBtn = target.querySelector('#a2-csv-monthly');
+  if (csvMoBtn) {
+    csvMoBtn.onclick = () => {
+      downloadCsv(`FITD_A2_Monthly_60M_${live.as_of}.csv`, [
+        ['YM', 'E1_old', 'E1_v2_A2', 'E1_v2_A1', 'E3_FX4', 'A0_Total', 'A2_Total', 'A2_Cum', 'A1_Total', 'A3_Hybrid'],
+        ...moRowsAll.map((r) => [r.ym, r.e1_old, r.e1v2_5, r.e1v2_9, r.e3, r.A0, r.A2, r.A2_cum, r.A1, r.A3]),
+      ]);
+    };
+  }
   const volIn = target.querySelector('#a2-vol-input');
   if (volIn) {
     volIn.onchange = () => {
