@@ -1244,8 +1244,8 @@ function renderCockpit(data, s, scaleMul) {
       <div class="panel">
         <div class="panel-head">
           <div>
-            <h2 style="margin:0;">국채선물 실행 주문표 (${is2E ? 'E1 단독 50%' : 'E1 + E2 네팅'})</h2>
-            <small>독일 5Y(OE) 제외 · ±15% 이내 미세 변동은 집행 보류 (데드밴드)</small>
+            <h2 style="margin:0;">국채선물 실행 주문표 (${is2E ? 'A2 E1 5종목 HRP+롤캐리25%' : 'A2 E1 + E2 네팅'})</h2>
+            <small>5종목(TU·FV·UXY·DU·RX) 월간 HRP 분산 · 10% 신호/포지션 버퍼 · ±15% 집행 데드밴드</small>
           </div>
           <span style="font-size:11.5px;font-weight:700;color:var(--muted);">총 |DV01| $${fmtNum(targetAbsDv01, 0)}</span>
         </div>
@@ -1346,22 +1346,22 @@ function renderCockpit(data, s, scaleMul) {
 
     <!-- 4. CORE 2-ENGINE LIVE MONITORING PANELS (SIDE-BY-SIDE) -->
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(490px,1fr));gap:14px;margin-bottom:14px;">
-      <!-- ENGINE 1: US/DE OUTRIGHT RATES -->
+      <!-- ENGINE 1: US/DE OUTRIGHT RATES (A2 HRP + ROLL CARRY 25%) -->
       <div class="panel">
         <div class="panel-head">
           <div>
-            <h2 style="margin:0;">엔진 ① US/DE 국채 방향성 (${is2E ? '50%' : '30%'} · 실효 ${fmtNum(eff1, 2)}x)</h2>
-            <small>10→20D 돌파 · 50D 채널 & 8σ 트레일링 청산선까지 남은 여유 실시간 감시</small>
+            <h2 style="margin:0;">엔진 ① A2 국채 5종목 HRP + 롤캐리 25% (${is2E ? '50%' : '30%'} · 실효 ${fmtNum(eff1, 2)}x)</h2>
+            <small>추세(75%) + 근월−차근월 롤캐리(25%) · 월간 HRP 자동 분산 · 10% 무거래 버퍼</small>
           </div>
         </div>
         <div class="table-scroll">
           <table class="wide-table" style="font-size:11.8px;">
             <thead>
               <tr>
-                <th>종목</th>
-                <th class="number">CTA (합의)</th>
+                <th>종목 / 월물</th>
+                <th class="number">추세 / 롤캐리</th>
+                <th class="number">최종신호 (HRP)</th>
                 <th class="number">BBG가 (등락)</th>
-                <th>보유 / 청산선 여유</th>
                 <th class="number">목표 계약</th>
                 <th>상태</th>
               </tr>
@@ -1371,28 +1371,18 @@ function renderCockpit(data, s, scaleMul) {
                 .map((r) => {
                   const op = r.open;
                   const tgtCt = op ? Math.round(op.raw_ct_1x * eff1) : 0;
-                  let exitBar = `<span class="muted">10D [${fmtNum(r.ch10?.[0], 2)} ~ ${fmtNum(r.ch10?.[1], 2)}]</span>`;
-                  if (op) {
-                    const sig = Number(op.dist_exit_sig ?? 4.0);
-                    const bp = Number(op.dist_exit_bp ?? 0);
-                    const pct = Math.min(100, Math.max(4, (sig / 8.0) * 100));
-                    const bcol = sig <= 0 ? '#dc2626' : sig <= 1.5 ? '#d97706' : '#0d9488';
-                    const sigDt = op.signal_date || op.entry_date || '';
-                    const entDt = op.exec_date || op.entry_date || '';
-                    const dtSub = sigDt
-                      ? `<div class="pair-sub" style="margin-top:2px;">시그널 <b>${esc(fmtMd(sigDt))}</b> → 진입 <b>${esc(fmtMd(entDt))}</b>${op.new_today ? ' <span style="color:#0d9488;font-weight:800;">(신규)</span>' : ''}</div>`
-                      : '';
-                    exitBar = `
-                      <div style="font-size:11px;"><b>${esc(op.side)}</b> (${op.hd}d · S${op.stage}) · 여유 <b style="color:${bcol};">${fmtNum(sig, 1)}σ (${fmtNum(bp, 1)}bp)</b></div>
-                      <div style="height:5px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:3px;max-width:170px;">
-                        <div style="width:${pct.toFixed(0)}%;height:100%;background:${bcol};"></div>
-                      </div>${dtSub}`;
-                  }
+                  const isA2 = r.model_type === 'A2_HRP_CARRY';
+                  const sigCell = isA2
+                    ? `<b class="${clsVal(r.s_ms)}">${fmtSigned(r.s_ms, 2)}</b> / <b class="${clsVal(r.s_carry)}">${fmtSigned(r.s_carry, 2)}</b><div class="pair-sub">F−B ${r.fb_spread != null ? fmtSigned(r.fb_spread, 3) : '—'} (${r.agree}/6)</div>`
+                    : `<b class="${clsVal(r.cta)}">${fmtSigned(r.cta, 2)}</b> <span class="muted">(${r.agree}/6)</span>`;
+                  const hrpCell = isA2
+                    ? `<b class="${clsVal(r.s_band)}">${fmtSigned(r.s_band, 2)}</b> <span class="muted">(${fmtNum((r.hrp_w || 0) * 100, 1)}%)</span><div class="pair-sub">${r.held_buffer ? '10% 버퍼 유지' : '밴드 갱신 ' + esc(fmtMd(r.last_band_dt || ''))}</div>`
+                    : `<span class="muted">${op ? `${esc(op.side)} (${op.hd}d)` : '관망'}</span>`;
                   return `<tr>
-                    <td><b>${esc(r.cid)}</b> <span class="muted">${esc(r.contract || '')}</span></td>
-                    <td class="number"><b class="${clsVal(r.cta)}">${fmtSigned(r.cta, 2)}</b> <span class="muted">(${r.agree}/6)</span></td>
+                    <td><b>${esc(r.cid)}</b> <span class="muted">${esc(r.contract || '')}</span><div class="pair-sub">${op ? `${esc(op.side)} · ${op.hd}일 유지` : '중립'}</div></td>
+                    <td class="number">${sigCell}</td>
+                    <td class="number">${hrpCell}</td>
                     <td class="number" title="십진수 ${fmtNum(r.live_px, 4)}">${fmtFutPx(r.cid, r.live_px, 3)}<div class="pair-sub ${clsVal(-(r.chg_bp || 0))}">${fmtSigned(r.chg_bp, 1)}bp</div></td>
-                    <td>${exitBar}</td>
                     <td class="number"><b class="${clsVal(tgtCt)}">${tgtCt ? fmtSigned(tgtCt, 0) + ' ct' : '—'}</b></td>
                     <td>${liveStatusPill(r.live_status)}</td>
                   </tr>`;
@@ -1843,13 +1833,28 @@ function renderPerfView(data, s) {
       </div>
 
       <div class="panel">
-        <div class="panel-head"><h2 style="margin:0;">엔진 상관관계 매트릭스 (26년 일간 · E1 vs FX4 = −0.02)</h2></div>
+        <div class="panel-head"><h2 style="margin:0;">엔진 상관관계 매트릭스 (26년 일간 · A2 E1 vs FX4 = ${fmtSigned(corr.matrix_26y?.[0]?.[1] ?? corr.c26?.[0]?.[2], 2)})</h2></div>
         <div class="table-scroll">
           <table class="wide-table" style="font-size:12px;">
             <thead><tr><th>엔진</th>${(corr.labels || []).map((l) => `<th class="number">${esc(l)}</th>`).join('')}</tr></thead>
             <tbody>${(corr.matrix_26y || corr.c26 || []).map((row, i) => `<tr><td><b>${esc(corr.labels?.[i] || '')}</b></td>${row.map((v, j) => `<td class="number" style="font-weight:${i === j ? 800 : 600};">${fmtNum(v, 2)}</td>`).join('')}</tr>`).join('')}</tbody>
           </table>
         </div>
+        ${(data.attribution?.e1_instruments || []).length ? `
+        <div class="panel-head" style="border-top:1px solid var(--line);margin-top:6px;"><h3 style="margin:0;font-size:13px;">A2 국채 5종목별 귀속 (11.1년 실선물)</h3></div>
+        <div class="table-scroll">
+          <table class="wide-table" style="font-size:11.5px;">
+            <thead><tr><th>종목</th><th class="number">평균 HRP</th><th class="number">11Y 손익 (1x)</th><th class="number">11Y SR</th><th class="number">방향 전환</th><th class="number">PF</th></tr></thead>
+            <tbody>${data.attribution.e1_instruments.map((x) => `<tr>
+              <td><b>${esc(x.name)}</b></td>
+              <td class="number">${x.hrp_w_avg != null ? fmtNum(x.hrp_w_avg, 1) + '%' : '—'}</td>
+              <td class="number ${clsVal(x.pnl_11y)}"><b>${fmtUsd(x.pnl_11y)}</b></td>
+              <td class="number">${x.shp_11y != null ? fmtNum(x.shp_11y, 2) : '—'}</td>
+              <td class="number">${x.trades}회</td>
+              <td class="number">${fmtNum(x.pf, 2)}</td>
+            </tr>`).join('')}</tbody>
+          </table>
+        </div>` : ''}
       </div>
     </div>`;
 }
@@ -1863,18 +1868,18 @@ function renderRulesView(data) {
     <div class="panel">
       <div class="panel-head">
         <div>
-          <h2 style="margin:0;">2엔진 50/50 확정 전략 룰북 (E1 국채방향 50% + FX4 평균회귀 50%)</h2>
+          <h2 style="margin:0;">A2 2엔진 50/50 확정 전략 룰북 (E1 국채 HRP+롤캐리25% 50% + FX4 평균회귀 50%)</h2>
           <small>${esc(m.carry_source || '')}</small>
         </div>
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;padding:14px;">
         <div style="border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--panel2);">
-          <div style="font-weight:900;font-size:13.5px;margin-bottom:6px;">엔진 ① US/DE 국채 방향성 추세돌파 (50%)</div>
+          <div style="font-weight:900;font-size:13.5px;margin-bottom:6px;">엔진 ① A2 US/DE 국채 5종목 HRP + 롤캐리 25% (50%)</div>
           <ul style="margin:0;padding-left:16px;font-size:12px;line-height:1.7;color:var(--muted);">
-            <li><b>유니버스</b>: TU, FV, UXY, DU, RX (미 10Y는 Ultra 10Y UXY 적용 · 독일 5Y OE 제외 · US 1개 + DE 1개 대표 만기)</li>
-            <li><b>진입</b>: CTA_RECIPE2 (W7) · 4/6 합의 · |CTA| ≥ 0.35 · 10D 돌파 1/3 → 20D 돌파 2/3 추가</li>
-            <li><b>청산</b>: 50D 채널 이탈 · 7σ 하드스탑 · 8σ 트레일링 · CTA 반전(-0.20)</li>
-            <li><b>역할</b>: 중앙은행 금리 사이클·대형 위기(2016·2019·2020·2022) 수익 창출</li>
+            <li><b>유니버스</b>: TU, FV, UXY, DU, RX (독일 5Y OE 제외 · 5개 전 만기에 자동 분산 투자)</li>
+            <li><b>복합 신호 (75:25 고정)</b>: 6주기 다중 추세 EWMA(반감기 5 vs 21~126일, 과열감쇠) <b>75%</b> + 근월−차근월 선물 롤 캐리(21D 평활, 0중심 tanh) <b>25%</b></li>
+            <li><b>비중 & 버퍼</b>: 매월 1회 126D 축소 상관행렬 기반 <b>HRP(계층적 리스크 패리티)</b> 자동 분산 · 신호 0.10 밴드 & 10% 무거래 버퍼 · 국가 40%/전체 65% 위험 상한</li>
+            <li><b>역할</b>: 추세장(핸들 75%) 수익 + 횡보장 롤 이자 방어(무게추 25%)로 26년 장기 효율 및 2× 비용 내구성 극대화</li>
           </ul>
         </div>
         <div style="border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--panel2);">
@@ -1890,8 +1895,8 @@ function renderRulesView(data) {
           <div style="font-weight:900;font-size:13.5px;margin-bottom:6px;">2단계 변동성 타깃팅 & 실무 집행 룰</div>
           <ul style="margin:0;padding-left:16px;font-size:12px;line-height:1.7;color:var(--muted);">
             <li><b>목표 변동성</b>: 연 $0.8M (일간 1σ 약 $50k · 세팅 A 외부 감속기 OFF · 순수 선형 구조)</li>
-            <li><b>제외 항목</b>: E2(커브 추세) · E4(FX 추세돌파) 제거로 구조 단순화 및 피크아웃 반전 손실 대폭 축소</li>
-            <li><b>실무 리밸런싱</b>: 진입 시점 최신 Vol 배율 적용 · 보유 중 ±15% 밴드 이내 변동 무시</li>
+            <li><b>검증 통과 항목만 채택</b>: 26년 검증 및 DSR(93.9~97.1%)을 통과한 HRP + 롤캐리 25%만 반영 (가격 피처 ML 메타라벨링은 Purged CV AUC 0.49로 기각)</li>
+            <li><b>실무 리밸런싱</b>: 보유 중 ±15% 밴드 이내 변동 무시 · 매월 초 HRP 비중 갱신 · 분기 만기 5영업일 전 롤오버</li>
           </ul>
         </div>
       </div>
@@ -1904,8 +1909,8 @@ function renderAuditView(data) {
     <div class="panel">
       <div class="panel-head">
         <div>
-          <h2 style="margin:0;">거래비용 스트레스(1.5x / 2.0x) 및 청산 파라미터 고원(40D / 60D) 검증</h2>
-          <small>2엔진 50/50 (세팅 A · Vol $0.8M) 기준 26년 및 11.1년 실선물 강건성 검증 결과입니다.</small>
+          <h2 style="margin:0;">거래비용 스트레스(1.5x / 2.0x) 및 A2 롤캐리 비중 고원(15% / 25% / 35%) 검증</h2>
+          <small>A2 2엔진 50/50 (세팅 A · Vol $0.8M) 기준 26년 및 11.1년 실선물 강건성 검증 결과입니다.</small>
         </div>
       </div>
       <div class="table-scroll">
@@ -1978,7 +1983,7 @@ export async function renderMomentumStrategy(target) {
 
       <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;">
         <div class="segmented" role="group" aria-label="세팅 선택">
-          <button type="button" data-a4-set="A" class="${selectedSetting === 'A' ? 'on' : ''}">세팅 A (2엔진 추천)</button>
+          <button type="button" data-a4-set="A" class="${selectedSetting === 'A' ? 'on' : ''}">세팅 A (A2 2엔진 추천)</button>
           <button type="button" data-a4-set="B" class="${selectedSetting === 'B' ? 'on' : ''}">세팅 B (감속)</button>
           <button type="button" data-a4-set="C" class="${selectedSetting === 'C' ? 'on' : ''}">세팅 C (4엔진 비교)</button>
         </div>
