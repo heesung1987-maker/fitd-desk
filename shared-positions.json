@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-07T06:11:44.896Z",
+  "updated_at": "2026-12-07T06:12:05.706Z",
   "updated_by": "cloud-browser",
   "positions": [
     {
@@ -602,7 +602,7 @@
     {
       "id": "local_2a227512",
       "schema_version": 2,
-      "revision": 2,
+      "revision": 3,
       "pair_id": "CME_ZT",
       "name": "USD2Y",
       "asset_class": "Rates",
@@ -626,9 +626,9 @@
       ],
       "leg1_size": 2508,
       "leg2_size": 0,
-      "current_leg1_size": 2508,
+      "current_leg1_size": 1520,
       "current_leg2_size": 0,
-      "remaining_fraction": 1,
+      "remaining_fraction": 0.6060606060606061,
       "entry_quote1": 4.77,
       "entry_quote2": null,
       "average_entry_quote1": 4.77,
@@ -686,7 +686,7 @@
           "source": "DAILY_CLOSE"
         }
       ],
-      "updated_at": "2026-12-02T05:04:06.022Z",
+      "updated_at": "2026-12-07T06:12:05.706Z",
       "entry_y": 476.99999999999994,
       "lot_marks": [
         {
