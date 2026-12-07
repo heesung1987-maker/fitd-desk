@@ -2,7 +2,7 @@ import { PAIR_SORTS, sortPairs } from './pair-sort.js';
 import { configureTreasury, renderTreasury } from './treasury.js?v=17';
 import { configureMomentum, renderMomentum as renderMomentumView } from './momentum.js?v=22';
 import { configureHoldings, renderHoldings, openHoldingDialog } from './holdings.js?v=16';
-import { configureMomentumStrategy, renderMomentumStrategy } from './momentum-strategy.js?v=37';
+import { configureMomentumStrategy, renderMomentumStrategy } from './momentum-strategy.js?v=38';
 import {
   renderRangeControls,
   bindRangeControls,
