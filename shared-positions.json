@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-07T06:12:05.706Z",
+  "updated_at": "2026-12-07T06:12:27.715Z",
   "updated_by": "cloud-browser",
   "positions": [
     {
@@ -406,7 +406,7 @@
     {
       "id": "local_90516c53",
       "schema_version": 2,
-      "revision": 3,
+      "revision": 4,
       "pair_id": "EUREX_DU",
       "name": "DE2Y",
       "asset_class": "Rates",
@@ -430,9 +430,9 @@
       ],
       "leg1_size": 3192,
       "leg2_size": 0,
-      "current_leg1_size": 3192,
+      "current_leg1_size": 1166.7310344827586,
       "current_leg2_size": 0,
-      "remaining_fraction": 0.9477124183006536,
+      "remaining_fraction": 0.3464052287581699,
       "entry_quote1": 3.052,
       "entry_quote2": null,
       "average_entry_quote1": 3.052,
@@ -520,13 +520,13 @@
       "momentum_meta": {
         "core_id": "DU",
         "contract": "DUZ26",
-        "contracts": 145,
+        "contracts": 53,
         "peak_contracts": 153,
         "entry_futures_px": 105.035,
         "dv01_per_contract_usd": 22,
         "stage_label": "합산 보유 (153계약 · 평단 105.0350)"
       },
-      "updated_at": "2026-12-02T05:04:06.022Z",
+      "updated_at": "2026-12-07T06:12:27.714Z",
       "entry_y": 305.2,
       "lot_marks": [
         {
