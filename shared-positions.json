@@ -1,8 +1,120 @@
 {
   "version": 1,
-  "updated_at": "2026-12-02T14:04:13+09:00",
-  "updated_by": "desk-server",
+  "updated_at": "2026-12-07T06:11:44.896Z",
+  "updated_by": "cloud-browser",
   "positions": [
+    {
+      "id": "pos_92016993",
+      "schema_version": 2,
+      "revision": 1,
+      "updated_at": "2026-12-07T06:11:44.895Z",
+      "pair_id": "CME_ZF",
+      "name": "USD5Y (FVH27 국채선물)",
+      "asset_class": "Rates",
+      "pnl_currency": "USD",
+      "strategy": "MOMENTUM",
+      "shape": "SINGLE",
+      "leg1": "CME_ZF",
+      "leg2": null,
+      "node1": "USD5Y (FVH27)",
+      "node2": null,
+      "side1": -1,
+      "side2": 0,
+      "signal_date": "2026-11-16",
+      "entry_date": "2026-12-07",
+      "status": "OPEN",
+      "monitor": "HOLD",
+      "monitor_flags": [
+        {
+          "code": "HOLD",
+          "reason": "팀 공용 클라우드 원장 실시간 동기화 포지션"
+        }
+      ],
+      "leg1_size": 2622,
+      "leg2_size": 0,
+      "current_leg1_size": 2622,
+      "current_leg2_size": 0,
+      "remaining_fraction": 1,
+      "entry_quote1": 4.868,
+      "entry_quote2": null,
+      "average_entry_quote1": 4.868,
+      "average_entry_quote2": null,
+      "pnl": 0,
+      "realized_pnl": 0,
+      "unrealized_pnl": 0,
+      "fixed_z": 0,
+      "entry_fixed_z": 0,
+      "current_oos_z": 0,
+      "current_refit_z": 0,
+      "exit_z": 0.5,
+      "stop_z": 3.7,
+      "hardcap": 0,
+      "notes": "2엔진 50/50 (2E-E1) · FVH27 SHORT 57ct 체결 (8σ 트레일 참고 106.3875)",
+      "lots": [
+        {
+          "id": "pos_92016993:original",
+          "entry_date": "2026-12-07",
+          "entry_quote1": 4.868,
+          "entry_quote2": null,
+          "leg1_size": 2622,
+          "leg2_size": 0,
+          "contracts": 57,
+          "entry_futures_px": 104.1875,
+          "remaining_fraction": 1,
+          "unrealized_pnl": 0
+        }
+      ],
+      "events": [
+        {
+          "type": "OPEN",
+          "trade_date": "2026-12-07",
+          "quote1": 4.868,
+          "quote2": null,
+          "futures_px": 104.1875,
+          "contracts": 57,
+          "leg1_size": 2622,
+          "leg2_size": 0,
+          "remaining_fraction": 1,
+          "notes": "2엔진 50/50 (2E-E1) · FVH27 SHORT 57ct 체결 (8σ 트레일 참고 106.3875)",
+          "created_at": "2026-12-07T06:11:44.895Z"
+        }
+      ],
+      "history_points": [],
+      "_orig_payload": {
+        "action": "manual_open",
+        "shape": "SINGLE",
+        "strategy": "MOMENTUM",
+        "core_id": "FV",
+        "leg1": "CME_ZF",
+        "contract": "FVH27",
+        "side1": -1,
+        "contracts": 57,
+        "rates_currency": "USD",
+        "total_dv01_usd": 2622,
+        "signal_date": "2026-11-16",
+        "entry_date": "2026-12-07",
+        "entry_futures_px": 104.1875,
+        "quote1": 4.868,
+        "stop_futures_px": 106.1125,
+        "stage": "STAGE_2_MAIN",
+        "stage_label": "2엔진 50/50 2E-E1 (57계약)",
+        "notes": "2엔진 50/50 (2E-E1) · FVH27 SHORT 57ct 체결 (8σ 트레일 참고 106.3875)"
+      },
+      "momentum_meta": {
+        "core_id": "FV",
+        "contract": "FVH27",
+        "contracts": 57,
+        "initial_contracts": 57,
+        "peak_contracts": 57,
+        "entry_futures_px": 104.1875,
+        "initial_futures_px": 104.1875,
+        "current_futures_px": 104.1875,
+        "dv01_per_contract_usd": 46,
+        "stop_futures_px": 106.1125,
+        "stage": "STAGE_2_MAIN",
+        "stage_label": "2엔진 50/50 2E-E1 (57계약)"
+      }
+    },
     {
       "id": "local_767cbfb0",
       "schema_version": 2,
@@ -30,8 +142,8 @@
       ],
       "leg1_size": 3950000,
       "leg2_size": 0,
-      "current_leg1_size": 3950000.0,
-      "current_leg2_size": 0.0,
+      "current_leg1_size": 3950000,
+      "current_leg2_size": 0,
       "remaining_fraction": 1,
       "entry_quote1": 1.3057,
       "entry_quote2": null,
@@ -40,7 +152,7 @@
       "pnl": -12100.788848893322,
       "realized_pnl": 0,
       "unrealized_pnl": -12100.788848893322,
-      "fixed_z": 0.0,
+      "fixed_z": 0,
       "entry_fixed_z": 0,
       "current_oos_z": 0,
       "current_refit_z": 0,
@@ -59,7 +171,7 @@
           "remaining_fraction": 1,
           "unrealized_pnl": 0,
           "entry_y": 26.673929543185594,
-          "entry_x": 0.0
+          "entry_x": 0
         }
       ],
       "events": [
@@ -78,15 +190,15 @@
       "history_points": [
         {
           "date": "2026-12-01",
-          "realized": 0.0,
+          "realized": 0,
           "unrealized": -12100.788848893322,
           "pnl": -12100.788848893322,
           "currency": "USD",
-          "fixed_z": 0.0,
+          "fixed_z": 0,
           "current_oos_z": 0,
           "current_refit_z": 0,
-          "leg1_size": 3950000.0,
-          "leg2_size": 0.0,
+          "leg1_size": 3950000,
+          "leg2_size": 0,
           "source": "DAILY_CLOSE"
         }
       ],
@@ -103,9 +215,9 @@
           "remaining_fraction": 1,
           "unrealized_pnl": -12100.788848893322,
           "entry_y": 26.673929543185594,
-          "entry_x": 0.0,
-          "current_leg1_size": 3950000.0,
-          "current_leg2_size": 0.0
+          "entry_x": 0,
+          "current_leg1_size": 3950000,
+          "current_leg2_size": 0
         }
       ],
       "management_pnl": -12100.788848893322,
@@ -115,25 +227,25 @@
         "as_of": "2026-12-01",
         "previous_date": "2026-12-01",
         "model": {
-          "alpha": 0.0,
-          "beta": 1.0,
-          "sigma": 1.0,
+          "alpha": 0,
+          "beta": 1,
+          "sigma": 1,
           "source": "EXISTING_SAVED",
           "frozen_for": "2026-12-01",
           "fit_end": null
         },
         "entry_sign": 1,
-        "current_beta": 1.0,
-        "gap_abs": 0.0,
-        "gap_change": 0.0,
-        "fixed_abs_change": 0.0,
+        "current_beta": 1,
+        "gap_abs": 0,
+        "gap_change": 0,
+        "fixed_abs_change": 0,
         "management": {
           "exit_z": 0.5,
           "stop_z": 3.7,
-          "review_z": 1.0,
-          "widening_z": 1.0,
-          "hardcap": 0.0,
-          "profit_target": 0.0,
+          "review_z": 1,
+          "widening_z": 1,
+          "hardcap": 0,
+          "profit_target": 0,
           "pnl_basis": "TOTAL",
           "rv_monitor_enabled": false
         },
@@ -174,8 +286,8 @@
       ],
       "leg1_size": 3950000,
       "leg2_size": 0,
-      "current_leg1_size": 3950000.0,
-      "current_leg2_size": 0.0,
+      "current_leg1_size": 3950000,
+      "current_leg2_size": 0,
       "remaining_fraction": 1,
       "entry_quote1": 1.4264,
       "entry_quote2": null,
@@ -184,7 +296,7 @@
       "pnl": -2769.2091979812412,
       "realized_pnl": 0,
       "unrealized_pnl": -2769.2091979812412,
-      "fixed_z": 0.0,
+      "fixed_z": 0,
       "entry_fixed_z": 0,
       "current_oos_z": 0,
       "current_refit_z": 0,
@@ -203,7 +315,7 @@
           "remaining_fraction": 1,
           "unrealized_pnl": 0,
           "entry_y": -35.51537875667935,
-          "entry_x": 0.0
+          "entry_x": 0
         }
       ],
       "events": [
@@ -222,15 +334,15 @@
       "history_points": [
         {
           "date": "2026-12-01",
-          "realized": 0.0,
+          "realized": 0,
           "unrealized": -2769.2091979812412,
           "pnl": -2769.2091979812412,
           "currency": "USD",
-          "fixed_z": 0.0,
+          "fixed_z": 0,
           "current_oos_z": 0,
           "current_refit_z": 0,
-          "leg1_size": 3950000.0,
-          "leg2_size": 0.0,
+          "leg1_size": 3950000,
+          "leg2_size": 0,
           "source": "DAILY_CLOSE"
         }
       ],
@@ -247,9 +359,9 @@
           "remaining_fraction": 1,
           "unrealized_pnl": -2769.2091979812412,
           "entry_y": -35.51537875667935,
-          "entry_x": 0.0,
-          "current_leg1_size": 3950000.0,
-          "current_leg2_size": 0.0
+          "entry_x": 0,
+          "current_leg1_size": 3950000,
+          "current_leg2_size": 0
         }
       ],
       "management_pnl": -2769.2091979812412,
@@ -259,25 +371,25 @@
         "as_of": "2026-12-01",
         "previous_date": "2026-12-01",
         "model": {
-          "alpha": 0.0,
-          "beta": 1.0,
-          "sigma": 1.0,
+          "alpha": 0,
+          "beta": 1,
+          "sigma": 1,
           "source": "EXISTING_SAVED",
           "frozen_for": "2026-12-01",
           "fit_end": null
         },
         "entry_sign": 1,
-        "current_beta": 1.0,
-        "gap_abs": 0.0,
-        "gap_change": 0.0,
-        "fixed_abs_change": 0.0,
+        "current_beta": 1,
+        "gap_abs": 0,
+        "gap_change": 0,
+        "fixed_abs_change": 0,
         "management": {
           "exit_z": 0.5,
           "stop_z": 3.7,
-          "review_z": 1.0,
-          "widening_z": 1.0,
-          "hardcap": 0.0,
-          "profit_target": 0.0,
+          "review_z": 1,
+          "widening_z": 1,
+          "hardcap": 0,
+          "profit_target": 0,
           "pnl_basis": "TOTAL",
           "rv_monitor_enabled": false
         },
@@ -318,8 +430,8 @@
       ],
       "leg1_size": 3192,
       "leg2_size": 0,
-      "current_leg1_size": 3192.0,
-      "current_leg2_size": 0.0,
+      "current_leg1_size": 3192,
+      "current_leg2_size": 0,
       "remaining_fraction": 0.9477124183006536,
       "entry_quote1": 3.052,
       "entry_quote2": null,
@@ -328,7 +440,7 @@
       "pnl": 25216.79999999993,
       "realized_pnl": 0,
       "unrealized_pnl": 25216.79999999993,
-      "fixed_z": 0.0,
+      "fixed_z": 0,
       "entry_fixed_z": 0,
       "current_oos_z": 0,
       "current_refit_z": 0,
@@ -347,7 +459,7 @@
           "remaining_fraction": 1,
           "unrealized_pnl": 0,
           "entry_y": 305.2,
-          "entry_x": 0.0
+          "entry_x": 0
         },
         {
           "id": "local_e9a65e3e:original",
@@ -361,7 +473,7 @@
           "remaining_fraction": 1,
           "unrealized_pnl": 0,
           "entry_y": 305.2,
-          "entry_x": 0.0
+          "entry_x": 0
         }
       ],
       "events": [
@@ -393,15 +505,15 @@
       "history_points": [
         {
           "date": "2026-12-01",
-          "realized": 0.0,
+          "realized": 0,
           "unrealized": 25216.79999999993,
           "pnl": 25216.79999999993,
           "currency": "USD",
-          "fixed_z": 0.0,
+          "fixed_z": 0,
           "current_oos_z": 0,
           "current_refit_z": 0,
-          "leg1_size": 3192.0,
-          "leg2_size": 0.0,
+          "leg1_size": 3192,
+          "leg2_size": 0,
           "source": "DAILY_CLOSE"
         }
       ],
@@ -427,9 +539,9 @@
           "remaining_fraction": 1,
           "unrealized_pnl": 23889.599999999933,
           "entry_y": 305.2,
-          "entry_x": 0.0,
-          "current_leg1_size": 3024.0,
-          "current_leg2_size": 0.0
+          "entry_x": 0,
+          "current_leg1_size": 3024,
+          "current_leg2_size": 0
         },
         {
           "id": "local_e9a65e3e:original",
@@ -443,9 +555,9 @@
           "remaining_fraction": 1,
           "unrealized_pnl": 1327.1999999999962,
           "entry_y": 305.2,
-          "entry_x": 0.0,
-          "current_leg1_size": 168.0,
-          "current_leg2_size": 0.0
+          "entry_x": 0,
+          "current_leg1_size": 168,
+          "current_leg2_size": 0
         }
       ],
       "management_pnl": 25216.79999999993,
@@ -455,25 +567,25 @@
         "as_of": "2026-12-01",
         "previous_date": "2026-12-01",
         "model": {
-          "alpha": 0.0,
-          "beta": 1.0,
-          "sigma": 1.0,
+          "alpha": 0,
+          "beta": 1,
+          "sigma": 1,
           "source": "EXISTING_SAVED",
           "frozen_for": "2026-12-01",
           "fit_end": null
         },
         "entry_sign": 1,
-        "current_beta": 1.0,
-        "gap_abs": 0.0,
-        "gap_change": 0.0,
-        "fixed_abs_change": 0.0,
+        "current_beta": 1,
+        "gap_abs": 0,
+        "gap_change": 0,
+        "fixed_abs_change": 0,
         "management": {
           "exit_z": 0.5,
           "stop_z": 3.7,
-          "review_z": 1.0,
-          "widening_z": 1.0,
-          "hardcap": 0.0,
-          "profit_target": 0.0,
+          "review_z": 1,
+          "widening_z": 1,
+          "hardcap": 0,
+          "profit_target": 0,
           "pnl_basis": "TOTAL",
           "rv_monitor_enabled": false
         },
@@ -514,8 +626,8 @@
       ],
       "leg1_size": 2508,
       "leg2_size": 0,
-      "current_leg1_size": 2508.0,
-      "current_leg2_size": 0.0,
+      "current_leg1_size": 2508,
+      "current_leg2_size": 0,
       "remaining_fraction": 1,
       "entry_quote1": 4.77,
       "entry_quote2": null,
@@ -524,7 +636,7 @@
       "pnl": 19361.760000000068,
       "realized_pnl": 0,
       "unrealized_pnl": 19361.760000000068,
-      "fixed_z": 0.0,
+      "fixed_z": 0,
       "entry_fixed_z": 0,
       "current_oos_z": 0,
       "current_refit_z": 0,
@@ -543,7 +655,7 @@
           "remaining_fraction": 1,
           "unrealized_pnl": 0,
           "entry_y": 476.99999999999994,
-          "entry_x": 0.0
+          "entry_x": 0
         }
       ],
       "events": [
@@ -562,15 +674,15 @@
       "history_points": [
         {
           "date": "2026-12-01",
-          "realized": 0.0,
+          "realized": 0,
           "unrealized": 19361.760000000068,
           "pnl": 19361.760000000068,
           "currency": "USD",
-          "fixed_z": 0.0,
+          "fixed_z": 0,
           "current_oos_z": 0,
           "current_refit_z": 0,
-          "leg1_size": 2508.0,
-          "leg2_size": 0.0,
+          "leg1_size": 2508,
+          "leg2_size": 0,
           "source": "DAILY_CLOSE"
         }
       ],
@@ -587,9 +699,9 @@
           "remaining_fraction": 1,
           "unrealized_pnl": 19361.760000000068,
           "entry_y": 476.99999999999994,
-          "entry_x": 0.0,
-          "current_leg1_size": 2508.0,
-          "current_leg2_size": 0.0
+          "entry_x": 0,
+          "current_leg1_size": 2508,
+          "current_leg2_size": 0
         }
       ],
       "management_pnl": 19361.760000000068,
@@ -599,25 +711,25 @@
         "as_of": "2026-12-01",
         "previous_date": "2026-12-01",
         "model": {
-          "alpha": 0.0,
-          "beta": 1.0,
-          "sigma": 1.0,
+          "alpha": 0,
+          "beta": 1,
+          "sigma": 1,
           "source": "EXISTING_SAVED",
           "frozen_for": "2026-12-01",
           "fit_end": null
         },
         "entry_sign": 1,
-        "current_beta": 1.0,
-        "gap_abs": 0.0,
-        "gap_change": 0.0,
-        "fixed_abs_change": 0.0,
+        "current_beta": 1,
+        "gap_abs": 0,
+        "gap_change": 0,
+        "fixed_abs_change": 0,
         "management": {
           "exit_z": 0.5,
           "stop_z": 3.7,
-          "review_z": 1.0,
-          "widening_z": 1.0,
-          "hardcap": 0.0,
-          "profit_target": 0.0,
+          "review_z": 1,
+          "widening_z": 1,
+          "hardcap": 0,
+          "profit_target": 0,
           "pnl_basis": "TOTAL",
           "rv_monitor_enabled": false
         },
@@ -659,7 +771,7 @@
       "average_entry_quote2": 0.5518,
       "pnl": -27841.93488407148,
       "realized_pnl": -27841.93488407148,
-      "unrealized_pnl": 0.0,
+      "unrealized_pnl": 0,
       "fixed_z": -4.032768411729905,
       "entry_fixed_z": -2.5238914082309916,
       "current_oos_z": -1.0099673279816637,
@@ -758,7 +870,7 @@
         {
           "date": "2026-11-13",
           "realized": -27841.93488407148,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": -27841.93488407148,
           "currency": "USD",
           "fixed_z": -2.537226258365553,
@@ -771,7 +883,7 @@
         {
           "date": "2026-11-16",
           "realized": -27841.93488407148,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": -27841.93488407148,
           "currency": "USD",
           "fixed_z": -2.8496652080455,
@@ -784,7 +896,7 @@
         {
           "date": "2026-11-17",
           "realized": -27841.93488407148,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": -27841.93488407148,
           "currency": "USD",
           "fixed_z": -2.830144098711962,
@@ -797,7 +909,7 @@
         {
           "date": "2026-11-18",
           "realized": -27841.93488407148,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": -27841.93488407148,
           "currency": "USD",
           "fixed_z": -2.8171983716730495,
@@ -810,7 +922,7 @@
         {
           "date": "2026-11-19",
           "realized": -27841.93488407148,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": -27841.93488407148,
           "currency": "USD",
           "fixed_z": -4.195500917315589,
@@ -823,7 +935,7 @@
         {
           "date": "2026-11-20",
           "realized": -27841.93488407148,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": -27841.93488407148,
           "currency": "USD",
           "fixed_z": -4.620452059348198,
@@ -836,7 +948,7 @@
         {
           "date": "2026-11-23",
           "realized": -27841.93488407148,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": -27841.93488407148,
           "currency": "USD",
           "fixed_z": -4.35994864978518,
@@ -849,7 +961,7 @@
         {
           "date": "2026-11-24",
           "realized": -27841.93488407148,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": -27841.93488407148,
           "currency": "USD",
           "fixed_z": -4.541095234744574,
@@ -862,7 +974,7 @@
         {
           "date": "2026-11-25",
           "realized": -27841.93488407148,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": -27841.93488407148,
           "currency": "USD",
           "fixed_z": -4.860751552131593,
@@ -875,7 +987,7 @@
         {
           "date": "2026-11-26",
           "realized": -27841.93488407148,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": -27841.93488407148,
           "currency": "USD",
           "fixed_z": -4.483199153956585,
@@ -888,7 +1000,7 @@
         {
           "date": "2026-11-27",
           "realized": -27841.93488407148,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": -27841.93488407148,
           "currency": "USD",
           "fixed_z": -4.1376169497248645,
@@ -901,7 +1013,7 @@
         {
           "date": "2026-11-30",
           "realized": -27841.93488407148,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": -27841.93488407148,
           "currency": "USD",
           "fixed_z": -4.36689058204485,
@@ -914,7 +1026,7 @@
         {
           "date": "2026-12-01",
           "realized": -27841.93488407148,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": -27841.93488407148,
           "currency": "USD",
           "fixed_z": -4.032768411729905,
@@ -941,11 +1053,11 @@
           "leg1_size": 2800000,
           "leg2_size": 2800000,
           "remaining_fraction": 0,
-          "unrealized_pnl": 0.0,
+          "unrealized_pnl": 0,
           "entry_y": -39.03794706901236,
           "entry_x": -59.45696171989514,
-          "current_leg1_size": 0.0,
-          "current_leg2_size": 0.0
+          "current_leg1_size": 0,
+          "current_leg2_size": 0
         }
       ],
       "management_pnl": -27841.93488407148,
@@ -965,7 +1077,7 @@
         "entry_sign": -1,
         "current_beta": 0.9883947291141091,
         "gap_abs": 3.0228010837482415,
-        "gap_change": 0.0,
+        "gap_change": 0,
         "fixed_abs_change": -0.33412217031494507,
         "management": {
           "exit_z": 0.5,
@@ -1017,7 +1129,7 @@
       "average_entry_quote2": 1.4325,
       "pnl": -48221.96229871328,
       "realized_pnl": -48221.96229871328,
-      "unrealized_pnl": 0.0,
+      "unrealized_pnl": 0,
       "fixed_z": -5.5164448552999685,
       "entry_fixed_z": -2.080837323460981,
       "current_oos_z": -2.1645586021922134,
@@ -1132,7 +1244,7 @@
         {
           "date": "2026-11-13",
           "realized": -48221.96229871328,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": -48221.96229871328,
           "currency": "USD",
           "fixed_z": -2.593031420949222,
@@ -1145,7 +1257,7 @@
         {
           "date": "2026-11-16",
           "realized": -48221.96229871328,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": -48221.96229871328,
           "currency": "USD",
           "fixed_z": -2.9872570452066585,
@@ -1158,7 +1270,7 @@
         {
           "date": "2026-11-17",
           "realized": -48221.96229871328,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": -48221.96229871328,
           "currency": "USD",
           "fixed_z": -3.0179404520244213,
@@ -1171,7 +1283,7 @@
         {
           "date": "2026-11-18",
           "realized": -48221.96229871328,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": -48221.96229871328,
           "currency": "USD",
           "fixed_z": -3.0179404520244213,
@@ -1184,7 +1296,7 @@
         {
           "date": "2026-11-19",
           "realized": -48221.96229871328,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": -48221.96229871328,
           "currency": "USD",
           "fixed_z": -4.088895989480725,
@@ -1197,7 +1309,7 @@
         {
           "date": "2026-11-20",
           "realized": -48221.96229871328,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": -48221.96229871328,
           "currency": "USD",
           "fixed_z": -4.683169326429819,
@@ -1210,7 +1322,7 @@
         {
           "date": "2026-11-23",
           "realized": -48221.96229871328,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": -48221.96229871328,
           "currency": "USD",
           "fixed_z": -4.4903316572959175,
@@ -1223,7 +1335,7 @@
         {
           "date": "2026-11-24",
           "realized": -48221.96229871328,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": -48221.96229871328,
           "currency": "USD",
           "fixed_z": -5.2356586081075385,
@@ -1236,7 +1348,7 @@
         {
           "date": "2026-11-25",
           "realized": -48221.96229871328,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": -48221.96229871328,
           "currency": "USD",
           "fixed_z": -6.081734938694145,
@@ -1249,7 +1361,7 @@
         {
           "date": "2026-11-26",
           "realized": -48221.96229871328,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": -48221.96229871328,
           "currency": "USD",
           "fixed_z": -5.574032153551776,
@@ -1262,7 +1374,7 @@
         {
           "date": "2026-11-27",
           "realized": -48221.96229871328,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": -48221.96229871328,
           "currency": "USD",
           "fixed_z": -5.3220468034272574,
@@ -1275,7 +1387,7 @@
         {
           "date": "2026-11-30",
           "realized": -48221.96229871328,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": -48221.96229871328,
           "currency": "USD",
           "fixed_z": -5.7072539531905875,
@@ -1288,7 +1400,7 @@
         {
           "date": "2026-12-01",
           "realized": -48221.96229871328,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": -48221.96229871328,
           "currency": "USD",
           "fixed_z": -5.5164448552999685,
@@ -1315,11 +1427,11 @@
           "leg1_size": 2800000,
           "leg2_size": 2800000,
           "remaining_fraction": 0,
-          "unrealized_pnl": 0.0,
+          "unrealized_pnl": 0,
           "entry_y": -39.03794706901236,
           "entry_x": -35.94211696067576,
-          "current_leg1_size": 0.0,
-          "current_leg2_size": 0.0
+          "current_leg1_size": 0,
+          "current_leg2_size": 0
         }
       ],
       "management_pnl": -48221.96229871328,
@@ -1339,7 +1451,7 @@
         "entry_sign": -1,
         "current_beta": 1.8224341372219894,
         "gap_abs": 3.351886253107755,
-        "gap_change": 0.0,
+        "gap_change": 0,
         "fixed_abs_change": -0.19080909789061895,
         "management": {
           "exit_z": 0.5,
@@ -1389,9 +1501,9 @@
       "remaining_fraction": 0,
       "average_entry_quote1": 1.10345,
       "average_entry_quote2": 0.05403,
-      "pnl": 0.0,
+      "pnl": 0,
       "realized_pnl": 0,
-      "unrealized_pnl": 0.0,
+      "unrealized_pnl": 0,
       "fixed_z": -1.054233297908798,
       "entry_fixed_z": -2.9347327322853642,
       "current_oos_z": -0.5547473784551209,
@@ -1492,9 +1604,9 @@
       "history_points": [
         {
           "date": "2026-11-13",
-          "realized": 0.0,
-          "unrealized": 0.0,
-          "pnl": 0.0,
+          "realized": 0,
+          "unrealized": 0,
+          "pnl": 0,
           "currency": "USD",
           "fixed_z": -3.0191712422738606,
           "current_oos_z": -3.3251450161368643,
@@ -1505,9 +1617,9 @@
         },
         {
           "date": "2026-11-16",
-          "realized": 0.0,
-          "unrealized": 0.0,
-          "pnl": 0.0,
+          "realized": 0,
+          "unrealized": 0,
+          "pnl": 0,
           "currency": "USD",
           "fixed_z": -3.5991946912095543,
           "current_oos_z": -3.5730183824179793,
@@ -1518,9 +1630,9 @@
         },
         {
           "date": "2026-11-17",
-          "realized": 0.0,
-          "unrealized": 0.0,
-          "pnl": 0.0,
+          "realized": 0,
+          "unrealized": 0,
+          "pnl": 0,
           "currency": "USD",
           "fixed_z": -4.069008714371989,
           "current_oos_z": -3.6275089472862785,
@@ -1531,9 +1643,9 @@
         },
         {
           "date": "2026-11-18",
-          "realized": 0.0,
-          "unrealized": 0.0,
-          "pnl": 0.0,
+          "realized": 0,
+          "unrealized": 0,
+          "pnl": 0,
           "currency": "USD",
           "fixed_z": -4.032459671566444,
           "current_oos_z": -3.2176970276770644,
@@ -1544,9 +1656,9 @@
         },
         {
           "date": "2026-11-19",
-          "realized": 0.0,
-          "unrealized": 0.0,
-          "pnl": 0.0,
+          "realized": 0,
+          "unrealized": 0,
+          "pnl": 0,
           "currency": "USD",
           "fixed_z": -1.5525424377977313,
           "current_oos_z": -0.888967403022431,
@@ -1557,9 +1669,9 @@
         },
         {
           "date": "2026-11-20",
-          "realized": 0.0,
-          "unrealized": 0.0,
-          "pnl": 0.0,
+          "realized": 0,
+          "unrealized": 0,
+          "pnl": 0,
           "currency": "USD",
           "fixed_z": -1.1743332936680975,
           "current_oos_z": -0.5166547083223278,
@@ -1570,9 +1682,9 @@
         },
         {
           "date": "2026-11-23",
-          "realized": 0.0,
-          "unrealized": 0.0,
-          "pnl": 0.0,
+          "realized": 0,
+          "unrealized": 0,
+          "pnl": 0,
           "currency": "USD",
           "fixed_z": -2.3662161954944785,
           "current_oos_z": -1.4213105388238276,
@@ -1583,9 +1695,9 @@
         },
         {
           "date": "2026-11-24",
-          "realized": 0.0,
-          "unrealized": 0.0,
-          "pnl": 0.0,
+          "realized": 0,
+          "unrealized": 0,
+          "pnl": 0,
           "currency": "USD",
           "fixed_z": -0.08277205283658794,
           "current_oos_z": 0.5118107662826052,
@@ -1596,9 +1708,9 @@
         },
         {
           "date": "2026-11-25",
-          "realized": 0.0,
-          "unrealized": 0.0,
-          "pnl": 0.0,
+          "realized": 0,
+          "unrealized": 0,
+          "pnl": 0,
           "currency": "USD",
           "fixed_z": 0.8892954953094917,
           "current_oos_z": 1.2786970947237175,
@@ -1609,9 +1721,9 @@
         },
         {
           "date": "2026-11-26",
-          "realized": 0.0,
-          "unrealized": 0.0,
-          "pnl": 0.0,
+          "realized": 0,
+          "unrealized": 0,
+          "pnl": 0,
           "currency": "USD",
           "fixed_z": 1.3115963944167337,
           "current_oos_z": 1.5082358634356203,
@@ -1622,9 +1734,9 @@
         },
         {
           "date": "2026-11-27",
-          "realized": 0.0,
-          "unrealized": 0.0,
-          "pnl": 0.0,
+          "realized": 0,
+          "unrealized": 0,
+          "pnl": 0,
           "currency": "USD",
           "fixed_z": 0.4131314464370122,
           "current_oos_z": 0.6644433583757898,
@@ -1635,9 +1747,9 @@
         },
         {
           "date": "2026-11-30",
-          "realized": 0.0,
-          "unrealized": 0.0,
-          "pnl": 0.0,
+          "realized": 0,
+          "unrealized": 0,
+          "pnl": 0,
           "currency": "USD",
           "fixed_z": -0.46251876989671153,
           "current_oos_z": -0.07469683394554948,
@@ -1648,9 +1760,9 @@
         },
         {
           "date": "2026-12-01",
-          "realized": 0.0,
-          "unrealized": 0.0,
-          "pnl": 0.0,
+          "realized": 0,
+          "unrealized": 0,
+          "pnl": 0,
           "currency": "USD",
           "fixed_z": -1.054233297908798,
           "current_oos_z": -0.5547473784551209,
@@ -1676,14 +1788,14 @@
           "leg1_size": 4000000,
           "leg2_size": 4000000,
           "remaining_fraction": 0,
-          "unrealized_pnl": 0.0,
+          "unrealized_pnl": 0,
           "entry_y": 9.844163531203186,
           "entry_x": -291.8215831126163,
-          "current_leg1_size": 0.0,
-          "current_leg2_size": 0.0
+          "current_leg1_size": 0,
+          "current_leg2_size": 0
         }
       ],
-      "management_pnl": 0.0,
+      "management_pnl": 0,
       "marked_as_of": "2026-12-01",
       "previous_fixed_z": -0.46251876989671153,
       "model_monitor": {
@@ -1700,7 +1812,7 @@
         "entry_sign": -1,
         "current_beta": 0.4169430415635767,
         "gap_abs": 0.49948591945367715,
-        "gap_change": 0.0,
+        "gap_change": 0,
         "fixed_abs_change": 0.5917145280120866,
         "management": {
           "exit_z": 0.5,
@@ -1764,9 +1876,9 @@
       "history_points": [
         {
           "date": "2026-10-28",
-          "realized": 0.0,
-          "unrealized": 0.0,
-          "pnl": 0.0,
+          "realized": 0,
+          "unrealized": 0,
+          "pnl": 0,
           "currency": "KRW",
           "fixed_z": 2.176418535317232,
           "current_oos_z": 2.176418535317232,
@@ -1777,9 +1889,9 @@
         },
         {
           "date": "2026-10-29",
-          "realized": 0.0,
-          "unrealized": 0.0,
-          "pnl": 0.0,
+          "realized": 0,
+          "unrealized": 0,
+          "pnl": 0,
           "currency": "KRW",
           "fixed_z": 1.386650260717352,
           "current_oos_z": 1.3326381798449913,
@@ -1790,9 +1902,9 @@
         },
         {
           "date": "2026-10-30",
-          "realized": 0.0,
-          "unrealized": 0.0,
-          "pnl": 0.0,
+          "realized": 0,
+          "unrealized": 0,
+          "pnl": 0,
           "currency": "KRW",
           "fixed_z": 1.4943605457006974,
           "current_oos_z": 1.4346108101425652,
@@ -1803,9 +1915,9 @@
         },
         {
           "date": "2026-11-02",
-          "realized": 0.0,
-          "unrealized": 0.0,
-          "pnl": 0.0,
+          "realized": 0,
+          "unrealized": 0,
+          "pnl": 0,
           "currency": "KRW",
           "fixed_z": 2.097473852440656,
           "current_oos_z": 1.994339096294302,
@@ -1816,9 +1928,9 @@
         },
         {
           "date": "2026-11-03",
-          "realized": 0.0,
-          "unrealized": 0.0,
-          "pnl": 0.0,
+          "realized": 0,
+          "unrealized": 0,
+          "pnl": 0,
           "currency": "KRW",
           "fixed_z": 1.7208463943853123,
           "current_oos_z": 1.5708807877170687,
@@ -1829,9 +1941,9 @@
         },
         {
           "date": "2026-11-04",
-          "realized": 0.0,
-          "unrealized": 0.0,
-          "pnl": 0.0,
+          "realized": 0,
+          "unrealized": 0,
+          "pnl": 0,
           "currency": "KRW",
           "fixed_z": 1.8259562358059556,
           "current_oos_z": 1.6543052726290988,
@@ -1842,9 +1954,9 @@
         },
         {
           "date": "2026-11-05",
-          "realized": 0.0,
-          "unrealized": 0.0,
-          "pnl": 0.0,
+          "realized": 0,
+          "unrealized": 0,
+          "pnl": 0,
           "currency": "KRW",
           "fixed_z": 2.116586699421945,
           "current_oos_z": 1.8840550239264815,
@@ -1855,9 +1967,9 @@
         },
         {
           "date": "2026-11-06",
-          "realized": 0.0,
-          "unrealized": 0.0,
-          "pnl": 0.0,
+          "realized": 0,
+          "unrealized": 0,
+          "pnl": 0,
           "currency": "KRW",
           "fixed_z": 2.095205161111495,
           "current_oos_z": 1.7619545577021434,
@@ -1868,9 +1980,9 @@
         },
         {
           "date": "2026-11-09",
-          "realized": 0.0,
-          "unrealized": 0.0,
-          "pnl": 0.0,
+          "realized": 0,
+          "unrealized": 0,
+          "pnl": 0,
           "currency": "KRW",
           "fixed_z": 2.2520137555057667,
           "current_oos_z": 1.8110478052968078,
@@ -1881,9 +1993,9 @@
         },
         {
           "date": "2026-11-10",
-          "realized": 0.0,
-          "unrealized": 0.0,
-          "pnl": 0.0,
+          "realized": 0,
+          "unrealized": 0,
+          "pnl": 0,
           "currency": "KRW",
           "fixed_z": 2.830288912635856,
           "current_oos_z": 2.228612330478605,
@@ -1894,9 +2006,9 @@
         },
         {
           "date": "2026-11-11",
-          "realized": 0.0,
-          "unrealized": 0.0,
-          "pnl": 0.0,
+          "realized": 0,
+          "unrealized": 0,
+          "pnl": 0,
           "currency": "KRW",
           "fixed_z": 3.303176050417433,
           "current_oos_z": 2.497248584487239,
@@ -1907,9 +2019,9 @@
         },
         {
           "date": "2026-11-12",
-          "realized": 0.0,
-          "unrealized": 0.0,
-          "pnl": 0.0,
+          "realized": 0,
+          "unrealized": 0,
+          "pnl": 0,
           "currency": "KRW",
           "fixed_z": 3.0125455868014073,
           "current_oos_z": 2.134476398262345,
@@ -1920,9 +2032,9 @@
         },
         {
           "date": "2026-11-13",
-          "realized": 0.0,
-          "unrealized": 0.0,
-          "pnl": 0.0,
+          "realized": 0,
+          "unrealized": 0,
+          "pnl": 0,
           "currency": "KRW",
           "fixed_z": 1.9252872002923596,
           "current_oos_z": 1.2237142611174616,
@@ -1933,9 +2045,9 @@
         },
         {
           "date": "2026-11-16",
-          "realized": 0.0,
-          "unrealized": 0.0,
-          "pnl": 0.0,
+          "realized": 0,
+          "unrealized": 0,
+          "pnl": 0,
           "currency": "KRW",
           "fixed_z": 2.138717256857794,
           "current_oos_z": 1.3584256056988504,
@@ -1946,9 +2058,9 @@
         },
         {
           "date": "2026-11-17",
-          "realized": 0.0,
-          "unrealized": 0.0,
-          "pnl": 0.0,
+          "realized": 0,
+          "unrealized": 0,
+          "pnl": 0,
           "currency": "KRW",
           "fixed_z": 1.9949644545827143,
           "current_oos_z": 1.1988681276495214,
@@ -1959,9 +2071,9 @@
         },
         {
           "date": "2026-11-18",
-          "realized": 0.0,
-          "unrealized": 0.0,
-          "pnl": 0.0,
+          "realized": 0,
+          "unrealized": 0,
+          "pnl": 0,
           "currency": "KRW",
           "fixed_z": 1.9949644545827143,
           "current_oos_z": 1.164638120620434,
@@ -1972,9 +2084,9 @@
         },
         {
           "date": "2026-11-19",
-          "realized": 0.0,
-          "unrealized": 0.0,
-          "pnl": 0.0,
+          "realized": 0,
+          "unrealized": 0,
+          "pnl": 0,
           "currency": "KRW",
           "fixed_z": 2.159435290701163,
           "current_oos_z": 1.2883032017120724,
@@ -1985,9 +2097,9 @@
         },
         {
           "date": "2026-11-20",
-          "realized": 0.0,
-          "unrealized": 0.0,
-          "pnl": 0.0,
+          "realized": 0,
+          "unrealized": 0,
+          "pnl": 0,
           "currency": "KRW",
           "fixed_z": 2.289854122929169,
           "current_oos_z": 1.2382138236441178,
@@ -1998,9 +2110,9 @@
         },
         {
           "date": "2026-11-23",
-          "realized": 0.0,
-          "unrealized": 0.0,
-          "pnl": 0.0,
+          "realized": 0,
+          "unrealized": 0,
+          "pnl": 0,
           "currency": "KRW",
           "fixed_z": 2.913685463512485,
           "current_oos_z": 1.5961534612097794,
@@ -2011,9 +2123,9 @@
         },
         {
           "date": "2026-11-24",
-          "realized": 0.0,
-          "unrealized": 0.0,
-          "pnl": 0.0,
+          "realized": 0,
+          "unrealized": 0,
+          "pnl": 0,
           "currency": "KRW",
           "fixed_z": 3.2268318111035352,
           "current_oos_z": 1.6689938952365426,
@@ -2024,9 +2136,9 @@
         },
         {
           "date": "2026-11-25",
-          "realized": 0.0,
-          "unrealized": 0.0,
-          "pnl": 0.0,
+          "realized": 0,
+          "unrealized": 0,
+          "pnl": 0,
           "currency": "KRW",
           "fixed_z": 3.256870847838808,
           "current_oos_z": 1.4806617948560825,
@@ -2037,9 +2149,9 @@
         },
         {
           "date": "2026-11-26",
-          "realized": 0.0,
-          "unrealized": 0.0,
-          "pnl": 0.0,
+          "realized": 0,
+          "unrealized": 0,
+          "pnl": 0,
           "currency": "KRW",
           "fixed_z": 3.4554472621533585,
           "current_oos_z": 1.5641075060760237,
@@ -2050,9 +2162,9 @@
         },
         {
           "date": "2026-11-27",
-          "realized": 0.0,
-          "unrealized": 0.0,
-          "pnl": 0.0,
+          "realized": 0,
+          "unrealized": 0,
+          "pnl": 0,
           "currency": "KRW",
           "fixed_z": 3.119785030587247,
           "current_oos_z": 1.2680685894821233,
@@ -2063,9 +2175,9 @@
         },
         {
           "date": "2026-11-30",
-          "realized": 0.0,
-          "unrealized": 0.0,
-          "pnl": 0.0,
+          "realized": 0,
+          "unrealized": 0,
+          "pnl": 0,
           "currency": "KRW",
           "fixed_z": 3.479760996260063,
           "current_oos_z": 1.3567310643016843,
@@ -2076,9 +2188,9 @@
         },
         {
           "date": "2026-12-01",
-          "realized": 0.0,
-          "unrealized": 0.0,
-          "pnl": 0.0,
+          "realized": 0,
+          "unrealized": 0,
+          "pnl": 0,
           "currency": "KRW",
           "fixed_z": 3.367791506546289,
           "current_oos_z": 1.5120475438375256,
@@ -2166,7 +2278,7 @@
         "entry_sign": 1,
         "current_beta": 0.8088822181413523,
         "gap_abs": 1.8557439627087633,
-        "gap_change": 0.0,
+        "gap_change": 0,
         "fixed_abs_change": -0.11196948971377418,
         "previous_date": "2026-11-30",
         "management": {
@@ -2211,18 +2323,18 @@
           "leg1_size": 20000000,
           "leg2_size": 20000000,
           "remaining_fraction": 0,
-          "unrealized_pnl": -0.0,
+          "unrealized_pnl": 0,
           "entry_y": 313.09999999999997,
           "entry_x": 339.9,
-          "current_leg1_size": 0.0,
-          "current_leg2_size": 0.0
+          "current_leg1_size": 0,
+          "current_leg2_size": 0
         }
       ],
-      "pnl": 0.0,
-      "unrealized_pnl": 0.0,
+      "pnl": 0,
+      "unrealized_pnl": 0,
       "momentum_mark": null,
       "monitor_flags": [],
-      "management_pnl": 0.0,
+      "management_pnl": 0,
       "loss_headroom": null,
       "profit_remaining": null,
       "monitor": "CLOSED",
@@ -2277,7 +2389,7 @@
         {
           "date": "2026-10-30",
           "realized": 55457.17401724959,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": 55457.17401724959,
           "currency": "USD",
           "fixed_z": 2.739762100488553,
@@ -2290,7 +2402,7 @@
         {
           "date": "2026-11-02",
           "realized": 55457.17401724959,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": 55457.17401724959,
           "currency": "USD",
           "fixed_z": 2.353742741028161,
@@ -2303,7 +2415,7 @@
         {
           "date": "2026-11-03",
           "realized": 55457.17401724959,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": 55457.17401724959,
           "currency": "USD",
           "fixed_z": 2.025839125449404,
@@ -2316,7 +2428,7 @@
         {
           "date": "2026-11-04",
           "realized": 55457.17401724959,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": 55457.17401724959,
           "currency": "USD",
           "fixed_z": 2.115237812478592,
@@ -2329,7 +2441,7 @@
         {
           "date": "2026-11-05",
           "realized": 55457.17401724959,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": 55457.17401724959,
           "currency": "USD",
           "fixed_z": 1.6974559934649447,
@@ -2342,7 +2454,7 @@
         {
           "date": "2026-11-06",
           "realized": 55457.17401724959,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": 55457.17401724959,
           "currency": "USD",
           "fixed_z": 1.0363360094491194,
@@ -2355,7 +2467,7 @@
         {
           "date": "2026-11-09",
           "realized": 55457.17401724959,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": 55457.17401724959,
           "currency": "USD",
           "fixed_z": 0.4770979155888766,
@@ -2368,7 +2480,7 @@
         {
           "date": "2026-11-10",
           "realized": 55457.17401724959,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": 55457.17401724959,
           "currency": "USD",
           "fixed_z": 0.1312734782025249,
@@ -2381,7 +2493,7 @@
         {
           "date": "2026-11-11",
           "realized": 55457.17401724959,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": 55457.17401724959,
           "currency": "USD",
           "fixed_z": 0.015163727814283962,
@@ -2394,7 +2506,7 @@
         {
           "date": "2026-11-12",
           "realized": 55457.17401724959,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": 55457.17401724959,
           "currency": "USD",
           "fixed_z": 0.25588116774478914,
@@ -2407,7 +2519,7 @@
         {
           "date": "2026-11-13",
           "realized": 55457.17401724959,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": 55457.17401724959,
           "currency": "USD",
           "fixed_z": 0.3771945062212009,
@@ -2420,7 +2532,7 @@
         {
           "date": "2026-11-16",
           "realized": 55457.17401724959,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": 55457.17401724959,
           "currency": "USD",
           "fixed_z": 0.2706898943828081,
@@ -2433,7 +2545,7 @@
         {
           "date": "2026-11-17",
           "realized": 55457.17401724959,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": 55457.17401724959,
           "currency": "USD",
           "fixed_z": 0.2738572554097929,
@@ -2446,7 +2558,7 @@
         {
           "date": "2026-11-18",
           "realized": 55457.17401724959,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": 55457.17401724959,
           "currency": "USD",
           "fixed_z": 0.2738572554097929,
@@ -2459,7 +2571,7 @@
         {
           "date": "2026-11-19",
           "realized": 55457.17401724959,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": 55457.17401724959,
           "currency": "USD",
           "fixed_z": 0.0235008616764053,
@@ -2472,7 +2584,7 @@
         {
           "date": "2026-11-20",
           "realized": 55457.17401724959,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": 55457.17401724959,
           "currency": "USD",
           "fixed_z": -0.020417391014580993,
@@ -2485,7 +2597,7 @@
         {
           "date": "2026-11-23",
           "realized": 55457.17401724959,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": 55457.17401724959,
           "currency": "USD",
           "fixed_z": 0.3319884934966344,
@@ -2498,7 +2610,7 @@
         {
           "date": "2026-11-24",
           "realized": 55457.17401724959,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": 55457.17401724959,
           "currency": "USD",
           "fixed_z": 0.8690057778609752,
@@ -2511,7 +2623,7 @@
         {
           "date": "2026-11-25",
           "realized": 55457.17401724959,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": 55457.17401724959,
           "currency": "USD",
           "fixed_z": 1.4390990266915689,
@@ -2524,7 +2636,7 @@
         {
           "date": "2026-11-26",
           "realized": 55457.17401724959,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": 55457.17401724959,
           "currency": "USD",
           "fixed_z": 1.1032095225987202,
@@ -2537,7 +2649,7 @@
         {
           "date": "2026-11-27",
           "realized": 55457.17401724959,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": 55457.17401724959,
           "currency": "USD",
           "fixed_z": 1.400868459826165,
@@ -2550,7 +2662,7 @@
         {
           "date": "2026-11-30",
           "realized": 55457.17401724959,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": 55457.17401724959,
           "currency": "USD",
           "fixed_z": 1.5157681060265813,
@@ -2563,7 +2675,7 @@
         {
           "date": "2026-12-01",
           "realized": 55457.17401724959,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": 55457.17401724959,
           "currency": "USD",
           "fixed_z": 1.7606522253623882,
@@ -2640,7 +2752,7 @@
       "exit_date": "2026-11-09",
       "closed_at": "2026-11-10T00:17:16.386Z",
       "pnl": 55457.17401724959,
-      "unrealized_pnl": 0.0,
+      "unrealized_pnl": 0,
       "monitor": "CLOSED",
       "fixed_z": 1.7606522253623882,
       "entry_fixed_z": 2.7397620914171235,
@@ -2660,7 +2772,7 @@
         "entry_sign": 1,
         "current_beta": 0.4905564770345663,
         "gap_abs": 0.84596401788119,
-        "gap_change": 0.0,
+        "gap_change": 0,
         "fixed_abs_change": 0.2448841193358069,
         "previous_date": "2026-11-30",
         "management": {
@@ -2699,9 +2811,9 @@
           "leg1_size": 3500000,
           "leg2_size": 3500000,
           "remaining_fraction": 0,
-          "current_leg1_size": 0.0,
-          "current_leg2_size": 0.0,
-          "unrealized_pnl": -0.0
+          "current_leg1_size": 0,
+          "current_leg2_size": 0,
+          "unrealized_pnl": 0
         }
       ],
       "management_pnl": 55457.17401724959,
@@ -2753,7 +2865,7 @@
         {
           "date": "2026-11-03",
           "realized": -38921.416887550346,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": -38921.416887550346,
           "currency": "USD",
           "fixed_z": 3.7492263561841073,
@@ -2766,7 +2878,7 @@
         {
           "date": "2026-11-04",
           "realized": -38921.416887550346,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": -38921.416887550346,
           "currency": "USD",
           "fixed_z": 4.162979276789382,
@@ -2779,7 +2891,7 @@
         {
           "date": "2026-11-05",
           "realized": -38921.416887550346,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": -38921.416887550346,
           "currency": "USD",
           "fixed_z": 4.295197972926475,
@@ -2792,7 +2904,7 @@
         {
           "date": "2026-11-06",
           "realized": -38921.416887550346,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": -38921.416887550346,
           "currency": "USD",
           "fixed_z": 3.379980394212244,
@@ -2805,7 +2917,7 @@
         {
           "date": "2026-11-09",
           "realized": -38921.416887550346,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": -38921.416887550346,
           "currency": "USD",
           "fixed_z": 3.3736537837751115,
@@ -2818,7 +2930,7 @@
         {
           "date": "2026-11-10",
           "realized": -38921.416887550346,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": -38921.416887550346,
           "currency": "USD",
           "fixed_z": 2.006174912419871,
@@ -2831,7 +2943,7 @@
         {
           "date": "2026-11-11",
           "realized": -38921.416887550346,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": -38921.416887550346,
           "currency": "USD",
           "fixed_z": 1.4678303647008646,
@@ -2844,7 +2956,7 @@
         {
           "date": "2026-11-12",
           "realized": -38921.416887550346,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": -38921.416887550346,
           "currency": "USD",
           "fixed_z": 1.0173831561300428,
@@ -2857,7 +2969,7 @@
         {
           "date": "2026-11-13",
           "realized": -38921.416887550346,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": -38921.416887550346,
           "currency": "USD",
           "fixed_z": 1.0269157506075053,
@@ -2870,7 +2982,7 @@
         {
           "date": "2026-11-16",
           "realized": -38921.416887550346,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": -38921.416887550346,
           "currency": "USD",
           "fixed_z": 1.0411292660699418,
@@ -2883,7 +2995,7 @@
         {
           "date": "2026-11-17",
           "realized": -38921.416887550346,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": -38921.416887550346,
           "currency": "USD",
           "fixed_z": 1.562533507410003,
@@ -2896,7 +3008,7 @@
         {
           "date": "2026-11-18",
           "realized": -38921.416887550346,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": -38921.416887550346,
           "currency": "USD",
           "fixed_z": 1.583091797121033,
@@ -2909,7 +3021,7 @@
         {
           "date": "2026-11-19",
           "realized": -38921.416887550346,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": -38921.416887550346,
           "currency": "USD",
           "fixed_z": -0.6594395087411004,
@@ -2922,7 +3034,7 @@
         {
           "date": "2026-11-20",
           "realized": -38921.416887550346,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": -38921.416887550346,
           "currency": "USD",
           "fixed_z": -0.45139431688235326,
@@ -2935,7 +3047,7 @@
         {
           "date": "2026-11-23",
           "realized": -38921.416887550346,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": -38921.416887550346,
           "currency": "USD",
           "fixed_z": -1.088249788447939,
@@ -2948,7 +3060,7 @@
         {
           "date": "2026-11-24",
           "realized": -38921.416887550346,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": -38921.416887550346,
           "currency": "USD",
           "fixed_z": -0.07458081739475331,
@@ -2961,7 +3073,7 @@
         {
           "date": "2026-11-25",
           "realized": -38921.416887550346,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": -38921.416887550346,
           "currency": "USD",
           "fixed_z": -0.17754095235484268,
@@ -2974,7 +3086,7 @@
         {
           "date": "2026-11-26",
           "realized": -38921.416887550346,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": -38921.416887550346,
           "currency": "USD",
           "fixed_z": 0.011938478461749792,
@@ -2987,7 +3099,7 @@
         {
           "date": "2026-11-27",
           "realized": -38921.416887550346,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": -38921.416887550346,
           "currency": "USD",
           "fixed_z": -0.06493510715253886,
@@ -3000,7 +3112,7 @@
         {
           "date": "2026-11-30",
           "realized": -38921.416887550346,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": -38921.416887550346,
           "currency": "USD",
           "fixed_z": -0.4493101866458847,
@@ -3013,7 +3125,7 @@
         {
           "date": "2026-12-01",
           "realized": -38921.416887550346,
-          "unrealized": 0.0,
+          "unrealized": 0,
           "pnl": -38921.416887550346,
           "currency": "USD",
           "fixed_z": -0.747842843734891,
@@ -3090,7 +3202,7 @@
       "exit_date": "2026-11-05",
       "closed_at": "2026-11-06T07:42:20.641Z",
       "pnl": -38921.416887550346,
-      "unrealized_pnl": 0.0,
+      "unrealized_pnl": 0,
       "monitor": "CLOSED",
       "fixed_z": -0.747842843734891,
       "entry_fixed_z": 2.845193538637065,
@@ -3110,7 +3222,7 @@
         "entry_sign": 1,
         "current_beta": 0.4246833878435678,
         "gap_abs": 0.3373972505405125,
-        "gap_change": 0.0,
+        "gap_change": 0,
         "fixed_abs_change": 0.2985326570890063,
         "previous_date": "2026-11-30",
         "management": {
@@ -3149,9 +3261,9 @@
           "leg1_size": 5000000,
           "leg2_size": 5000000,
           "remaining_fraction": 0,
-          "current_leg1_size": 0.0,
-          "current_leg2_size": 0.0,
-          "unrealized_pnl": 0.0
+          "current_leg1_size": 0,
+          "current_leg2_size": 0,
+          "unrealized_pnl": 0
         }
       ],
       "management_pnl": -38921.416887550346,
