@@ -1881,8 +1881,17 @@ function renderAnalogView(data) {
             ${top8
               .map((t) => {
                 const isSel = t.rank === sel.rank;
-                const e1Txt = (t.positions_2e?.e1 || []).join(', ') || '없음';
-                const fxTxt = (t.positions_2e?.fx4_pairs || []).slice(0, 2).join(', ') + ((t.positions_2e?.fx4_pairs || []).length > 2 ? ` 외 ${(t.positions_2e.fx4_pairs.length - 2)}개` : '');
+                const e1Chips = (t.positions_2e?.e1 || []).map((raw) => {
+                  const m = String(raw).match(/^([A-Z0-9]+)\s+(LONG|SHORT)(?:\s+\(HRP\s+(\d+)%\))?/i);
+                  if (!m) return `<span style="display:inline-block;padding:1px 5px;border-radius:4px;background:var(--panel2);border:1px solid var(--line);font-size:10.5px;">${esc(raw)}</span>`;
+                  const isL = m[2].toUpperCase() === 'LONG';
+                  const bg = isL ? 'rgba(13,148,136,0.13)' : 'rgba(220,38,38,0.11)';
+                  const fg = isL ? '#0f766e' : '#b91c1c';
+                  const bd = isL ? 'rgba(13,148,136,0.32)' : 'rgba(220,38,38,0.30)';
+                  return `<span title="${esc(raw)}" style="display:inline-block;padding:1px 5px;border-radius:4px;background:${bg};color:${fg};border:1px solid ${bd};font-size:10.3px;font-weight:700;">${esc(m[1])} ${isL ? 'L' : 'S'}${m[3] ? ` ${m[3]}%` : ''}</span>`;
+                }).join(' ');
+                const fxList = t.positions_2e?.fx4_pairs || [];
+                const fxTxt = fxList.slice(0, 2).join(', ') + (fxList.length > 2 ? ` 외 ${fxList.length - 2}개` : '');
                 const m1 = t.fwd_months?.[0]?.pnl || 0;
                 const m2 = t.fwd_months?.[1]?.pnl || 0;
                 const m3 = t.fwd_months?.[2]?.pnl || 0;
@@ -1895,9 +1904,11 @@ function renderAnalogView(data) {
                     <b style="font-size:13px;color:#2563eb;">${fmtNum(t.sim_all, 1)}%</b>
                     <div class="pair-sub">금리 ${fmtNum(t.sim_rates, 0)}% · FX ${fmtNum(t.sim_fx, 0)}%</div>
                   </td>
-                  <td style="max-width:250px;">
-                    <div style="font-size:11px;"><b>E1:</b> ${esc(e1Txt)}</div>
-                    <div style="font-size:11px;color:var(--muted);"><b>FX4 (${t.positions_2e?.fx4_pairs?.length || 0}):</b> ${esc(fxTxt || '무포지션')}</div>
+                  <td style="min-width:230px;max-width:295px;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;line-height:1.45;">
+                    <div style="display:flex;flex-wrap:wrap;gap:3px;align-items:center;margin-bottom:3px;">
+                      <b style="font-size:10.5px;margin-right:2px;">E1:</b>${e1Chips || '<span class="muted" style="font-size:10.5px;">없음</span>'}
+                    </div>
+                    <div style="font-size:10.8px;color:var(--muted);white-space:normal;" title="${esc(fxList.join(' · '))}"><b>FX4 (${fxList.length}):</b> ${esc(fxTxt || '무포지션')}</div>
                   </td>
                   <td class="number">
                     <b class="${clsVal(t.same_month?.pnl)}">${fmtK(t.same_month?.pnl)}</b>
@@ -1934,8 +1945,8 @@ function renderAnalogView(data) {
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;padding:12px 14px;">
         <div style="border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--panel2);">
           <div style="font-size:12px;font-weight:800;margin-bottom:8px;">당시 2엔진 실제 보유 포지션 & 해당월(${esc(sel.same_month?.ym)}) 성과</div>
-          <div style="font-size:12px;line-height:1.7;">
-            <div><b>① E1 국채 방향성:</b> ${esc((sel.positions_2e?.e1 || []).join(' · ') || '무포지션')}</div>
+          <div style="font-size:12px;line-height:1.7;overflow-wrap:anywhere;word-break:keep-all;">
+            <div><b>① E1 A2 국채 (HRP+롤캐리):</b> ${esc((sel.positions_2e?.e1 || []).join(' · ') || '무포지션')}</div>
             <div><b>② FX4 평균회귀</b> (Stress ${fmtNum(sel.positions_2e?.fx4_stress, 2)} · ${sel.positions_2e?.fx4_allow ? '허용' : '중단'}):<br>
               <span class="muted">${esc((sel.positions_2e?.fx4_pairs || []).join(' · ') || '무포지션')}</span>
             </div>
