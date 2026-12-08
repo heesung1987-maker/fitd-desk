@@ -100,7 +100,7 @@ function renderMiniSparkline(arr, col) {
 // =========================================================================
 // RATES SECTION (5 A2 BONDS: PRICE/YIELD + MA20/60 + ENTRY/STOP + A2 SIGNAL)
 // =========================================================================
-function renderBondMainSvg(cid, rows, meta, mode) {
+function renderBondMainSvg(cid, rows, meta, mode, bookEntry = null) {
   const ct = getChartTheme();
   const ink = ct.ink || '#0f172a';
   if (!rows.length) return '<div class="empty">시계열 데이터가 없습니다.</div>';
@@ -118,8 +118,12 @@ function renderBondMainSvg(cid, rows, meta, mode) {
   });
   const entryPx = isPx && Number.isFinite(Number(meta.entry_fut_px)) ? Number(meta.entry_fut_px) : null;
   const stopPx = isPx && Number.isFinite(Number(meta.stop_fut_px)) ? Number(meta.stop_fut_px) : null;
+  const bookPx = isPx && bookEntry && Number(bookEntry.entry_futures_px) > 10 && Number(bookEntry.entry_futures_px) !== 100
+    ? Number(bookEntry.entry_futures_px)
+    : null;
   if (entryPx !== null) vals.push(entryPx);
   if (stopPx !== null) vals.push(stopPx);
+  if (bookPx !== null) vals.push(bookPx);
   if (!vals.length) return '<div class="empty">표시할 값이 없습니다.</div>';
 
   let lo = Math.min(...vals);
@@ -157,8 +161,9 @@ function renderBondMainSvg(cid, rows, meta, mode) {
              <text x="208" y="0" fill="${ink}">MA20</text>
              <line x1="258" y1="-4" x2="276" y2="-4" stroke="#d97706" stroke-width="1.6" stroke-dasharray="5 3"/>
              <text x="281" y="0" fill="${ink}">MA60</text>
-             ${entryPx !== null ? `<line x1="334" y1="-4" x2="352" y2="-4" stroke="#6366f1" stroke-width="1.5" stroke-dasharray="3 3"/><text x="357" y="0" fill="#4f46e5">진입가 ${esc(fmtFutPx(cid, entryPx, 2))}</text>` : ''}
-             ${stopPx !== null ? `<line x1="485" y1="-4" x2="503" y2="-4" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="4 2"/><text x="508" y="0" fill="#dc2626">8σ 손절선 ${esc(fmtFutPx(cid, stopPx, 2))}</text>` : ''}`
+             ${entryPx !== null ? `<line x1="334" y1="-4" x2="352" y2="-4" stroke="#6366f1" stroke-width="1.5" stroke-dasharray="3 3"/><text x="357" y="0" fill="#4f46e5">모델 진입 ${esc(fmtFutPx(cid, entryPx, 2))}</text>` : ''}
+             ${stopPx !== null ? `<line x1="485" y1="-4" x2="503" y2="-4" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="4 2"/><text x="508" y="0" fill="#dc2626">8σ 손절 ${esc(fmtFutPx(cid, stopPx, 2))}</text>` : ''}
+             ${bookPx !== null ? `<line x1="635" y1="-4" x2="653" y2="-4" stroke="#059669" stroke-width="1.9" stroke-dasharray="2 2"/><text x="658" y="0" fill="#059669">실보유 평단 ${esc(fmtFutPx(cid, bookPx, 2))}</text>` : ''}`
           : ''
       }
     </g>
@@ -179,6 +184,12 @@ function renderBondMainSvg(cid, rows, meta, mode) {
       stopPx !== null
         ? `<line x1="${padL}" x2="${w - padR}" y1="${y(stopPx).toFixed(1)}" y2="${y(stopPx).toFixed(1)}" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="5 3"/>
            <text x="${w - padR + 6}" y="${(y(stopPx) + 3.5).toFixed(1)}" fill="#dc2626" font-size="10.5" font-weight="800">손절 ${esc(fmtFutPx(cid, stopPx, 2))}</text>`
+        : ''
+    }
+    ${
+      bookPx !== null
+        ? `<line x1="${padL}" x2="${w - padR}" y1="${y(bookPx).toFixed(1)}" y2="${y(bookPx).toFixed(1)}" stroke="#059669" stroke-width="1.8" stroke-dasharray="2 2"/>
+           <text x="${padL + 6}" y="${(y(bookPx) - 5).toFixed(1)}" fill="#059669" font-size="10.5" font-weight="800">실보유 평단 ${esc(fmtFutPx(cid, bookPx, 2))} (${bookEntry.contracts || ''}ct)</text>`
         : ''
     }
     ${isPx ? `<path d="${pathOf((r) => r.ma60)}" fill="none" stroke="#d97706" stroke-width="1.5" stroke-dasharray="5 3" opacity="0.88"/>` : ''}
@@ -255,7 +266,7 @@ function renderBondSignalSvg(cid, rows) {
   </svg>`;
 }
 
-function renderRatesSection(tm) {
+function renderRatesSection(tm, bookMap = {}) {
   const dates = tm.dates || [];
   const ratesMap = tm.rates || {};
   const cids = ['TU', 'FV', 'UXY', 'DU', 'RX'].filter((c) => ratesMap[c]);
@@ -336,7 +347,8 @@ function renderRatesSection(tm) {
           · 현재 <b>${esc(fmtFutPx(selectedBond, cur.live_px ?? lastPx, 3))}</b>
           ${Number.isFinite(lastYld) ? ` · 금리 <b>${fmtNum(lastYld, 2)}%</b>` : ''}
           ${rangeYldBp != null ? ` · 구간 금리변동 <b class="${clsVal(-rangeYldBp)}">${fmtSigned(rangeYldBp, 1)}bp</b>` : ''}
-          ${cur.entry_fut_px != null ? ` · 진입 <b>${esc(fmtFutPx(selectedBond, cur.entry_fut_px, 2))}</b> (${esc(cur.entry_date || '')})` : ''}
+          ${cur.entry_fut_px != null ? ` · 모델진입 <b>${esc(fmtFutPx(selectedBond, cur.entry_fut_px, 2))}</b> (${esc(cur.entry_date || '')})` : ''}
+          ${bookMap[selectedBond]?.entry_futures_px > 10 ? ` · <b style="color:#059669;">실보유 평단 ${esc(fmtFutPx(selectedBond, bookMap[selectedBond].entry_futures_px, 2))} (${bookMap[selectedBond].contracts || ''}ct)</b>` : ''}
           ${cur.stop_fut_px != null ? ` · 8σ 손절 <b style="color:#dc2626;">${esc(fmtFutPx(selectedBond, cur.stop_fut_px, 2))}</b>` : ''}
         </div>
         ${renderRangeControls('a4_rates_trend', {
@@ -348,7 +360,7 @@ function renderRatesSection(tm) {
         })}
       </div>
       <div style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--panel);margin-bottom:8px;">
-        ${renderBondMainSvg(selectedBond, visRows, cur, bondChartMode)}
+        ${renderBondMainSvg(selectedBond, visRows, cur, bondChartMode, bookMap[selectedBond] || null)}
       </div>
       <div style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--panel);">
         ${renderBondSignalSvg(selectedBond, visRows)}
@@ -705,13 +717,33 @@ function renderFxSection(tm, s, scaleMul) {
   </div>`;
 }
 
-export function renderTrendsMonitorView(data, s, scaleMul) {
+export function renderTrendsMonitorView(data, s, scaleMul, stateObj = null) {
   const tm = data?.trends_monitor;
   if (!tm || !Array.isArray(tm.dates) || !tm.dates.length) {
     return `<div class="panel" style="padding:20px;">
       <b>추세 모니터 데이터가 아직 생성되지 않았습니다.</b>
       <div class="muted" style="margin-top:6px;"><code>build_active_4e_snapshot.py</code>를 재실행하면 260일 국채·FX4 시계열이 자동으로 채워집니다.</div>
     </div>`;
+  }
+
+  // Extract actual #book open Rates entry prices per core_id so they can be overlaid on the 5 bond charts
+  const leg2cid = { CME_ZT: 'TU', CME_ZF: 'FV', CME_ZN: 'UXY', EUREX_DU: 'DU', EUREX_RX: 'RX' };
+  const bookMap = {};
+  const srcPos = Array.isArray(stateObj?.positions) && stateObj.positions.length
+    ? stateObj.positions
+    : (data?.live_overlay?.reconcile?.actual_open_positions || []);
+  for (const p of srcPos) {
+    if (!p || (p.status && p.status !== 'OPEN')) continue;
+    if (p.asset_class !== 'Rates') continue;
+    const cid = p.momentum_meta?.core_id || p.core_id || leg2cid[p.leg1];
+    const ep = Number(p.momentum_meta?.entry_futures_px ?? p.entry_futures_px ?? 0);
+    if (cid && ep > 10 && ep !== 100) {
+      bookMap[cid] = {
+        entry_futures_px: ep,
+        contracts: p.momentum_meta?.contracts || p.contracts || null,
+        contract: p.momentum_meta?.contract || p.contract || null,
+      };
+    }
   }
 
   return `
@@ -723,7 +755,7 @@ export function renderTrendsMonitorView(data, s, scaleMul) {
       </div>
       <span class="muted" style="font-size:11.5px;">최근 1년(${tm.dates.length}영업일 · ${esc(tm.dates[0])} ~ ${esc(tm.dates.at(-1))})${tm.live_appended ? ' · BBG 실시간 점 반영' : ''}</span>
     </div>
-    ${viewScope === 'ALL' || viewScope === 'RATES' ? renderRatesSection(tm) : ''}
+    ${viewScope === 'ALL' || viewScope === 'RATES' ? renderRatesSection(tm, bookMap) : ''}
     ${viewScope === 'ALL' || viewScope === 'FX' ? renderFxSection(tm, s, scaleMul) : ''}
   `;
 }

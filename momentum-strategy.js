@@ -1,6 +1,6 @@
 import { getChartTheme } from './chart-utils.js?v=16';
-import { renderPositionAnalyticsView, bindPositionAnalyticsEvents } from './position-analytics.js?v=6';
-import { renderTrendsMonitorView, bindTrendsMonitorEvents } from './momentum-trends.js?v=1';
+import { renderPositionAnalyticsView, bindPositionAnalyticsEvents } from './position-analytics.js?v=7';
+import { renderTrendsMonitorView, bindTrendsMonitorEvents } from './momentum-trends.js?v=2';
 
 let ctx = null;
 let a4Data = null;
@@ -114,7 +114,16 @@ const LEG_TO_CCY = {
 };
 
 const FUT_PV_USD = { TU: 2000, FV: 1000, UXY: 1000, DU: 1080, RX: 1080 };
-const FUT_DV01_DEF = { TU: 38, FV: 46, UXY: 88, DU: 22, RX: 95 };
+const FUT_DV01_DEF = { TU: 38, FV: 46, UXY: 88, DU: 21, RX: 115 };
+
+function getLiveKrwRate(lo) {
+  const v = Number(lo?.live_usdkrw || lo?.fx_quotes?.KRW?.live_spot || 1350);
+  return Number.isFinite(v) && v >= 900 && v <= 2000 ? v : 1350;
+}
+function getLiveEurUsd(lo) {
+  const v = Number(lo?.live_eurusd || lo?.fx_quotes?.EUR?.live_spot || 1.08);
+  return Number.isFinite(v) && v >= 0.7 && v <= 1.6 ? v : 1.08;
+}
 
 function reconcileFromLiveState(statePositions, lo) {
   const futActual = {};
@@ -139,15 +148,17 @@ function reconcileFromLiveState(statePositions, lo) {
     const s1 = Number(p.current_leg1_size ?? p.leg1_size ?? 0);
     const s2 = Number(p.current_leg2_size ?? p.leg2_size ?? 0);
 
+    const krwRate = getLiveKrwRate(lo);
+    const eurRate = getLiveEurUsd(lo);
     let pnlUsd = Number(p.unrealized_pnl || 0);
-    if (pnlCcy === 'KRW') pnlUsd /= 1390.0;
+    if (pnlCcy === 'KRW') pnlUsd /= krwRate;
 
     // Always mark OPEN positions live from actual entry price / yield to live BBG quote
     if (cls === 'Rates' && cid1 && lo?.fut_quotes?.[cid1]) {
       const fq = lo.fut_quotes[cid1];
-      const dvPerC = Number(mmeta?.dv01_per_contract_usd || fq.dv01_ct || FUT_DV01_DEF[cid1] || 40);
-      const pvUsd = Number(fq.pv_usd || FUT_PV_USD[cid1] || 1000);
-      const ct = Number(mmeta?.contracts || Math.max(1, Math.round((pnlCcy === 'KRW' ? s1 / 1390 : s1) / dvPerC)));
+      const dvPerC = Number(fq.dv01_ct || FUT_DV01_DEF[cid1] || mmeta?.dv01_per_contract_usd || 40);
+      const pvUsd = Number(fq.pv_usd || (cid1 === 'DU' || cid1 === 'RX' ? 1000 * eurRate : FUT_PV_USD[cid1]) || 1000);
+      const ct = Number(mmeta?.contracts || Math.max(1, Math.round((pnlCcy === 'KRW' ? s1 / krwRate : s1) / dvPerC)));
       const rawEp = Number(mmeta?.entry_futures_px ?? p._orig_payload?.entry_futures_px ?? 0);
       const isSynth100 = rawEp === 100 && !(p._orig_payload && Number(p._orig_payload.entry_futures_px) === 100);
       const lp = Number(fq.live_px || 0);
@@ -159,7 +170,7 @@ function reconcileFromLiveState(statePositions, lo) {
       if (rawEp > 10 && !isSynth100 && lp > 0 && ct > 0) {
         pnlUsd = side1 * ct * (lp - rawEp) * pvUsd;
       } else if (liveYld != null && entryYld > 0) {
-        const dvUsd = mmeta?.contracts && mmeta?.entry_futures_px != null ? ct * dvPerC : (pnlCcy === 'KRW' ? s1 / 1390 : s1);
+        const dvUsd = mmeta?.contracts && mmeta?.entry_futures_px != null ? ct * dvPerC : (pnlCcy === 'KRW' ? s1 / krwRate : s1);
         pnlUsd = -side1 * dvUsd * ((liveYld - entryYld) * 100.0);
       }
     } else if (cls === 'FX') {
@@ -191,7 +202,7 @@ function reconcileFromLiveState(statePositions, lo) {
       if (hasQuote) pnlUsd = fxPnl;
     }
 
-    const ctVal = mmeta && mmeta.contracts ? Number(mmeta.contracts) : (cls === 'Rates' && cid1 ? Math.round(((pnlCcy === 'KRW' ? s1 / 1390 : s1) / (FUT_DV01_DEF[cid1] || 40))) : null);
+    const ctVal = mmeta && mmeta.contracts ? Number(mmeta.contracts) : (cls === 'Rates' && cid1 ? Math.round(((pnlCcy === 'KRW' ? s1 / krwRate : s1) / (FUT_DV01_DEF[cid1] || 40))) : null);
     openList.push({
       id: pid,
       name: p.name || p.pair_id || pid,
@@ -223,8 +234,8 @@ function reconcileFromLiveState(statePositions, lo) {
 
     if (cls === 'Rates') {
       if (cid1 && futActual[cid1]) {
-        const dvUnit = Number(mmeta?.dv01_per_contract_usd || FUT_DV01_DEF[cid1] || 40);
-        const ct1 = mmeta && mmeta.contracts ? Number(mmeta.contracts) * side1 : ((pnlCcy === 'KRW' ? s1 / 1390 : s1) * side1) / dvUnit;
+        const dvUnit = Number(lo?.fut_quotes?.[cid1]?.dv01_ct || FUT_DV01_DEF[cid1] || mmeta?.dv01_per_contract_usd || 40);
+        const ct1 = mmeta && mmeta.contracts ? Number(mmeta.contracts) * side1 : ((pnlCcy === 'KRW' ? s1 / krwRate : s1) * side1) / dvUnit;
         const dv1 = ct1 * dvUnit;
         futActual[cid1].actual_ct += ct1;
         futActual[cid1].actual_dv01 += dv1;
@@ -235,7 +246,7 @@ function reconcileFromLiveState(statePositions, lo) {
         const cid2 = LEG1_TO_FUT[p.leg2];
         if (cid2 && futActual[cid2]) {
           const dvUnit2 = FUT_DV01_DEF[cid2] || 40;
-          const dv2 = (pnlCcy === 'KRW' ? s2 / 1390 : s2) * side2;
+          const dv2 = (pnlCcy === 'KRW' ? s2 / krwRate : s2) * side2;
           futActual[cid2].actual_ct += dv2 / dvUnit2;
           futActual[cid2].actual_dv01 += dv2;
           if (!futActual[cid2].pos_ids.includes(pid)) futActual[cid2].pos_ids.push(pid);
@@ -700,17 +711,23 @@ function openFuturesOrderDialog(cid, suggestedSignedCt, engineTag = '2E-E1') {
     try {
       const c = Math.max(1, Math.round(Number($('#f-ct').value) || 1));
       const side1 = Number($('#f-side').value);
+      const eurNow = getLiveEurUsd(lo);
+      const ptVal = cid === 'TU' ? 2000 : 1000;
+      const fxRate = cid === 'DU' || cid === 'RX' ? eurNow : 1.0;
       const res = await ctx.api('/api/positions', {
         action: 'manual_open',
         shape: 'SINGLE',
         strategy: 'MOMENTUM',
+        pricing_mode: 'FUTURES',
         core_id: cid,
         leg1: fq.leg1,
         contract: fq.contract,
         side1,
         contracts: c,
+        point_value: ptVal,
+        fx_rate: Number(fxRate.toFixed(5)),
         rates_currency: 'USD',
-        total_dv01_usd: Math.round(c * fq.dv01_ct),
+        total_dv01_usd: Math.round(c * (fq.dv01_ct || FUT_DV01_DEF[cid] || 40)),
         signal_date: e1r?.open?.signal_date || '',
         entry_date: $('#f-date').value,
         entry_futures_px: Number($('#f-px').value),
@@ -864,7 +881,7 @@ function openClosePositionDialog(pos) {
         </select>
       </label>
       ${isFut && fq ? `
-      <label>청산 체결 선물가 (${esc(fq.contract)} · BBG ${esc(fmtFutPx(cid, fq.live_px, 3))})
+      <label>청산 체결 선물가 (${esc(fq.contract)} · BBG ${esc(fmtFutPx(pos.core_id, fq.live_px, 3))})
         <input id="cl-fpx" type="number" step="any" value="${fq.live_px}" required>
       </label>` : ''}
     </div>
@@ -879,17 +896,204 @@ function openClosePositionDialog(pos) {
     const btn = $('#a4-dialog-submit');
     btn.disabled = true;
     try {
+      const pctNum = Number($('#cl-pct').value);
       const payload = {
         action: 'manual_close',
         id: pos.id,
         trade_date: $('#cl-date').value,
-        percent: Number($('#cl-pct').value),
+        percent: pctNum,
+        close_fraction: pctNum / 100,
         notes: $('#cl-notes').value,
       };
       if (isFut && $('#cl-fpx')) payload.exit_futures_px = Number($('#cl-fpx').value);
       await ctx.api('/api/positions', payload);
       $('#position-dialog').close();
       ctx.toast(`${pos.name} 청산 완료 (#book 동기화)`);
+      lastStateKey = null;
+      await ctx.onChange(true);
+    } catch (err) {
+      const er = $('#a4-dialog-err');
+      er.textContent = err.message;
+      er.hidden = false;
+    } finally {
+      btn.disabled = false;
+    }
+  };
+}
+
+function openEditPositionDialog(pos) {
+  if (!pos) return;
+  const lo = a4Data?.live_overlay || {};
+  const isRates = pos.asset_class === 'Rates';
+  const cid = pos.core_id || LEG1_TO_FUT[pos.leg1] || null;
+  const fq = cid ? lo.fut_quotes?.[cid] : null;
+  const form = openDialogShell(
+    'POSITION EDIT · ENTRY & SIZE RECONCILE',
+    `보유 포지션 평단·수량 교정 · ${esc(pos.name)}`,
+    '실제 브로커 체결 평단·계약수·월물 코드를 직접 교정하면 <code>#book</code>, <code>lots</code>, 실시간 미실현 손익이 즉시 일치하도록 재정렬됩니다.',
+    isRates
+      ? `
+      <div style="background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:12px;">
+        현재 실시간 BBG (${esc(fq?.contract || pos.contract || cid)}): <b>${esc(fmtFutPx(cid, fq?.live_px, 3))}</b> (${fmtNum(fq?.live_px, 4)}) · 1계약 DV01 <b>$${fmtNum(fq?.dv01_ct || FUT_DV01_DEF[cid] || 40, 0)}/bp</b>
+      </div>
+      <div class="form-grid">
+        <label>월물 코드 (예: ${esc(fq?.contract || (cid + 'H27'))})
+          <input id="ed-contract" type="text" value="${esc(pos.contract || fq?.contract || (cid ? cid + 'H27' : ''))}" required>
+        </label>
+        <label>실보유 계약수 (절대값)
+          <input id="ed-ct" type="number" min="1" max="5000" step="1" value="${Math.max(1, Math.round(pos.contracts || 1))}" required>
+        </label>
+        <label>진입 평균 선물가 (십진수 · BBG ${fmtNum(fq?.live_px, 4)})
+          <input id="ed-fpx" type="number" step="any" value="${pos.entry_futures_px ?? fq?.live_px ?? ''}" required>
+        </label>
+        <label>대응 진입 금리 (%)
+          <input id="ed-q1" type="number" step="any" value="${pos.average_entry_quote1 || fq?.live_yield_pct || ''}" required>
+        </label>
+        <label>진입일
+          <input id="ed-date" type="date" value="${esc(pos.entry_date || todayKst())}" max="${todayKst()}" required>
+        </label>
+      </div>
+      <label style="margin-top:10px;display:block;">교정 메모
+        <textarea id="ed-notes" rows="2">${esc(pos.notes || '브로커 체결 기준 평단·계약수 교정')}</textarea>
+      </label>`
+      : `
+      <div class="form-grid">
+        <label>Leg1 명목금액 (USD mio)
+          <input id="ed-m1" type="number" min="0.01" max="50" step="0.01" value="${(Math.abs(pos.current_leg1_size || 0) / 1e6).toFixed(2)}" required>
+        </label>
+        <label>Leg1 진입 환율
+          <input id="ed-q1" type="number" step="any" value="${pos.average_entry_quote1 || ''}" required>
+        </label>
+        ${pos.leg2 ? `
+        <label>Leg2 명목금액 (USD mio)
+          <input id="ed-m2" type="number" min="0.01" max="50" step="0.01" value="${(Math.abs(pos.current_leg2_size || 0) / 1e6).toFixed(2)}" required>
+        </label>
+        <label>Leg2 진입 환율
+          <input id="ed-q2" type="number" step="any" value="${pos.average_entry_quote2 || ''}" required>
+        </label>` : ''}
+        <label>진입일
+          <input id="ed-date" type="date" value="${esc(pos.entry_date || todayKst())}" max="${todayKst()}" required>
+        </label>
+      </div>
+      <label style="margin-top:10px;display:block;">교정 메모
+        <textarea id="ed-notes" rows="2">${esc(pos.notes || '브로커 체결 기준 FX 평단·금액 교정')}</textarea>
+      </label>`,
+    '평단·수량 교정 저장'
+  );
+
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const btn = $('#a4-dialog-submit');
+    btn.disabled = true;
+    try {
+      const payload = {
+        action: 'manual_edit',
+        id: pos.id,
+        trade_date: todayKst(),
+        entry_date: $('#ed-date').value,
+        quote1: Number($('#ed-q1').value),
+        notes: $('#ed-notes').value,
+      };
+      if (isRates) {
+        payload.contract = $('#ed-contract').value.trim().toUpperCase();
+        payload.contracts = Math.max(1, Math.round(Number($('#ed-ct').value) || 1));
+        payload.entry_futures_px = Number($('#ed-fpx').value);
+      } else {
+        payload.mio1 = Number($('#ed-m1').value);
+        if (pos.leg2) {
+          payload.mio2 = Number($('#ed-m2').value);
+          payload.quote2 = Number($('#ed-q2').value);
+        }
+      }
+      await ctx.api('/api/positions', payload);
+      $('#position-dialog').close();
+      ctx.toast(`${pos.name} 평단·수량 교정 완료 (#book 동기화)`);
+      lastStateKey = null;
+      await ctx.onChange(true);
+    } catch (err) {
+      const er = $('#a4-dialog-err');
+      er.textContent = err.message;
+      er.hidden = false;
+    } finally {
+      btn.disabled = false;
+    }
+  };
+}
+
+function openRollFuturesDialog(pos) {
+  if (!pos || pos.asset_class !== 'Rates') return;
+  const lo = a4Data?.live_overlay || {};
+  const cid = pos.core_id || LEG1_TO_FUT[pos.leg1];
+  const fq = cid ? lo.fut_quotes?.[cid] : null;
+  const oldCt = Math.max(1, Math.round(pos.contracts || 1));
+  const oldEp = Number(pos.entry_futures_px || fq?.live_px || 100);
+  const newDefContract = fq?.contract || (cid ? cid + 'H27' : '');
+  const pvUsd = Number(fq?.pv_usd || (cid === 'DU' || cid === 'RX' ? 1000 * getLiveEurUsd(lo) : FUT_PV_USD[cid]) || 1000);
+
+  const form = openDialogShell(
+    'FUTURES QUARTERLY ROLLOVER',
+    `국채선물 만기 롤오버 · ${esc(pos.name)}`,
+    '구월물 청산 손익을 실현손익으로 정확히 확정하고, 신월물 진입가로 평단을 교체해 <b>롤 갭(캘린더 스프레드)에 의한 손익 왜곡을 차단</b>합니다.',
+    `
+    <div style="background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:12px;line-height:1.55;">
+      <div>현재 보유: <b>${esc(pos.contract || cid)} ${pos.side1 < 0 ? 'SHORT' : 'LONG'} ${oldCt}계약</b> · 구월물 평단 <b>${esc(fmtFutPx(cid, oldEp, 3))}</b> (${fmtNum(oldEp, 4)})</div>
+      <div>실시간 신월물 BBG: <b>${esc(newDefContract)} ${esc(fmtFutPx(cid, fq?.live_px, 3))}</b> (${fmtNum(fq?.live_px, 4)}) · 1pt = <b>$${fmtNum(pvUsd, 0)}</b></div>
+    </div>
+    <div class="form-grid">
+      <label>롤오버 실행일
+        <input id="rl-date" type="date" value="${esc(lo.live_date || todayKst())}" max="${todayKst()}" required>
+      </label>
+      <label>신월물 코드
+        <input id="rl-newc" type="text" value="${esc(newDefContract)}" required>
+      </label>
+      <label>구월물 청산 체결가 (십진수)
+        <input id="rl-oldpx" type="number" step="any" value="${fq?.prev_px ?? oldEp}" required>
+      </label>
+      <label>신월물 진입 체결가 (십진수)
+        <input id="rl-newpx" type="number" step="any" value="${fq?.live_px ?? oldEp}" required>
+      </label>
+      <label>유지 계약수
+        <input id="rl-ct" type="number" min="1" max="5000" step="1" value="${oldCt}" required>
+      </label>
+    </div>
+    <div id="rl-preview" style="margin:10px 0;padding:8px 12px;background:var(--panel2);border-radius:8px;font-size:12px;font-weight:700;"></div>
+    <label>메모
+      <textarea id="rl-notes" rows="2">${esc(pos.contract || cid)} → ${esc(newDefContract)} 만기 롤오버</textarea>
+    </label>`,
+    '롤오버 확정 및 평단 교체'
+  );
+
+  const upd = () => {
+    const opx = Number($('#rl-oldpx').value || 0);
+    const npx = Number($('#rl-newpx').value || 0);
+    const c = Math.max(1, Math.round(Number($('#rl-ct').value) || oldCt));
+    const sp = npx - opx;
+    const rlPnl = pos.side1 * (opx - oldEp) * c * pvUsd;
+    $('#rl-preview').innerHTML = `구월물 확정 손익: <b class="${clsVal(rlPnl)}">${fmtUsd(rlPnl)}</b> · 롤 스프레드(신−구): <b>${fmtSigned(sp, 4)}pt</b> → 신월물 평단 <b>${fmtNum(npx, 4)}</b>`;
+  };
+  $('#rl-oldpx').oninput = upd;
+  $('#rl-newpx').oninput = upd;
+  $('#rl-ct').oninput = upd;
+  upd();
+
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const btn = $('#a4-dialog-submit');
+    btn.disabled = true;
+    try {
+      await ctx.api('/api/positions', {
+        action: 'roll_futures',
+        id: pos.id,
+        trade_date: $('#rl-date').value,
+        new_contract: $('#rl-newc').value.trim().toUpperCase(),
+        old_exit_px: Number($('#rl-oldpx').value),
+        new_entry_px: Number($('#rl-newpx').value),
+        contracts: Math.max(1, Math.round(Number($('#rl-ct').value) || oldCt)),
+        quote1: fq?.live_yield_pct || pos.average_entry_quote1,
+        notes: $('#rl-notes').value,
+      });
+      $('#position-dialog').close();
+      ctx.toast(`${pos.name} → ${$('#rl-newc').value.trim().toUpperCase()} 롤오버 완료 (#book 동기화)`);
       lastStateKey = null;
       await ctx.onChange(true);
     } catch (err) {
@@ -1180,7 +1384,7 @@ function renderCockpit(data, s, scaleMul) {
       <div class="panel-head">
         <div>
           <h2 style="margin:0;">오늘의 운용 액션 · 실시간 경보 큐</h2>
-          <small>BBG 15분 실시간 가격과 2엔진 청산선·손절선·돌파선을 자동 대조합니다.</small>
+          <small>BBG 15분 실시간 시세와 A2(3.5σ 급변동) · FX4(익절 ±0.2σ / 손절 ±4.0σ) 기준을 자동 대조합니다.</small>
         </div>
         <div style="display:flex;gap:6px;align-items:center;">
           ${pill(`감속기 ${ls.dd_scale === 1 ? 'OFF (1.00x)' : fmtNum(ls.dd_scale, 2) + 'x'}`, ls.dd_scale === 1 ? 'green' : 'amber')}
@@ -1234,7 +1438,7 @@ function renderCockpit(data, s, scaleMul) {
                 .join('')}
             </div>`
           : `<div style="padding:14px 16px;font-size:12.5px;color:#0d9488;font-weight:700;">
-              현재 긴급 손절·청산선 돌파 경보가 없습니다. 아래 모델 목표 vs 실보유(#book) 실행 주문표에서 미반영 주문만 점검하세요.
+              현재 긴급 손절·급변동 경보가 없습니다. 아래 모델 목표 vs 실보유(#book) 실행 주문표에서 미반영 주문만 점검하세요.
             </div>`
       }
     </div>
@@ -1561,8 +1765,10 @@ function renderCockpit(data, s, scaleMul) {
                         <td class="number"><b>${szTxt}</b></td>
                         <td class="number"><b class="${clsVal(p.unrealized_usd)}">${fmtUsd(p.unrealized_usd)}</b></td>
                         <td>${liveStatusPill(p.monitor)}</td>
-                        <td style="text-align:right;">
-                          <button type="button" class="btn quiet a4-close-pos" data-pid="${esc(p.id)}" style="padding:4px 9px;font-size:11px;">부분/전량 청산</button>
+                        <td style="text-align:right;white-space:nowrap;">
+                          <button type="button" class="btn quiet a4-edit-pos" data-pid="${esc(p.id)}" style="padding:4px 8px;font-size:11px;">평단 교정</button>
+                          ${p.asset_class === 'Rates' ? `<button type="button" class="btn quiet a4-roll-pos" data-pid="${esc(p.id)}" style="padding:4px 8px;font-size:11px;margin-left:3px;">롤오버</button>` : ''}
+                          <button type="button" class="btn quiet a4-close-pos" data-pid="${esc(p.id)}" style="padding:4px 8px;font-size:11px;margin-left:3px;">청산</button>
                         </td>
                       </tr>`;
                     })
@@ -2006,7 +2212,8 @@ export async function renderMomentumStrategy(target) {
           <button type="button" data-a4-tab="RULES" class="${activeTab === 'RULES' ? 'on' : ''}">전략 룰북</button>
           <button type="button" data-a4-tab="AUDIT" class="${activeTab === 'AUDIT' ? 'on' : ''}">스트레스 검증</button>
         </div>
-        ${isLive ? pill(`BBG 실시간 · ${fetchedTime.slice(11, 16)} KST`, 'green') : pill(`FITD 종가 · ${lo.base_as_of || data.meta?.as_of}`, 'neutral')}
+        ${pill(`모델 종가 ${lo.base_as_of || data.meta?.as_of || '—'}`, 'neutral')}
+        ${isLive ? pill(`BBG 실시간 · ${fetchedTime.slice(11, 16)} KST`, 'green') : pill('종가 모드', 'neutral')}
         ${(() => {
           const ts = window.fitdSharedSync?.getStatus();
           if (!ts) return '';
@@ -2046,7 +2253,7 @@ export async function renderMomentumStrategy(target) {
       activeTab === 'COCKPIT'
         ? renderCockpit(data, s, scaleMul)
         : activeTab === 'TRENDS'
-        ? renderTrendsMonitorView(data, s, scaleMul)
+        ? renderTrendsMonitorView(data, s, scaleMul, ctx?.getState?.())
         : activeTab === 'MY_POS'
         ? renderPositionAnalyticsView(data, ctx?.getState?.(), ledgerData)
         : activeTab === 'ANALOG'
@@ -2284,6 +2491,12 @@ export async function renderMomentumStrategy(target) {
   if (Array.isArray(livePosAll)) {
     reconcileFromLiveState(livePosAll, lo).openPositions.forEach((p) => (openPosMap[p.id] = p));
   }
+  target.querySelectorAll('.a4-edit-pos').forEach((b) => {
+    b.onclick = () => openEditPositionDialog(openPosMap[b.dataset.pid]);
+  });
+  target.querySelectorAll('.a4-roll-pos').forEach((b) => {
+    b.onclick = () => openRollFuturesDialog(openPosMap[b.dataset.pid]);
+  });
   target.querySelectorAll('.a4-close-pos').forEach((b) => {
     b.onclick = () => openClosePositionDialog(openPosMap[b.dataset.pid]);
   });

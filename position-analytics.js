@@ -103,7 +103,8 @@ const LEG_TO_CCY = {
 };
 const CCY_TO_LEG = Object.fromEntries(Object.entries(LEG_TO_CCY).map(([k, v]) => [v, k]));
 const FUT_PV_USD = { TU: 2000, FV: 1000, UXY: 1000, DU: 1080, RX: 1080 };
-const FUT_DV01_DEF = { TU: 38, FV: 46, UXY: 88, DU: 22, RX: 95 };
+const FUT_DV01_DEF = { TU: 38, FV: 46, UXY: 88, DU: 21, RX: 115 };
+let _liveKrwRate = 1350.0;
 const INVERSE_USD_CCYS = new Set(['JPY', 'CAD', 'CHF', 'MXN', 'BRL', 'KRW']);
 
 function fxMarketLabel(ccy) {
@@ -167,7 +168,7 @@ function engineLabel(eng) {
 function toUsd(val, ccy) {
   const n = Number(val || 0);
   if (!Number.isFinite(n)) return 0;
-  return String(ccy || 'USD').toUpperCase() === 'KRW' ? n / 1390.0 : n;
+  return String(ccy || 'USD').toUpperCase() === 'KRW' ? n / _liveKrwRate : n;
 }
 
 function calcDaysBetween(d0, d1) {
@@ -201,6 +202,8 @@ function diagnoseFxPair(c1, c2, side1, side2, hd, totalUsd, le) {
 function buildUnifiedBook(stateObj, a4Data, ledgerObj) {
   const lo = a4Data?.live_overlay || {};
   const le = a4Data?.live_engines || {};
+  const krwCand = Number(lo.live_usdkrw || lo.fx_quotes?.KRW?.live_spot || 1350);
+  _liveKrwRate = Number.isFinite(krwCand) && krwCand >= 900 && krwCand <= 2000 ? krwCand : 1350;
   const baseAsOf = a4Data?.meta?.as_of || stateObj?.base_as_of || stateObj?.as_of || INCEPTION_DATE;
   const todayStr = lo.live_date || stateObj?.as_of || baseAsOf || INCEPTION_DATE;
   const isLiveSession = Boolean(todayStr && baseAsOf && todayStr > baseAsOf);
@@ -376,10 +379,20 @@ function buildUnifiedBook(stateObj, a4Data, ledgerObj) {
     } else if (cls === 'Rates' && cid) {
       const e1r = (le.e1_rows || []).find((x) => x.cid === cid);
       const op = e1r?.open;
-      if (!op) diag = { label: '모델 미보유', tone: 'amber', detail: 'E1 모델 현재 관망(FLAT)' };
+      const isA2 = e1r?.model_type === 'A2_HRP_CARRY';
+      const remSig = isA2 ? Number(op?.dist_stop_sig ?? 8) : Number(op?.dist_exit_sig ?? 4);
+      const remBp = isA2 ? Number(op?.dist_stop_bp ?? 0) : Number(op?.dist_exit_bp ?? 0);
+      if (!op) diag = { label: '모델 미보유', tone: 'amber', detail: 'E1 A2 모델 현재 중립(FLAT)' };
       else if (op.dir !== side1) diag = { label: '방향 괴리', tone: 'red', detail: `모델 ${op.side} vs 실보유 반대` };
-      else if (Number(op.dist_exit_sig ?? 4) <= 1.2) diag = { label: '스탑/청산 경계', tone: 'red', detail: `청산선 여유 ${fmtNum(op.dist_exit_sig, 1)}σ (${fmtNum(op.dist_exit_bp, 1)}bp)` };
-      else diag = { label: '정상 추세', tone: 'green', detail: `CTA ${fmtSigned(e1r.cta, 2)} (${e1r.agree}/6) · 여유 ${fmtNum(op.dist_exit_sig, 1)}σ` };
+      else if (remSig <= 1.0) diag = { label: '8σ 손절 경계', tone: 'red', detail: `8σ 트레일 여유 ${fmtNum(remSig, 1)}σ (${fmtSigned(remBp, 0)}bp)` };
+      else if (remSig <= 2.0) diag = { label: '반등 주의', tone: 'amber', detail: `A2 S ${fmtSigned(e1r.s_band ?? e1r.cta, 2)} · 8σ 여유 ${fmtNum(remSig, 1)}σ` };
+      else diag = {
+        label: 'A2 정상 추세',
+        tone: 'green',
+        detail: isA2
+          ? `A2 S ${fmtSigned(e1r.s_band, 2)} (추세 ${fmtSigned(e1r.s_ms, 2)} / 캐리 ${fmtSigned(e1r.s_carry, 2)}) · HRP ${fmtNum((e1r.hrp_w || 0) * 100, 1)}% · 8σ 여유 ${fmtNum(remSig, 1)}σ`
+          : `CTA ${fmtSigned(e1r.cta, 2)} (${e1r.agree}/6) · 여유 ${fmtNum(remSig, 1)}σ`,
+      };
     } else if (cls === 'FX' && p.leg2) {
       const dRes = diagnoseFxPair(LEG_TO_CCY[p.leg1], LEG_TO_CCY[p.leg2], side1, side2, hd, totalUsd, le);
       diag = { label: dRes.label, tone: dRes.tone, detail: dRes.detail };
@@ -798,9 +811,9 @@ function buildModelPositions(a4Data) {
       signal_date: op.signal_date || op.entry_date,
       entry_date: op.exec_date || op.entry_date,
       holding_days: op.hd || 0,
-      entry_futures_px: fq.live_px != null && r.cont_live != null ? Number((fq.live_px - (r.cont_live - op.entry_px)).toFixed(4)) : null,
+      entry_futures_px: op.entry_fut_px != null ? Number(op.entry_fut_px) : (fq.live_px != null && r.cont_live != null ? Number((fq.live_px - (r.cont_live - op.entry_px)).toFixed(4)) : null),
       cur_px: fq.live_px,
-      stop_px: fq.live_px != null && r.cont_live != null && op.trail_px != null ? Number((fq.live_px - (r.cont_live - op.trail_px)).toFixed(4)) : null,
+      stop_px: op.stop_fut_px != null ? Number(op.stop_fut_px) : (fq.live_px != null && r.cont_live != null && op.trail_px != null ? Number((fq.live_px - (r.cont_live - op.trail_px)).toFixed(4)) : null),
       lots_count: op.stage || 1,
       total_pnl_usd: op.raw_pnl || 0,
       unrealized_pnl_usd: op.raw_pnl || 0,
@@ -808,9 +821,11 @@ function buildModelPositions(a4Data) {
       mfe_usd: Math.max(0, op.raw_pnl || 0),
       mae_usd: Math.min(0, op.raw_pnl || 0),
       diag: {
-        label: r.live_status === 'HOLD' ? '모델 정상' : (r.live_status || 'HOLD'),
-        tone: r.live_status === 'STOP_NEAR' ? 'red' : r.live_status === 'NEW_TODAY' ? 'blue' : 'green',
-        detail: `CTA ${fmtSigned(r.cta, 2)} (${r.agree}/6) · 청산 여유 ${fmtNum(op.dist_exit_sig, 1)}σ`,
+        label: r.live_status === 'HOLD' ? 'A2 모델 정상' : (r.live_status || 'HOLD'),
+        tone: Number(op.dist_stop_sig ?? 8) <= 1.0 ? 'red' : r.live_status === 'NEW_ENTRY' ? 'blue' : 'green',
+        detail: r.model_type === 'A2_HRP_CARRY'
+          ? `A2 S ${fmtSigned(r.s_band, 2)} (HRP ${fmtNum((r.hrp_w || 0) * 100, 1)}%) · 8σ 여유 ${fmtNum(op.dist_stop_sig, 1)}σ`
+          : `CTA ${fmtSigned(r.cta, 2)} (${r.agree}/6) · 청산 여유 ${fmtNum(op.dist_exit_sig, 1)}σ`,
       },
       _is_model: true,
     });
@@ -1213,15 +1228,20 @@ function renderTechPanel(pos, stateObj, a4Data) {
       <circle cx="${x(bars.length - 1).toFixed(1)}" cy="${yR(last.rsi14).toFixed(1)}" r="3.6" fill="#7c3aed"/>
     </svg>`;
 
-    const chPosPct = last.hi50 > last.lo50 ? ((last.px - last.lo50) / (last.hi50 - last.lo50)) * 100 : 50;
+    const isA2 = e1r?.model_type === 'A2_HRP_CARRY';
+    const remSig = Number(e1r?.open?.dist_stop_sig ?? 8);
     const maAlign = last.px > last.ma20 && last.ma20 > last.ma60 ? '정배열 (강세)' : (last.px < last.ma20 && last.ma20 < last.ma60 ? '역배열 (약세)' : '혼조 구간');
     techPills = [
-      { k: 'CTA 점수 / 동의', v: e1r ? `${fmtSigned(e1r.cta, 2)} (${e1r.agree}/6)` : '—', tone: e1r?.cta > 0 ? 'green' : e1r?.cta < 0 ? 'red' : 'neutral' },
+      {
+        k: isA2 ? 'A2 최종신호 (추세/캐리)' : 'CTA 점수 / 동의',
+        v: e1r ? (isA2 ? `${fmtSigned(e1r.s_band, 2)} (${fmtSigned(e1r.s_ms, 2)} / ${fmtSigned(e1r.s_carry, 2)})` : `${fmtSigned(e1r.cta, 2)} (${e1r.agree}/6)`) : '—',
+        tone: (e1r?.s_band ?? e1r?.cta) > 0 ? 'green' : (e1r?.s_band ?? e1r?.cta) < 0 ? 'red' : 'neutral',
+      },
+      { k: isA2 ? 'HRP 리스크 비중' : '50D 채널 위치', v: isA2 ? `${fmtNum((e1r.hrp_w || 0) * 100, 1)}%` : `${fmtNum(chPosPct, 0)}%`, tone: 'blue' },
+      { k: '8σ 트레일 여유', v: e1r?.open?.dist_stop_sig != null ? `${fmtNum(remSig, 1)}σ (${fmtSigned(e1r.open.dist_stop_bp, 0)}bp)` : '—', tone: remSig <= 1.0 ? 'red' : remSig <= 2.0 ? 'amber' : 'green' },
       { k: 'MA20 / MA60 배열', v: maAlign, tone: maAlign.includes('정배열') ? 'green' : maAlign.includes('역배열') ? 'red' : 'amber' },
-      { k: 'RSI(14)', v: fmtNum(last.rsi14, 1), tone: last.rsi14 >= 70 ? 'red' : last.rsi14 <= 30 ? 'green' : 'neutral' },
       { k: '20D 변동성', v: `${fmtNum(ft.vol20_bp, 1)} bp/일`, tone: 'dark' },
-      { k: '50D 채널 위치', v: `${fmtNum(chPosPct, 0)}%`, tone: 'dark' },
-      { k: '평단 대비', v: pos.move_metric != null ? `${fmtSigned(pos.move_metric, 1)} bp` : '—', tone: (pos.move_metric || 0) >= 0 ? 'green' : 'red' },
+      { k: '실보유 평단 대비', v: pos.move_metric != null ? `${fmtSigned(pos.move_metric, 1)} bp` : '—', tone: (pos.move_metric || 0) >= 0 ? 'green' : 'red' },
     ];
   } else {
     const fxPair = buildFxPairSeries(pos, stateObj, a4Data, ui.techDays);

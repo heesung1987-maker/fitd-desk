@@ -25,7 +25,8 @@
         var lastCloudState = null;
 
         var LEG_TO_CORE_LOCAL = { CME_ZT: 'TU', CME_ZF: 'FV', CME_ZN: 'UXY', EUREX_DU: 'DU', EUREX_RX: 'RX' };
-        var CORE_DV01_LOCAL = { TU: 38, FV: 46, UXY: 88, DU: 22, RX: 95 };
+        var CORE_DV01_LOCAL = { TU: 38, FV: 46, UXY: 88, DU: 21, RX: 115 };
+        var CORE_PV_LOCAL = { TU: 2000, FV: 1000, UXY: 1000, DU: 1000, RX: 1000 };
 
         function _posCoreId(p) {
           return (p && p.momentum_meta && p.momentum_meta.core_id) || LEG_TO_CORE_LOCAL[p && p.leg1] || null;
@@ -67,17 +68,22 @@
             var oldC = _posContracts(base);
             var addC = _posContracts(addP);
             var totC = oldC + addC;
-            var oldF = Number((base.momentum_meta && base.momentum_meta.entry_futures_px) || (addP.momentum_meta && addP.momentum_meta.entry_futures_px) || 0);
-            var addF = Number((addP.momentum_meta && addP.momentum_meta.entry_futures_px) || oldF || 0);
-            var avgF = (totC > 0 && oldF > 0 && addF > 0) ? (oldC * oldF + addC * addF) / totC : (addF || oldF);
+            var oldF = Number((base.momentum_meta && base.momentum_meta.entry_futures_px) || 0);
+            var addF = Number((addP.momentum_meta && addP.momentum_meta.entry_futures_px) || 0);
+            var hasOldF = oldF > 10 && oldF !== 100;
+            var hasAddF = addF > 10 && addF !== 100;
+            var avgF = (totC > 0 && hasOldF && hasAddF) ? (oldC * oldF + addC * addF) / totC : (hasAddF ? addF : (hasOldF ? oldF : 0));
             base.momentum_meta = Object.assign({}, base.momentum_meta || {}, {
               core_id: cid,
+              pricing_mode: avgF > 10 ? 'FUTURES' : ((base.momentum_meta && base.momentum_meta.pricing_mode) || 'YIELD'),
               contract: (base.momentum_meta && base.momentum_meta.contract) || (addP.momentum_meta && addP.momentum_meta.contract) || (cid ? cid + 'H27' : ''),
               contracts: totC,
               peak_contracts: Math.max(Number((base.momentum_meta && base.momentum_meta.peak_contracts) || 0), totC),
-              entry_futures_px: Math.round(avgF * 1e5) / 1e5,
+              entry_futures_px: avgF > 10 ? (Math.round(avgF * 1e5) / 1e5) : null,
+              point_value: CORE_PV_LOCAL[cid] || 1000,
+              fx_rate: (cid === 'DU' || cid === 'RX') ? Number((addP.momentum_meta && addP.momentum_meta.fx_rate) || 1.08) : 1.0,
               dv01_per_contract_usd: (CORE_DV01_LOCAL[cid] || 40),
-              stage_label: '합산 보유 (' + totC + '계약 · 평단 ' + avgF.toFixed(4) + ')'
+              stage_label: '합산 보유 (' + totC + '계약' + (avgF > 10 ? ' · 평단 ' + avgF.toFixed(4) : '') + ')'
             });
           }
           base.lots = (base.lots || []).concat(addP.lots || [{ id: base.id + ':add_' + ((base.lots || []).length + 1), entry_date: addP.entry_date, entry_quote1: addQ1, leg1_size: addS1, remaining_fraction: 1.0 }]);
@@ -210,13 +216,16 @@
               var fpxClean = rawFpx > 10 ? rawFpx : null;
               mmeta = {
                 core_id: cidGuess,
-                contract: body.contract || (cidGuess + (cidGuess === 'DU' || cidGuess === 'RX' ? 'Z26' : 'H27')),
+                pricing_mode: fpxClean ? 'FUTURES' : 'YIELD',
+                contract: body.contract || (cidGuess + 'H27'),
                 contracts: ctIn,
                 initial_contracts: ctIn,
                 peak_contracts: ctIn,
                 entry_futures_px: fpxClean,
                 initial_futures_px: fpxClean,
                 current_futures_px: fpxClean,
+                point_value: Number(body.point_value || CORE_PV_LOCAL[cidGuess] || 1000),
+                fx_rate: Number(body.fx_rate || ((cidGuess === 'DU' || cidGuess === 'RX') ? 1.08 : 1.0)),
                 dv01_per_contract_usd: dvPerC,
                 stop_futures_px: Number(body.stop_futures_px || 0),
                 stage: body.stage || 'STAGE_1_SCOUT',
@@ -373,18 +382,64 @@
               if (arr[idx].momentum_meta) arr[idx].momentum_meta.contracts = 0;
             }
           } else if (act === 'manual_edit') {
-            if (body.quote1 != null) {
-              arr[idx].entry_quote1 = arr[idx].average_entry_quote1 = Number(body.quote1);
-              if (arr[idx].asset_class === 'Rates' && arr[idx].momentum_meta && body.entry_futures_px == null) {
-                arr[idx].momentum_meta.entry_futures_px = null;
-              }
+            var pEd = arr[idx];
+            if (body.quote1 != null) pEd.entry_quote1 = pEd.average_entry_quote1 = Number(body.quote1);
+            if (body.quote2 != null) pEd.entry_quote2 = pEd.average_entry_quote2 = Number(body.quote2);
+            if (body.entry_date) pEd.entry_date = body.entry_date;
+            if (body.notes != null) pEd.notes = body.notes;
+            if (pEd.asset_class === 'Rates') {
+              var cidEd = _posCoreId(pEd);
+              var ctEd = Number(body.contracts || (pEd.momentum_meta && pEd.momentum_meta.contracts) || _posContracts(pEd) || 1);
+              var fpxEd = Number(body.entry_futures_px || (pEd.momentum_meta && pEd.momentum_meta.entry_futures_px) || 0);
+              var cCodeEd = body.contract || (pEd.momentum_meta && pEd.momentum_meta.contract) || (cidEd ? cidEd + 'H27' : '');
+              var dvEd = CORE_DV01_LOCAL[cidEd] || 40;
+              var szEd = Math.round(ctEd * dvEd);
+              pEd.momentum_meta = Object.assign({}, pEd.momentum_meta || {}, {
+                core_id: cidEd,
+                contract: cCodeEd,
+                pricing_mode: fpxEd > 10 ? 'FUTURES' : 'YIELD',
+                contracts: ctEd,
+                peak_contracts: Math.max(Number((pEd.momentum_meta && pEd.momentum_meta.peak_contracts) || 0), ctEd),
+                entry_futures_px: fpxEd > 10 ? fpxEd : null,
+                point_value: CORE_PV_LOCAL[cidEd] || 1000,
+                fx_rate: (cidEd === 'DU' || cidEd === 'RX') ? 1.08 : 1.0,
+                dv01_per_contract_usd: dvEd,
+                stage_label: '평단 교정 (' + ctEd + '계약 · ' + cCodeEd + (fpxEd > 10 ? ' @ ' + fpxEd.toFixed(4) : '') + ')'
+              });
+              pEd.current_leg1_size = pEd.leg1_size = szEd;
+              pEd.lots = [{ id: pEd.id + ':edited', entry_date: pEd.entry_date, entry_quote1: pEd.average_entry_quote1, leg1_size: szEd, leg2_size: 0, contracts: ctEd, entry_futures_px: fpxEd > 10 ? fpxEd : null, remaining_fraction: 1.0 }];
+            } else {
+              if (body.mio1) pEd.current_leg1_size = pEd.leg1_size = Number(body.mio1) * 1e6;
+              if (body.mio2 && pEd.leg2) pEd.current_leg2_size = pEd.leg2_size = Number(body.mio2) * 1e6;
+              pEd.lots = [{ id: pEd.id + ':edited', entry_date: pEd.entry_date, entry_quote1: pEd.average_entry_quote1, entry_quote2: pEd.average_entry_quote2, leg1_size: pEd.current_leg1_size, leg2_size: pEd.current_leg2_size || 0, remaining_fraction: 1.0 }];
             }
-            if (body.entry_futures_px != null && arr[idx].momentum_meta) {
-              arr[idx].momentum_meta.entry_futures_px = Number(body.entry_futures_px);
-            }
-            if (body.quote2 != null) arr[idx].entry_quote2 = arr[idx].average_entry_quote2 = Number(body.quote2);
-            if (body.entry_date) arr[idx].entry_date = body.entry_date;
-            if (body.notes != null) arr[idx].notes = body.notes;
+          } else if (act === 'roll_futures') {
+            var pRl = arr[idx];
+            var cidRl = _posCoreId(pRl);
+            var ctRl = Number(body.contracts || (pRl.momentum_meta && pRl.momentum_meta.contracts) || _posContracts(pRl) || 1);
+            var oldEpRl = Number((pRl.momentum_meta && pRl.momentum_meta.entry_futures_px) || body.old_exit_px || 0);
+            var oldExRl = Number(body.old_exit_px || oldEpRl);
+            var newEpRl = Number(body.new_entry_px || oldExRl);
+            var pvRl = (CORE_PV_LOCAL[cidRl] || 1000) * ((cidRl === 'DU' || cidRl === 'RX') ? 1.08 : 1.0);
+            var rlPnl = Number(pRl.side1 || 1) * (oldExRl - oldEpRl) * ctRl * pvRl;
+            var dvRl = CORE_DV01_LOCAL[cidRl] || 40;
+            var szRl = Math.round(ctRl * dvRl);
+            pRl.realized_pnl = Number(pRl.realized_pnl || 0) + rlPnl;
+            pRl.momentum_meta = Object.assign({}, pRl.momentum_meta || {}, {
+              core_id: cidRl,
+              contract: body.new_contract || (cidRl + 'H27'),
+              pricing_mode: 'FUTURES',
+              contracts: ctRl,
+              entry_futures_px: newEpRl,
+              current_futures_px: newEpRl,
+              point_value: CORE_PV_LOCAL[cidRl] || 1000,
+              fx_rate: (cidRl === 'DU' || cidRl === 'RX') ? 1.08 : 1.0,
+              dv01_per_contract_usd: dvRl,
+              stage_label: '롤오버 보유 (' + ctRl + '계약 · ' + (body.new_contract || (cidRl + 'H27')) + ' @ ' + newEpRl.toFixed(4) + ')'
+            });
+            pRl.current_leg1_size = pRl.leg1_size = szRl;
+            pRl.lots = [{ id: pRl.id + ':roll', entry_date: body.trade_date || asOf, entry_quote1: body.quote1 || pRl.average_entry_quote1, leg1_size: szRl, leg2_size: 0, contracts: ctRl, entry_futures_px: newEpRl, remaining_fraction: 1.0 }];
+            if (body.notes != null) pRl.notes = body.notes;
           }
           arr[idx].revision = Number(arr[idx].revision || 1) + 1;
           arr[idx].updated_at = nowIso;
@@ -610,6 +665,6 @@
   <div id="toast" role="status"></div>
   <dialog id="position-dialog" aria-label="포지션 입력"></dialog>
 
-  <script type="module" src="./app.js?v=41"></script>
+  <script type="module" src="./app.js?v=42"></script>
 </body>
 </html>
