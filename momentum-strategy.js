@@ -1,5 +1,6 @@
 import { getChartTheme } from './chart-utils.js?v=16';
 import { renderPositionAnalyticsView, bindPositionAnalyticsEvents } from './position-analytics.js?v=6';
+import { renderTrendsMonitorView, bindTrendsMonitorEvents } from './momentum-trends.js?v=1';
 
 let ctx = null;
 let a4Data = null;
@@ -7,7 +8,7 @@ let ledgerData = null;
 let lastStateKey = null;
 let loading = false;
 
-let activeTab = 'COCKPIT'; // 'COCKPIT' | 'MY_POS' | 'ANALOG' | 'PERF' | 'RULES' | 'AUDIT'
+let activeTab = 'COCKPIT'; // 'COCKPIT' | 'TRENDS' | 'MY_POS' | 'ANALOG' | 'PERF' | 'RULES' | 'AUDIT'
 let selectedSetting = 'A'; // 'A' (2E 50/50 Vol $0.8M default) | 'B' (2E Soft Hybrid) | 'C' (4E W4 Ref)
 let customVolM = 0.8;      // Linear scaler for Setting A (0.4, 0.6, 0.8, 1.0, 1.2)
 let perfPeriod = '11Y';    // '11Y' | '26Y' | 'REGIMES'
@@ -1998,6 +1999,7 @@ export async function renderMomentumStrategy(target) {
       <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;">
         <div class="segmented" role="group" aria-label="2엔진 화면 전환">
           <button type="button" data-a4-tab="COCKPIT" class="${activeTab === 'COCKPIT' ? 'on' : ''}">실시간 운용·액션</button>
+          <button type="button" data-a4-tab="TRENDS" class="${activeTab === 'TRENDS' ? 'on' : ''}">금리·FX 추세 모니터</button>
           <button type="button" data-a4-tab="MY_POS" class="${activeTab === 'MY_POS' ? 'on' : ''}">포지션 성과분석</button>
           <button type="button" data-a4-tab="ANALOG" class="${activeTab === 'ANALOG' ? 'on' : ''}">싱크로율 분석 (TOP 8)</button>
           <button type="button" data-a4-tab="PERF" class="${activeTab === 'PERF' ? 'on' : ''}">성과·월간 분석</button>
@@ -2043,6 +2045,8 @@ export async function renderMomentumStrategy(target) {
     ${
       activeTab === 'COCKPIT'
         ? renderCockpit(data, s, scaleMul)
+        : activeTab === 'TRENDS'
+        ? renderTrendsMonitorView(data, s, scaleMul)
         : activeTab === 'MY_POS'
         ? renderPositionAnalyticsView(data, ctx?.getState?.(), ledgerData)
         : activeTab === 'ANALOG'
@@ -2140,6 +2144,9 @@ export async function renderMomentumStrategy(target) {
     ctx.toast('성과 분석용 거래 백데이터 CSV를 다운로드했습니다.');
   };
 
+  if (activeTab === 'TRENDS') {
+    bindTrendsMonitorEvents(target, () => renderMomentumStrategy(target));
+  }
   if (activeTab === 'MY_POS') {
     bindPositionAnalyticsEvents(target, () => renderMomentumStrategy(target), triggerLedgerCsv);
   }
