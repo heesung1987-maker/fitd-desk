@@ -1,7 +1,41 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-08T17:44:11.103556+09:00",
+  "updated_at": "2026-12-08T17:49:40.702926+09:00",
   "items": [
+    {
+      "id": "res_9e53fbc833",
+      "category": "PREVIEW",
+      "event_type": "FOMC",
+      "title": "FOMC 프리뷰 — 점도표 · 기자회견 핵심 체크포인트",
+      "date": "2026-12-08",
+      "event_date": "",
+      "author": "FITD Desk",
+      "stance": "NEUTRAL",
+      "tags": [
+        "FOMC",
+        "연준",
+        "점도표",
+        "UST",
+        "USD"
+      ],
+      "summary": "금리 결정(컨센서스), SEP/점도표 중간값 변화 여부, 파월 의장 기자회견의 고용·물가 밸런스 발언에 따른 2Y/10Y 및 달러 방향성 점검.",
+      "consensus": "기준금리 동결 / 25bp 인하 (시장 프라이싱 OO%)",
+      "house_view": "당사 뷰: 성명서·점도표 미세 매파/비둘기 리스크 점검",
+      "scenarios": {
+        "hawkish": "점도표 상향 / 인하 신중론 강조 → US2Y +8~12bp, 2s10s 베어플랫, DXY 강세",
+        "base": "컨센서스 부합 · 데이터 의존 강조 → 단기 변동성 후 기존 추세 복귀",
+        "dovish": "고용 둔화 우려 · 추가 완화 시사 → US2Y -10~15bp, 2s10s 불스티프, 달러 약세"
+      },
+      "body_md": "## 1. 핵심 체크포인트\n- **성명서 문구 변화:** 인플레이션 진전 및 고용 리스크 균형 표현\n- **SEP / 점도표:** 2027년 말 중간값 및 장기 중립금리(r*) 상향 여부\n- **기자회견:** 관세·재정·노동시장 관련 Q&A 톤\n\n## 2. 데스크 포지션 대응\n- 기존 A2 국채 숏 / FX4 포지션 리스크 버퍼 점검\n",
+      "file_url": "",
+      "file_name": "",
+      "file_type": "note",
+      "file_size": 0,
+      "pinned": false,
+      "builtin": false,
+      "created_at": "2026-12-08T17:49:40.702926+09:00",
+      "updated_at": "2026-12-08T17:49:40.702926+09:00"
+    },
     {
       "id": "outlook_2027_ust",
       "category": "OUTLOOK",
