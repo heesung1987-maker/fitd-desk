@@ -484,6 +484,59 @@
               return handleLocalBrowserPosition(reqBody);
             });
           }
+          if (urlStr.indexOf('/api/research') === 0 && method === 'POST') {
+            var resBody = {};
+            try { resBody = init && init.body ? JSON.parse(init.body) : {}; } catch (e) {}
+            return tryLocalBridge(urlStr, init, 4000).catch(function() {
+              // Browser-local fallback when opened on GitHub Pages without local desk server
+              var k = 'fitd-local-research';
+              var loc = [];
+              try { loc = JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) {}
+              if (!Array.isArray(loc)) loc = [];
+              var actR = String(resBody.action || 'create').toLowerCase();
+              var nowR = new Date().toISOString();
+              if (actR === 'create') {
+                var newIt = {
+                  id: 'loc_res_' + Math.random().toString(16).slice(2, 10),
+                  category: resBody.category || 'PREVIEW',
+                  event_type: resBody.event_type || 'ETC',
+                  title: resBody.title || '제목 없음',
+                  date: resBody.date || nowR.slice(0, 10),
+                  event_date: resBody.event_date || '',
+                  author: resBody.author || 'FITD Desk',
+                  stance: resBody.stance || 'NEUTRAL',
+                  tags: Array.isArray(resBody.tags) ? resBody.tags : String(resBody.tags || '').split(/[,#\s]+/).filter(Boolean),
+                  summary: resBody.summary || '',
+                  consensus: resBody.consensus || '',
+                  house_view: resBody.house_view || '',
+                  scenarios: resBody.scenarios || { hawkish: '', base: '', dovish: '' },
+                  body_md: resBody.body_md || '',
+                  file_url: resBody.file_b64 && String(resBody.file_b64).length < 1500000 ? resBody.file_b64 : '',
+                  file_name: resBody.file_name || '',
+                  file_type: resBody.file_name ? (resBody.file_name.split('.').pop() || 'file').toLowerCase() : 'note',
+                  pinned: Boolean(resBody.pinned),
+                  builtin: false,
+                  _browser_local: true,
+                  created_at: nowR,
+                  updated_at: nowR
+                };
+                loc.unshift(newIt);
+                try { localStorage.setItem(k, JSON.stringify(loc)); } catch (e) {}
+                return makeJsonResp({ ok: true, item: newIt, local_only: true }, 200);
+              }
+              var ri = loc.findIndex(function(x) { return x && x.id === resBody.id; });
+              if (ri === -1) return makeJsonResp({ error: '클라우드 공용 리서치 수정/삭제는 메인 데스크 PC(localhost:8090)에서 수행하세요.' }, 400);
+              if (actR === 'delete') {
+                loc.splice(ri, 1);
+              } else if (actR === 'toggle_pin') {
+                loc[ri].pinned = !loc[ri].pinned;
+              } else if (actR === 'update') {
+                Object.assign(loc[ri], resBody, { updated_at: nowR });
+              }
+              try { localStorage.setItem(k, JSON.stringify(loc)); } catch (e) {}
+              return makeJsonResp({ ok: true, item: loc[ri] || null, local_only: true }, 200);
+            });
+          }
           if (urlStr.indexOf('/api/settings') === 0 && method === 'POST') {
             return tryLocalBridge(urlStr, init, 4000).catch(function() {
               return makeJsonResp({ ok: true, local_only: true });
@@ -551,6 +604,23 @@
           if (urlStr.indexOf('/api/active-4e') === 0) {
             return origFetch('./data/active-4e-' + modePref + '.json?' + ts, { cache: 'no-store' });
           }
+          if (urlStr.indexOf('/api/research') === 0) {
+            return origFetch('./data/research-library.json?' + ts, { cache: 'no-store' }).then(function(resp) {
+              if (!resp.ok) return makeJsonResp({ items: [] }, 200);
+              return resp.json().then(function(doc) {
+                var loc = [];
+                try { loc = JSON.parse(localStorage.getItem('fitd-local-research') || '[]'); } catch (e) {}
+                if (Array.isArray(loc) && loc.length) {
+                  var ids = {};
+                  (doc.items || []).forEach(function(x) { ids[x.id] = true; });
+                  var merged = (doc.items || []).slice();
+                  loc.forEach(function(x) { if (x && !ids[x.id]) merged.unshift(x); });
+                  doc.items = merged;
+                }
+                return makeJsonResp(doc, 200);
+              });
+            });
+          }
           if (urlStr.indexOf('/api/desk-ledger') === 0) {
             return origFetch('./data/desk-ledger.json?' + ts, { cache: 'no-store' });
           }
@@ -584,17 +654,10 @@
       <button data-tab="mom_strategy" class="nav"><span>△</span> 모멘텀 전략 <i>MOM</i></button>
       <button data-tab="book" class="nav"><span>▤</span> 포지션 모니터</button>
       <button data-tab="momentum" class="nav"><span>↗</span> 모멘텀 모니터 <i>LAB</i></button>
+      <button data-tab="research" class="nav"><span>◧</span> 리서치 <i>RES</i></button>
       <button data-tab="events" class="nav"><span>▦</span> 이벤트 캘린더</button>
       <button data-tab="data" class="nav"><span>◉</span> 데이터 상태</button>
       <button data-tab="settings" class="nav"><span></span> 모델 설정</button>
-    </nav>
-
-    <div class="nav-label" style="margin-top:20px">2027 OUTLOOK</div>
-    <nav aria-label="2027 연간전망 리포트">
-      <a href="./krw-2027-outlook.html" class="nav"><span>▪</span> 원화 전망 <i>KRW</i></a>
-      <a href="./ust-2027-outlook.html" class="nav"><span>▪</span> 미국 전망 <i>UST</i></a>
-      <a href="./global-2027-outlook.html" class="nav"><span>▪</span> 주요국 전망 <i>EX-US</i></a>
-      <a href="./credit-2027-outlook.html" class="nav"><span>▪</span> 크레딧 전망 <i>CREDIT</i></a>
     </nav>
 
     <div class="sidebar-bottom">
@@ -665,6 +728,6 @@
   <div id="toast" role="status"></div>
   <dialog id="position-dialog" aria-label="포지션 입력"></dialog>
 
-  <script type="module" src="./app.js?v=43"></script>
+  <script type="module" src="./app.js?v=44"></script>
 </body>
 </html>

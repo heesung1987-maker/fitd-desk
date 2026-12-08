@@ -1,0 +1,139 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-12-08T16:25:26.221043+09:00",
+  "items": [
+    {
+      "id": "outlook_2027_ust",
+      "category": "OUTLOOK",
+      "event_type": "OUTLOOK",
+      "title": "2027 미국 매크로 & 미국채(UST) 연간전망 종합",
+      "date": "2026-11-25",
+      "event_date": "2027-01-01",
+      "author": "FITD Desk",
+      "stance": "NEUTRAL",
+      "tags": [
+        "UST",
+        "미국채",
+        "연준",
+        "2027전망",
+        "Macro"
+      ],
+      "summary": "2027년 미국 성장·물가 경로, 연준 통화정책 경로 및 미국채 커브(2Y/5Y/10Y/30Y) 연간 전략 전망 종합 리포트입니다.",
+      "consensus": "",
+      "house_view": "",
+      "scenarios": {
+        "hawkish": "",
+        "base": "",
+        "dovish": ""
+      },
+      "body_md": "",
+      "file_url": "./ust-2027-outlook.html",
+      "file_name": "ust-2027-outlook.html",
+      "file_type": "html",
+      "pinned": true,
+      "builtin": true,
+      "created_at": "2026-11-25T12:59:54+09:00",
+      "updated_at": "2026-11-25T12:59:54+09:00"
+    },
+    {
+      "id": "outlook_2027_krw",
+      "category": "OUTLOOK",
+      "event_type": "OUTLOOK",
+      "title": "2027 원화채(KRW) 연간전망",
+      "date": "2026-11-25",
+      "event_date": "2027-01-01",
+      "author": "FITD Desk",
+      "stance": "NEUTRAL",
+      "tags": [
+        "KRW",
+        "원화채",
+        "한은",
+        "BOK",
+        "2027전망"
+      ],
+      "summary": "2027년 한국 경기·물가, 한국은행 기준금리 경로 및 국고채(KTB) 수급·커브 전망 리포트입니다.",
+      "consensus": "",
+      "house_view": "",
+      "scenarios": {
+        "hawkish": "",
+        "base": "",
+        "dovish": ""
+      },
+      "body_md": "",
+      "file_url": "./krw-2027-outlook.html",
+      "file_name": "krw-2027-outlook.html",
+      "file_type": "html",
+      "pinned": true,
+      "builtin": true,
+      "created_at": "2026-11-25T12:59:54+09:00",
+      "updated_at": "2026-11-25T12:59:54+09:00"
+    },
+    {
+      "id": "outlook_2027_global",
+      "category": "OUTLOOK",
+      "event_type": "OUTLOOK",
+      "title": "2027 주요국(Global Ex-US) 매크로 & 국채 연간전망",
+      "date": "2026-11-25",
+      "event_date": "2027-01-01",
+      "author": "FITD Desk",
+      "stance": "NEUTRAL",
+      "tags": [
+        "EX-US",
+        "유로존",
+        "독일분트",
+        "일본JGB",
+        "영국길트",
+        "2027전망"
+      ],
+      "summary": "유로존(ECB·분트), 일본(BOJ·JGB), 영국(BOE·길트), 호주·캐나다 등 미국 외 주요국 매크로 및 금리 전망 리포트입니다.",
+      "consensus": "",
+      "house_view": "",
+      "scenarios": {
+        "hawkish": "",
+        "base": "",
+        "dovish": ""
+      },
+      "body_md": "",
+      "file_url": "./global-2027-outlook.html",
+      "file_name": "global-2027-outlook.html",
+      "file_type": "html",
+      "pinned": true,
+      "builtin": true,
+      "created_at": "2026-11-25T12:59:54+09:00",
+      "updated_at": "2026-11-25T12:59:54+09:00"
+    },
+    {
+      "id": "outlook_2027_credit",
+      "category": "OUTLOOK",
+      "event_type": "OUTLOOK",
+      "title": "2027 미국 크레딧(US Credit) 연간전망 종합",
+      "date": "2026-11-25",
+      "event_date": "2027-01-01",
+      "author": "FITD Desk",
+      "stance": "NEUTRAL",
+      "tags": [
+        "CREDIT",
+        "IG",
+        "HY",
+        "크레딧스프레드",
+        "2027전망"
+      ],
+      "summary": "2027년 미국 투자등급(IG) 및 하이일드(HY) 크레딧 스프레드, 발행 수급 및 섹터 전략 전망 리포트입니다.",
+      "consensus": "",
+      "house_view": "",
+      "scenarios": {
+        "hawkish": "",
+        "base": "",
+        "dovish": ""
+      },
+      "body_md": "",
+      "file_url": "./credit-2027-outlook.html",
+      "file_name": "credit-2027-outlook.html",
+      "file_type": "html",
+      "pinned": true,
+      "builtin": true,
+      "created_at": "2026-11-25T12:59:54+09:00",
+      "updated_at": "2026-11-25T12:59:54+09:00"
+    }
+  ]
+}

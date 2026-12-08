@@ -3,6 +3,7 @@ import { configureTreasury, renderTreasury } from './treasury.js?v=17';
 import { configureMomentum, renderMomentum as renderMomentumView } from './momentum.js?v=22';
 import { configureHoldings, renderHoldings, openHoldingDialog } from './holdings.js?v=16';
 import { configureMomentumStrategy, renderMomentumStrategy } from './momentum-strategy.js?v=42';
+import { configureResearch, renderResearch } from './research.js?v=1';
 import {
   renderRangeControls,
   bindRangeControls,
@@ -57,6 +58,8 @@ let tab = location.hash.startsWith('#treasury')
   ? 'mom_strategy'
   : location.hash === '#book'
   ? 'book'
+  : location.hash === '#research'
+  ? 'research'
   : location.hash.startsWith('#momentum')
   ? 'momentum'
   : 'rv';
@@ -398,6 +401,12 @@ const titles = {
     '금리 A/B와 선물·CTA 결합 연구의 진입 계획 및 연도별 성과를 확인합니다.',
     'Momentum',
   ],
+  research: [
+    'FITD RESEARCH HUB · OUTLOOK · PREVIEW · REVIEW',
+    '리서치 (Research)',
+    '2027 연간전망과 주요 이벤트(CPI · NFP · FOMC 등) 프리뷰·리뷰 자료를 업로드하고 한눈에 열람합니다.',
+    'Research',
+  ],
   events: [
     'EVENT CALENDAR',
     '이벤트 캘린더',
@@ -422,10 +431,11 @@ function setTab(t) {
   tab = t;
   if (t === 'book') history.replaceState(null, '', '#book');
   else if (t === 'mom_strategy') history.replaceState(null, '', '#mom-strategy');
+  else if (t === 'research') history.replaceState(null, '', '#research');
   else if (t === 'momentum') {
     if (!location.hash.startsWith('#momentum')) history.replaceState(null, '', '#momentum');
   } else if (
-    (location.hash === '#book' || location.hash === '#mom-strategy' || location.hash === '#mom_strategy' || location.hash.startsWith('#momentum')) &&
+    (location.hash === '#book' || location.hash === '#mom-strategy' || location.hash === '#mom_strategy' || location.hash === '#research' || location.hash.startsWith('#momentum')) &&
     t !== 'treasury'
   ) {
     history.replaceState(null, '', '#' + t);
@@ -461,6 +471,7 @@ function render() {
     mom_strategy: () => renderMomentumStrategy($('#view')),
     book: renderBook,
     momentum: renderMomentum,
+    research: () => renderResearch($('#view')),
     events: renderEvents,
     data: renderData,
     settings: renderSettings,
@@ -1494,6 +1505,7 @@ $('#export').onclick = async () => {
 configureHoldings({ getState: () => state, api, toast, onChange: load, setTab });
 configureMomentumStrategy({ getState: () => state, api, toast, onChange: load, setTab });
 configureMomentum({ getState: () => state, api, toast, onChange: load });
+configureResearch({ getState: () => state, api, toast, onChange: load, setTab });
 configureTreasury({ getState: () => state, setTab, api, onChange: load, toast });
 
 setTab(tab);
