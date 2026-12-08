@@ -1359,9 +1359,9 @@ function renderCockpit(data, s, scaleMul) {
             <thead>
               <tr>
                 <th>종목 / 월물</th>
+                <th>진입 → 실시간 · 8σ 손절 게이지 (최고점 0σ ← 현재 → 손절 8σ)</th>
                 <th class="number">추세 / 롤캐리</th>
-                <th class="number">최종신호 (HRP)</th>
-                <th class="number">BBG가 (등락)</th>
+                <th class="number">신호 (HRP)</th>
                 <th class="number">목표 계약</th>
                 <th>상태</th>
               </tr>
@@ -1376,13 +1376,50 @@ function renderCockpit(data, s, scaleMul) {
                     ? `<b class="${clsVal(r.s_ms)}">${fmtSigned(r.s_ms, 2)}</b> / <b class="${clsVal(r.s_carry)}">${fmtSigned(r.s_carry, 2)}</b><div class="pair-sub">F−B ${r.fb_spread != null ? fmtSigned(r.fb_spread, 3) : '—'} (${r.agree}/6)</div>`
                     : `<b class="${clsVal(r.cta)}">${fmtSigned(r.cta, 2)}</b> <span class="muted">(${r.agree}/6)</span>`;
                   const hrpCell = isA2
-                    ? `<b class="${clsVal(r.s_band)}">${fmtSigned(r.s_band, 2)}</b> <span class="muted">(${fmtNum((r.hrp_w || 0) * 100, 1)}%)</span><div class="pair-sub">${r.held_buffer ? '10% 버퍼 유지' : '밴드 갱신 ' + esc(fmtMd(r.last_band_dt || ''))}</div>`
+                    ? `<b class="${clsVal(r.s_band)}">${fmtSigned(r.s_band, 2)}</b> <span class="muted">(${fmtNum((r.hrp_w || 0) * 100, 1)}%)</span><div class="pair-sub">${r.held_buffer ? '10% 버퍼 유지' : '갱신 ' + esc(fmtMd(r.last_band_dt || ''))}</div>`
                     : `<span class="muted">${op ? `${esc(op.side)} (${op.hd}d)` : '관망'}</span>`;
+                  let gaugeCell = `<div style="font-size:11px;">실시간 <b>${fmtFutPx(r.cid, r.live_px, 3)}</b> <span class="muted">(${fmtSigned(r.chg_bp, 1)}bp)</span></div>`;
+                  if (op && op.entry_fut_px != null && op.stop_fut_px != null) {
+                    const bandSig = Number(op.stop_band_sig || 8.0);
+                    const pbSig = Math.max(0, Number(op.pullback_sig ?? 0));
+                    const remSig = Number(op.dist_stop_sig ?? (bandSig - pbSig));
+                    const remBp = Number(op.dist_stop_bp ?? 0);
+                    const pnlBp = Number(op.pnl_from_entry_bp ?? 0);
+                    const pct = Math.min(100, Math.max(4, (pbSig / bandSig) * 100));
+                    const gcol =
+                      remSig <= 0.5
+                        ? '#dc2626'
+                        : remSig <= 2.0
+                        ? '#d97706'
+                        : pnlBp >= 0 && remSig >= 3.5
+                        ? '#0d9488'
+                        : '#2563eb';
+                    const tip = [
+                      `${r.cid} ${op.side} (${op.entry_date || ''} 진입 · ${op.hd}일)`,
+                      `진입 환산가(롤조정): ${fmtFutPx(r.cid, op.entry_fut_px, 3)} (${fmtNum(op.entry_fut_px, 4)})`,
+                      `최고 유리점(Best): ${fmtFutPx(r.cid, op.best_fut_px, 3)} (${fmtNum(op.best_fut_px, 4)})`,
+                      `실시간 BBG가: ${fmtFutPx(r.cid, r.live_px, 3)} (${fmtNum(r.live_px, 4)} · 금일 ${fmtSigned(r.chg_bp, 1)}bp)`,
+                      `8σ 트레일 손절선: ${fmtFutPx(r.cid, op.stop_fut_px, 3)} (고점대비 ${fmtNum(pbSig, 2)}σ 반등 · 여유 ${fmtSigned(remSig, 1)}σ / ${fmtSigned(remBp, 1)}bp)`,
+                      `※ A2 실제 청산은 복합신호(S_band) 0 교차 기준이며, 8σ 트레일은 리스크 모니터링 참고선입니다.`,
+                    ].join('\n');
+                    gaugeCell = `<div title="${esc(tip)}" style="min-width:195px;">
+                      <div style="font-size:11px;white-space:nowrap;">
+                        진입 ${fmtFutPx(r.cid, op.entry_fut_px, 3)} → <b style="color:${gcol};">실시간 ${fmtFutPx(r.cid, r.live_px, 3)}</b>
+                        <span class="${clsVal(pnlBp)}" style="font-weight:700;margin-left:2px;">(${fmtSigned(pnlBp, 0)}bp)</span>
+                      </div>
+                      <div style="height:5px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:3px;max-width:190px;">
+                        <div style="width:${pct.toFixed(0)}%;height:100%;background:${gcol};"></div>
+                      </div>
+                      <div class="pair-sub" style="margin-top:2px;white-space:nowrap;">
+                        손절(8σ) <b>${fmtFutPx(r.cid, op.stop_fut_px, 3)}</b> · <span style="color:${remSig <= 1.5 ? gcol : 'var(--muted)'};font-weight:${remSig <= 1.5 ? '700' : '500'};">${remSig <= 0 ? '기준선 도달' : `여유 ${fmtNum(remSig, 1)}σ (${fmtSigned(remBp, 0)}bp)`}</span>
+                      </div>
+                    </div>`;
+                  }
                   return `<tr>
-                    <td><b>${esc(r.cid)}</b> <span class="muted">${esc(r.contract || '')}</span><div class="pair-sub">${op ? `${esc(op.side)} · ${op.hd}일 유지` : '중립'}</div></td>
+                    <td><b>${esc(r.cid)}</b> <span class="muted">${esc(r.contract || '')}</span><div class="pair-sub">${op ? `${esc(op.side)} · ${esc(fmtMd(op.entry_date || ''))} (${op.hd}d)` : '중립'}</div><div class="pair-sub ${clsVal(-(r.chg_bp || 0))}">금일 ${fmtSigned(r.chg_bp, 1)}bp</div></td>
+                    <td>${gaugeCell}</td>
                     <td class="number">${sigCell}</td>
                     <td class="number">${hrpCell}</td>
-                    <td class="number" title="십진수 ${fmtNum(r.live_px, 4)}">${fmtFutPx(r.cid, r.live_px, 3)}<div class="pair-sub ${clsVal(-(r.chg_bp || 0))}">${fmtSigned(r.chg_bp, 1)}bp</div></td>
                     <td class="number"><b class="${clsVal(tgtCt)}">${tgtCt ? fmtSigned(tgtCt, 0) + ' ct' : '—'}</b></td>
                     <td>${liveStatusPill(r.live_status)}</td>
                   </tr>`;
