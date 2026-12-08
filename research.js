@@ -286,6 +286,7 @@ function openResearchModal(existingItem = null, presetKey = null) {
   };
 
   let uploadedFile = null; // { file_name, file_mime, file_b64, size }
+  let fileReadPromise = null;
 
   const tagsStr = Array.isArray(init.tags) ? init.tags.join(', ') : (init.tags || '');
   const sc = init.scenarios || { hawkish: '', base: '', dovish: '' };
@@ -314,14 +315,12 @@ function openResearchModal(existingItem = null, presetKey = null) {
 
     <!-- FILE DROP ZONE -->
     <div id="res-dropzone" style="border:1.5px dashed var(--line);border-radius:10px;padding:12px 14px;background:var(--panel2);margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;cursor:pointer;">
-      <div style="font-size:12px;">
-        <b id="res-file-label">${existingItem?.file_name ? `현재 첨부: ${esc(existingItem.file_name)} (새 파일 선택 시 교체 및 자동 분석)` : '파일을 드래그하거나 클릭하여 첨부 (PPTX · PDF 자동 차트/요약 분석 · HTML · MD · 이미지 · 최대 15MB)'}</b>
-        <div class="muted" style="font-size:11px;margin-top:2px;">PPTX·PDF는 제목/요약을 비워도 핵심 내용·차트·표를 자동 분석해 채워줍니다.</div>
+      <div style="font-size:12px;flex:1;min-width:220px;">
+        <b id="res-file-label">${existingItem?.file_name ? `현재 첨부: ${esc(existingItem.file_name)} (새 파일 선택 시 교체 및 자동 분석)` : '파일을 드래그하거나 이 영역을 클릭하여 첨부 (PPTX · PDF 자동 분석 · HTML · MD · 이미지 · 최대 40MB)'}</b>
+        <div id="res-file-sub" class="muted" style="font-size:11px;margin-top:2px;">PPTX·PDF 첨부 시 슬라이드 핵심내용·표·차트가 자동 추출됩니다.</div>
       </div>
-      <label class="btn quiet" style="padding:5px 10px;font-size:11.5px;cursor:pointer;margin:0;">
-        파일 선택
-        <input id="res-file-input" type="file" accept=".pptx,.pdf,.html,.htm,.md,.markdown,.txt,.png,.jpg,.jpeg,.webp,.docx,.xlsx" style="display:none;">
-      </label>
+      <button type="button" id="res-pick-btn" class="btn primary" style="padding:5px 11px;font-size:11.5px;margin:0;">파일 선택</button>
+      <input id="res-file-input" type="file" accept=".pptx,.ppt,.pdf,.html,.htm,.md,.markdown,.txt,.png,.jpg,.jpeg,.webp,.docx,.xlsx" style="display:none;">
     </div>
 
     <div class="form-grid" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;">
@@ -411,53 +410,77 @@ function openResearchModal(existingItem = null, presetKey = null) {
 
   const handleFile = (file) => {
     if (!file) return;
-    if (file.size > 15 * 1024 * 1024) {
-      const er = $('#res-form-err');
-      er.textContent = '파일 크기가 15MB를 초과합니다.';
+    const er = $('#res-form-err');
+    if (file.size > 40 * 1024 * 1024) {
+      er.textContent = '파일 크기가 40MB를 초과합니다.';
       er.hidden = false;
       return;
     }
-    $('#res-form-err').hidden = true;
+    er.hidden = true;
     const ext = (file.name.split('.').pop() || '').toLowerCase();
-    const reader = new FileReader();
-    reader.onload = () => {
-      uploadedFile = {
-        file_name: file.name,
-        file_mime: file.type || '',
-        file_b64: String(reader.result || ''),
-        size: file.size,
-      };
-      $('#res-file-label').textContent = `첨부 준비 완료: ${file.name} (${fmtSize(file.size)})`;
-      if (!$('#res-title').value.trim()) {
-        $('#res-title').value = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
-      }
-      // If HTML or MD/TXT, inspect text to auto-populate title/body
-      if (['html', 'htm', 'md', 'markdown', 'txt'].includes(ext)) {
-        const txtReader = new FileReader();
-        txtReader.onload = () => {
-          const text = String(txtReader.result || '');
-          if (ext === 'html' || ext === 'htm') {
-            const m = text.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
-            if (m && m[1].trim()) $('#res-title').value = m[1].trim();
-          } else if (!$('#res-body').value.trim()) {
-            $('#res-body').value = text;
-          }
+    const lbl = $('#res-file-label');
+    const sub = $('#res-file-sub');
+    const dzBox = $('#res-dropzone');
+    lbl.textContent = `파일 읽는 중: ${file.name} (${fmtSize(file.size)})...`;
+    sub.textContent = '잠시만 기다려 주세요...';
+    uploadedFile = null;
+
+    fileReadPromise = new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('파일을 읽지 못했습니다.'));
+      reader.onload = () => {
+        uploadedFile = {
+          file_name: file.name,
+          file_mime: file.type || '',
+          file_b64: String(reader.result || ''),
+          size: file.size,
         };
-        txtReader.readAsText(file, 'utf-8');
-      }
-    };
-    reader.readAsDataURL(file);
+        dzBox.style.borderColor = '#0d9488';
+        dzBox.style.background = 'rgba(13,148,136,0.08)';
+        lbl.innerHTML = `<span style="color:#0f766e;">✓ 첨부 준비 완료: ${esc(file.name)} (${fmtSize(file.size)})</span>`;
+        sub.textContent =
+          ext === 'pptx' || ext === 'pdf'
+            ? '등록 버튼을 누르면 슬라이드/페이지별 핵심 내용 · 표 · 차트가 자동 분석됩니다.'
+            : ext === 'ppt'
+            ? '구형 .ppt 파일은 PowerPoint에서 .pptx로 저장 후 올리시면 자동 차트 분석이 지원됩니다.'
+            : '등록 버튼을 누르면 파일이 저장되고 클라우드에 동기화됩니다.';
+        if (!$('#res-title').value.trim()) {
+          $('#res-title').value = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
+        }
+        if (['html', 'htm', 'md', 'markdown', 'txt'].includes(ext)) {
+          const txtReader = new FileReader();
+          txtReader.onload = () => {
+            const text = String(txtReader.result || '');
+            if (ext === 'html' || ext === 'htm') {
+              const m = text.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+              if (m && m[1].trim()) $('#res-title').value = m[1].trim();
+            } else if (!$('#res-body').value.trim()) {
+              $('#res-body').value = text;
+            }
+          };
+          txtReader.readAsText(file, 'utf-8');
+        }
+        resolve(uploadedFile);
+      };
+      reader.readAsDataURL(file);
+    });
   };
 
   const dz = $('#res-dropzone');
   const fi = $('#res-file-input');
+  const pickBtn = $('#res-pick-btn');
+  pickBtn.onclick = (e) => {
+    e.stopPropagation();
+    fi.click();
+  };
+  dz.onclick = () => fi.click();
   fi.onchange = () => handleFile(fi.files?.[0]);
   dz.ondragover = (e) => {
     e.preventDefault();
     dz.style.borderColor = '#2563eb';
   };
   dz.ondragleave = () => {
-    dz.style.borderColor = 'var(--line)';
+    dz.style.borderColor = uploadedFile ? '#0d9488' : 'var(--line)';
   };
   dz.ondrop = (e) => {
     e.preventDefault();
@@ -492,11 +515,15 @@ function openResearchModal(existingItem = null, presetKey = null) {
     const er = $('#res-form-err');
     const origTxt = btn.textContent;
     btn.disabled = true;
-    btn.textContent = uploadedFile && /\.(pptx|pdf)$/i.test(uploadedFile.file_name || '')
-      ? '업로드 및 핵심내용·차트 자동 분석 중...'
-      : '저장 중...';
     er.hidden = true;
     try {
+      if (fileReadPromise) {
+        btn.textContent = '파일 로딩 대기 중...';
+        await fileReadPromise;
+      }
+      btn.textContent = uploadedFile && /\.(pptx|pdf)$/i.test(uploadedFile.file_name || '')
+        ? '업로드 및 핵심내용·차트 자동 분석 중...'
+        : '저장 중...';
       const payload = {
         action: isEdit ? 'update' : 'create',
         id: existingItem?.id,
