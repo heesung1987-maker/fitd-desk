@@ -487,7 +487,7 @@
           if (urlStr.indexOf('/api/research') === 0 && method === 'POST') {
             var resBody = {};
             try { resBody = init && init.body ? JSON.parse(init.body) : {}; } catch (e) {}
-            return tryLocalBridge(urlStr, init, 4000).catch(function() {
+            return tryLocalBridge(urlStr, init, 30000).catch(function() {
               // Browser-local fallback when opened on GitHub Pages without local desk server
               var k = 'fitd-local-research';
               var loc = [];
@@ -728,6 +728,6 @@
   <div id="toast" role="status"></div>
   <dialog id="position-dialog" aria-label="포지션 입력"></dialog>
 
-  <script type="module" src="./app.js?v=44"></script>
+  <script type="module" src="./app.js?v=45"></script>
 </body>
 </html>

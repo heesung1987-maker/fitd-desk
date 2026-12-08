@@ -309,18 +309,18 @@ function openResearchModal(existingItem = null, presetKey = null) {
       }
     </div>
     <p class="muted" style="font-size:12px;margin:0 0 12px;">
-      HTML · PDF · Markdown(.md) · TXT · 이미지 · Office 파일을 첨부하거나, 아래 프리뷰/리뷰 구조화 양식으로 바로 작성할 수 있습니다. 저장 시 <b>GitHub Pages에도 자동 배포</b>됩니다.
+      <b>PPTX · PDF</b> 파일을 올리면 <b>슬라이드별 핵심 내용 · 표 · 차트를 자동 추출</b>해 우측 화면에 시각화합니다. HTML · Markdown(.md) · 이미지 첨부 및 직접 작성도 지원하며 <b>GitHub Pages에 자동 배포</b>됩니다.
     </p>
 
     <!-- FILE DROP ZONE -->
     <div id="res-dropzone" style="border:1.5px dashed var(--line);border-radius:10px;padding:12px 14px;background:var(--panel2);margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;cursor:pointer;">
       <div style="font-size:12px;">
-        <b id="res-file-label">${existingItem?.file_name ? `현재 첨부: ${esc(existingItem.file_name)} (새 파일 선택 시 교체)` : '파일을 드래그하거나 클릭하여 첨부 (HTML · PDF · MD · TXT · 이미지 · DOCX/PPTX · 최대 15MB)'}</b>
-        <div class="muted" style="font-size:11px;margin-top:2px;">HTML 파일은 제목을 자동 추출하고, MD/TXT 파일은 본문 편집기로 자동 불러옵니다.</div>
+        <b id="res-file-label">${existingItem?.file_name ? `현재 첨부: ${esc(existingItem.file_name)} (새 파일 선택 시 교체 및 자동 분석)` : '파일을 드래그하거나 클릭하여 첨부 (PPTX · PDF 자동 차트/요약 분석 · HTML · MD · 이미지 · 최대 15MB)'}</b>
+        <div class="muted" style="font-size:11px;margin-top:2px;">PPTX·PDF는 제목/요약을 비워도 핵심 내용·차트·표를 자동 분석해 채워줍니다.</div>
       </div>
       <label class="btn quiet" style="padding:5px 10px;font-size:11.5px;cursor:pointer;margin:0;">
         파일 선택
-        <input id="res-file-input" type="file" accept=".html,.htm,.pdf,.md,.markdown,.txt,.png,.jpg,.jpeg,.webp,.docx,.xlsx,.pptx" style="display:none;">
+        <input id="res-file-input" type="file" accept=".pptx,.pdf,.html,.htm,.md,.markdown,.txt,.png,.jpg,.jpeg,.webp,.docx,.xlsx" style="display:none;">
       </label>
     </div>
 
@@ -490,7 +490,11 @@ function openResearchModal(existingItem = null, presetKey = null) {
     e.preventDefault();
     const btn = $('#res-submit');
     const er = $('#res-form-err');
+    const origTxt = btn.textContent;
     btn.disabled = true;
+    btn.textContent = uploadedFile && /\.(pptx|pdf)$/i.test(uploadedFile.file_name || '')
+      ? '업로드 및 핵심내용·차트 자동 분석 중...'
+      : '저장 중...';
     er.hidden = true;
     try {
       const payload = {
@@ -524,13 +528,18 @@ function openResearchModal(existingItem = null, presetKey = null) {
       d.close();
       if (res?.item?.id) selectedId = res.item.id;
       catalog = null;
-      ctx.toast(isEdit ? '리서치 자료를 수정했습니다.' : '리서치 자료를 등록했습니다. (클라우드 자동 동기화)');
+      const an = res?.item?.analysis;
+      const anMsg = an && !an.error
+        ? ` (자동 분석 완료: ${an.analyzed_pages || 0}p · 차트 ${an.chart_count || 0}건 · 표 ${an.table_count || 0}건)`
+        : '';
+      ctx.toast((isEdit ? '리서치 자료를 수정했습니다.' : '리서치 자료를 등록했습니다.') + anMsg);
       await renderResearch($('#view'));
     } catch (err) {
       er.textContent = err.message || '저장 실패';
       er.hidden = false;
     } finally {
       btn.disabled = false;
+      btn.textContent = origTxt;
     }
   };
 
@@ -599,6 +608,135 @@ function renderSpotlight(items) {
         })
         .join('')}
     </div>
+  </div>`;
+}
+
+function openChartLightbox(url, caption) {
+  const d = $('#position-dialog');
+  if (!d) return;
+  d.innerHTML = `<div style="max-width:960px;width:92vw;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;">
+      <b style="font-size:14px;">${esc(caption || '차트 확대 보기')}</b>
+      <div style="display:flex;gap:6px;">
+        <a href="${esc(url)}" target="_blank" rel="noopener" class="btn quiet" style="padding:4px 10px;font-size:11.5px;text-decoration:none;">새 창 열기 ↗</a>
+        <button type="button" id="res-lb-close" class="btn primary" style="padding:4px 12px;font-size:11.5px;">닫기</button>
+      </div>
+    </div>
+    <div style="background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center;">
+      <img src="${esc(url)}" alt="${esc(caption || '')}" style="max-width:100%;max-height:78vh;object-fit:contain;border-radius:6px;">
+    </div>
+  </div>`;
+  $('#res-lb-close').onclick = () => d.close();
+  d.showModal();
+}
+
+function renderAutoAnalysisView(item) {
+  const an = item?.analysis;
+  if (!an) return '';
+  if (an.error) {
+    return `<div style="padding:10px 14px;border-radius:9px;background:rgba(220,38,38,0.08);border:1px solid rgba(220,38,38,0.28);font-size:12px;color:#b91c1c;">
+      <b>자동 분석 오류:</b> ${esc(an.error)}
+    </div>`;
+  }
+  const unit = an.source_type === 'pptx' ? '슬라이드' : '페이지';
+  const takeaways = Array.isArray(an.key_takeaways) ? an.key_takeaways : [];
+  const charts = Array.isArray(an.charts) ? an.charts : [];
+  const sections = Array.isArray(an.sections) ? an.sections : [];
+
+  const takeawaysHtml = takeaways.length
+    ? `<div style="padding:12px 14px;border-radius:10px;background:rgba(13,148,136,0.07);border:1px solid rgba(13,148,136,0.28);">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:7px;flex-wrap:wrap;">
+          <span style="font-size:11.5px;font-weight:900;color:#0f766e;">✦ 자동 추출 핵심 내용 (KEY TAKEAWAYS)</span>
+          <span class="muted" style="font-size:11px;">${an.analyzed_pages || 0}/${an.total_pages || 0} ${unit} · 차트 ${an.chart_count || 0}건 · 표 ${an.table_count || 0}건</span>
+        </div>
+        <ol style="margin:0;padding-left:18px;font-size:12.5px;line-height:1.62;color:var(--ink);">
+          ${takeaways.map((t) => `<li style="margin:3px 0;">${esc(t)}</li>`).join('')}
+        </ol>
+      </div>`
+    : '';
+
+  const chartsGalleryHtml = charts.length
+    ? `<div style="border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--panel2);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;">
+          <b style="font-size:12.5px;color:var(--ink);">추출된 핵심 차트 · 비주얼 (${charts.length}건 · 클릭하여 확대)</b>
+          <span class="muted" style="font-size:11px;">${an.source_type === 'pptx' ? '네이티브 PPT 차트 + 삽입 차트' : 'PDF 차트 이미지 + 시각화 페이지'}</span>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px;">
+          ${charts
+            .map(
+              (c) => `<div class="res-chart-zoom" data-url="${esc(c.url)}" data-cap="${esc(`${unit} ${c.slide} · ${c.title || ''}`)}"
+                style="cursor:pointer;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#fff;transition:transform 0.12s;">
+                <div style="padding:5px 9px;background:var(--panel);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11px;">
+                  <b style="color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(c.title || `${unit} ${c.slide}`)}</b>
+                  <span class="muted" style="white-space:nowrap;">${unit} ${c.slide}</span>
+                </div>
+                <div style="padding:6px;text-align:center;background:#fff;">
+                  <img src="${esc(c.url)}" alt="${esc(c.title || '')}" loading="lazy" style="max-width:100%;max-height:260px;object-fit:contain;display:block;margin:0 auto;">
+                </div>
+              </div>`
+            )
+            .join('')}
+        </div>
+      </div>`
+    : '';
+
+  const sectionsHtml = sections.length
+    ? `<div style="display:flex;flex-direction:column;gap:10px;">
+        <div style="font-size:12px;font-weight:800;color:var(--muted);">${unit}별 상세 내용 · 표 (${sections.length}${unit})</div>
+        ${sections
+          .map((sec) => {
+            const hasContent = (sec.bullets && sec.bullets.length) || (sec.tables && sec.tables.length) || (sec.charts && sec.charts.length);
+            if (!hasContent && !sec.title) return '';
+            const tblHtml = (sec.tables || [])
+              .map(
+                (tbl) => `<div class="table-scroll" style="margin-top:8px;">
+                  <table class="wide-table" style="font-size:11.5px;">
+                    <thead><tr>${tbl[0].map((c) => `<th style="white-space:normal;">${esc(c)}</th>`).join('')}</tr></thead>
+                    <tbody>${tbl
+                      .slice(1)
+                      .map((r) => `<tr>${r.map((c) => `<td style="white-space:normal;">${esc(c)}</td>`).join('')}</tr>`)
+                      .join('')}</tbody>
+                  </table>
+                </div>`
+              )
+              .join('');
+            const inlineChartsHtml = (sec.charts || []).length
+              ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;margin-top:8px;">
+                  ${sec.charts
+                    .map(
+                      (c) => `<div class="res-chart-zoom" data-url="${esc(c.url)}" data-cap="${esc(`${unit} ${sec.index} · ${c.title || sec.title}`)}"
+                        style="cursor:pointer;border:1px solid var(--line);border-radius:8px;padding:5px;background:#fff;text-align:center;">
+                        <img src="${esc(c.url)}" alt="${esc(c.title || '')}" loading="lazy" style="max-width:100%;max-height:210px;object-fit:contain;display:block;margin:0 auto;">
+                      </div>`
+                    )
+                    .join('')}
+                </div>`
+              : '';
+            return `<div style="border:1px solid var(--line);border-radius:10px;padding:11px 14px;background:var(--panel);">
+              <div style="display:flex;align-items:center;gap:7px;margin-bottom:6px;">
+                ${badge(`${unit === '슬라이드' ? 'S' : 'P'}${sec.index}`, { bg: 'rgba(37,99,235,0.11)', fg: '#1d4ed8', bd: 'rgba(37,99,235,0.28)' })}
+                <b style="font-size:13.2px;color:var(--ink);">${esc(sec.title)}</b>
+              </div>
+              ${
+                sec.bullets && sec.bullets.length
+                  ? `<ul style="margin:0;padding-left:18px;font-size:12.2px;line-height:1.58;color:var(--ink);">
+                      ${sec.bullets.map((b) => `<li style="margin:2px 0;">${esc(b)}</li>`).join('')}
+                    </ul>`
+                  : ''
+              }
+              ${tblHtml}
+              ${inlineChartsHtml}
+              ${sec.notes ? `<div class="muted" style="font-size:11px;margin-top:6px;padding-top:5px;border-top:1px dashed var(--line);"><b>발표 노트:</b> ${esc(sec.notes)}</div>` : ''}
+            </div>`;
+          })
+          .join('')}
+      </div>`
+    : '';
+
+  return `<div style="display:flex;flex-direction:column;gap:12px;">
+    ${takeawaysHtml}
+    ${chartsGalleryHtml}
+    ${sectionsHtml}
   </div>`;
 }
 
@@ -677,11 +815,20 @@ function renderReader(item) {
       </div>
       <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
         ${furl ? `<a href="${esc(furl)}" target="_blank" rel="noopener" class="btn quiet" style="padding:4px 9px;font-size:11.5px;text-decoration:none;">새 창 ↗</a>` : ''}
+        ${(ftype === 'pptx' || ftype === 'pdf') && !item._browser_local ? `<button type="button" class="btn quiet" id="res-analyze-btn" data-id="${esc(item.id)}" style="padding:4px 9px;font-size:11.5px;border-color:rgba(13,148,136,0.45);color:#0f766e;">${item.analysis ? '자동 재분석' : '핵심·차트 자동분석'}</button>` : ''}
         <button type="button" class="btn quiet" id="res-pin-btn" data-id="${esc(item.id)}" style="padding:4px 9px;font-size:11.5px;">${item.pinned ? '고정 해제' : '상단 고정'}</button>
         <button type="button" class="btn quiet" id="res-edit-btn" data-id="${esc(item.id)}" style="padding:4px 9px;font-size:11.5px;">수정</button>
         ${!item.builtin ? `<button type="button" class="btn quiet" id="res-del-btn" data-id="${esc(item.id)}" style="padding:4px 9px;font-size:11.5px;color:#dc2626;">삭제</button>` : ''}
       </div>
     </div>
+
+    ${
+      item._browser_local && (ftype === 'pptx' || ftype === 'pdf')
+        ? `<div style="padding:10px 13px;border-radius:9px;background:rgba(217,119,6,0.11);border:1px solid rgba(217,119,6,0.35);font-size:12px;color:#b45309;line-height:1.5;">
+            <b>브라우저 임시 저장 상태:</b> 현재 로컬 데스크 서버(<code>localhost:8090</code>)에 연결되지 않아 자동 분석이 생략되었습니다. 데스크 PC에서 <code>http://localhost:8090/#research</code>(또는 로컬 서버가 켜진 상태의 GitHub Pages)에서 다시 올리시면 <b>슬라이드 핵심 내용 · 표 · 차트가 자동 추출</b>되어 모든 PC에 공유됩니다.
+          </div>`
+        : ''
+    }
 
     <!-- EXECUTIVE BRIEF BOX (SUMMARY / CONSENSUS VS HOUSE VIEW / SCENARIOS) -->
     ${
@@ -730,6 +877,9 @@ function renderReader(item) {
           </div>`
         : ''
     }
+
+    <!-- AUTO-EXTRACTED PPTX / PDF ANALYSIS (TAKEAWAYS + CHART GALLERY + SLIDE CARDS) -->
+    ${renderAutoAnalysisView(item)}
 
     <!-- MARKDOWN BODY -->
     ${
@@ -926,6 +1076,31 @@ export async function renderResearch(target) {
       }
     };
   }
+  const analyzeBtn = target.querySelector('#res-analyze-btn');
+  if (analyzeBtn) {
+    analyzeBtn.onclick = async () => {
+      analyzeBtn.disabled = true;
+      analyzeBtn.textContent = '분석 중...';
+      try {
+        const res = await ctx.api('/api/research', { action: 'analyze', id: analyzeBtn.dataset.id });
+        catalog = null;
+        const an = res?.item?.analysis;
+        ctx.toast(
+          an && !an.error
+            ? `자동 분석 완료 (${an.analyzed_pages || 0}p · 차트 ${an.chart_count || 0}건 · 표 ${an.table_count || 0}건)`
+            : '자동 분석이 완료되었습니다.'
+        );
+        await renderResearch(target);
+      } catch (e) {
+        ctx.toast('자동 분석 실패: ' + e.message);
+      } finally {
+        analyzeBtn.disabled = false;
+      }
+    };
+  }
+  target.querySelectorAll('.res-chart-zoom').forEach((el) => {
+    el.onclick = () => openChartLightbox(el.dataset.url, el.dataset.cap);
+  });
   const editBtn = target.querySelector('#res-edit-btn');
   if (editBtn) {
     editBtn.onclick = () => {
