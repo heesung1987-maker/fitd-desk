@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updated_at": "2026-12-08T15:41:47+09:00",
-  "updated_by": "desk-server",
+  "updated_at": "2026-12-09T07:39:54.847Z",
+  "updated_by": "cloud-browser",
   "positions": [
     {
       "id": "pos_22d7cb40",
@@ -1005,7 +1005,7 @@
     {
       "id": "local_767cbfb0",
       "schema_version": 2,
-      "revision": 2,
+      "revision": 3,
       "pair_id": "CME_6B",
       "name": "GBP",
       "asset_class": "FX",
@@ -1027,14 +1027,14 @@
           "reason": "클라우드 브라우저 로컬 저장 포지션 (전사 공유 등록은 메인 데스크 PC에서 자동 동기화됩니다)"
         }
       ],
-      "leg1_size": 3950000,
+      "leg1_size": 5430000,
       "leg2_size": 0,
-      "current_leg1_size": 3950000,
+      "current_leg1_size": 5430000,
       "current_leg2_size": 0,
       "remaining_fraction": 1,
-      "entry_quote1": 1.3057,
+      "entry_quote1": 1.304392,
       "entry_quote2": null,
-      "average_entry_quote1": 1.3057,
+      "average_entry_quote1": 1.304392,
       "average_entry_quote2": null,
       "pnl": -17848.663552117687,
       "realized_pnl": 0,
@@ -1059,6 +1059,18 @@
           "unrealized_pnl": 0,
           "entry_y": 26.673929543185594,
           "entry_x": 0
+        },
+        {
+          "id": "pos_f37a4001:original",
+          "entry_date": "2026-12-09",
+          "entry_quote1": 1.3009,
+          "entry_quote2": null,
+          "leg1_size": 1480000,
+          "leg2_size": 0,
+          "contracts": null,
+          "entry_futures_px": null,
+          "remaining_fraction": 1,
+          "unrealized_pnl": 0
         }
       ],
       "events": [
@@ -1072,6 +1084,19 @@
           "remaining_fraction": 1,
           "notes": "2엔진 50/50 · GBP 체결",
           "created_at": "2026-12-01T04:08:33.654Z"
+        },
+        {
+          "type": "OPEN",
+          "trade_date": "2026-12-09",
+          "quote1": 1.3009,
+          "quote2": null,
+          "futures_px": null,
+          "contracts": null,
+          "leg1_size": 1480000,
+          "leg2_size": 0,
+          "remaining_fraction": 1,
+          "notes": "2엔진 50/50 · GBP 체결",
+          "created_at": "2026-12-09T07:39:54.846Z"
         }
       ],
       "history_points": [
@@ -1141,7 +1166,7 @@
           "source": "DAILY_CLOSE"
         }
       ],
-      "updated_at": "2026-12-02T05:04:06.022Z",
+      "updated_at": "2026-12-09T07:39:54.846Z",
       "entry_y": 26.673929543185594,
       "lot_marks": [
         {
