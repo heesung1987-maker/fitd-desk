@@ -162,7 +162,7 @@ function renderBondMainSvg(cid, rows, meta, mode, bookEntry = null) {
              <line x1="258" y1="-4" x2="276" y2="-4" stroke="#d97706" stroke-width="1.6" stroke-dasharray="5 3"/>
              <text x="281" y="0" fill="${ink}">MA60</text>
              ${entryPx !== null ? `<line x1="334" y1="-4" x2="352" y2="-4" stroke="#6366f1" stroke-width="1.5" stroke-dasharray="3 3"/><text x="357" y="0" fill="#4f46e5">모델 진입 ${esc(fmtFutPx(cid, entryPx, 2))}</text>` : ''}
-             ${stopPx !== null ? `<line x1="485" y1="-4" x2="503" y2="-4" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="4 2"/><text x="508" y="0" fill="#dc2626">8σ 손절 ${esc(fmtFutPx(cid, stopPx, 2))}</text>` : ''}
+             ${stopPx !== null ? `<line x1="485" y1="-4" x2="503" y2="-4" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="4 3"/><text x="508" y="0" fill="#64748b">8σ 참고 ${esc(fmtFutPx(cid, stopPx, 2))}</text>` : ''}
              ${bookPx !== null ? `<line x1="635" y1="-4" x2="653" y2="-4" stroke="#059669" stroke-width="1.9" stroke-dasharray="2 2"/><text x="658" y="0" fill="#059669">실보유 평단 ${esc(fmtFutPx(cid, bookPx, 2))}</text>` : ''}`
           : ''
       }
@@ -182,8 +182,8 @@ function renderBondMainSvg(cid, rows, meta, mode, bookEntry = null) {
     }
     ${
       stopPx !== null
-        ? `<line x1="${padL}" x2="${w - padR}" y1="${y(stopPx).toFixed(1)}" y2="${y(stopPx).toFixed(1)}" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="5 3"/>
-           <text x="${w - padR + 6}" y="${(y(stopPx) + 3.5).toFixed(1)}" fill="#dc2626" font-size="10.5" font-weight="800">손절 ${esc(fmtFutPx(cid, stopPx, 2))}</text>`
+        ? `<line x1="${padL}" x2="${w - padR}" y1="${y(stopPx).toFixed(1)}" y2="${y(stopPx).toFixed(1)}" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="5 3"/>
+           <text x="${w - padR + 6}" y="${(y(stopPx) + 3.5).toFixed(1)}" fill="#64748b" font-size="10" font-weight="700">참고 ${esc(fmtFutPx(cid, stopPx, 2))}</text>`
         : ''
     }
     ${
@@ -278,9 +278,9 @@ function renderRatesSection(tm, bookMap = {}) {
       const m = ratesMap[cid];
       const isSel = cid === selectedBond;
       const pnlBp = Number(m.pnl_from_entry_bp ?? 0);
-      const remSig = Number(m.dist_stop_sig ?? 8);
-      const sparkCol = remSig <= 1.0 ? '#dc2626' : remSig <= 2.2 ? '#d97706' : '#0d9488';
       const sBand = (m.s_band || []).at(-1);
+      const absS = Math.abs(Number(sBand ?? 0));
+      const sparkCol = absS < 0.10 ? '#dc2626' : absS < 0.20 ? '#d97706' : absS >= 0.40 ? '#0d9488' : '#2563eb';
       const sMs = (m.s_ms || []).at(-1);
       const sRc = (m.s_carry || []).at(-1);
       return `<button type="button" class="a4-trend-bond-card" data-bond="${esc(cid)}"
@@ -296,7 +296,7 @@ function renderRatesSection(tm, bookMap = {}) {
         <div style="margin:4px 0;">${renderMiniSparkline(m.px, sparkCol)}</div>
         <div style="display:flex;justify-content:space-between;font-size:10.8px;color:var(--muted);">
           <span>진입대비 <b class="${clsVal(pnlBp)}">${fmtSigned(pnlBp, 0)}bp</b></span>
-          <span>여유 <b style="color:${sparkCol};">${fmtNum(remSig, 1)}σ</b></span>
+          <span>신호강도 <b style="color:${sparkCol};">${fmtNum(absS, 2)}</b></span>
         </div>
         <div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);margin-top:3px;border-top:1px dashed var(--line);padding-top:3px;">
           <span>S <b class="${clsVal(sBand)}">${fmtSigned(sBand, 2)}</b> (${fmtSigned(sMs, 2)}/${fmtSigned(sRc, 2)})</span>
@@ -349,7 +349,7 @@ function renderRatesSection(tm, bookMap = {}) {
           ${rangeYldBp != null ? ` · 구간 금리변동 <b class="${clsVal(-rangeYldBp)}">${fmtSigned(rangeYldBp, 1)}bp</b>` : ''}
           ${cur.entry_fut_px != null ? ` · 모델진입 <b>${esc(fmtFutPx(selectedBond, cur.entry_fut_px, 2))}</b> (${esc(cur.entry_date || '')})` : ''}
           ${bookMap[selectedBond]?.entry_futures_px > 10 ? ` · <b style="color:#059669;">실보유 평단 ${esc(fmtFutPx(selectedBond, bookMap[selectedBond].entry_futures_px, 2))} (${bookMap[selectedBond].contracts || ''}ct)</b>` : ''}
-          ${cur.stop_fut_px != null ? ` · 8σ 손절 <b style="color:#dc2626;">${esc(fmtFutPx(selectedBond, cur.stop_fut_px, 2))}</b>` : ''}
+          ${cur.stop_fut_px != null ? ` · 8σ 참고선 <span class="muted"><b>${esc(fmtFutPx(selectedBond, cur.stop_fut_px, 2))}</b></span>` : ''}
         </div>
         ${renderRangeControls('a4_rates_trend', {
           presets: ['1M', '3M', '6M', 'YTD', '1Y'],

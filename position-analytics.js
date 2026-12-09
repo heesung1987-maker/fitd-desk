@@ -380,18 +380,17 @@ function buildUnifiedBook(stateObj, a4Data, ledgerObj) {
       const e1r = (le.e1_rows || []).find((x) => x.cid === cid);
       const op = e1r?.open;
       const isA2 = e1r?.model_type === 'A2_HRP_CARRY';
-      const remSig = isA2 ? Number(op?.dist_stop_sig ?? 8) : Number(op?.dist_exit_sig ?? 4);
-      const remBp = isA2 ? Number(op?.dist_stop_bp ?? 0) : Number(op?.dist_exit_bp ?? 0);
+      const absS = Math.abs(Number(e1r?.s_band ?? e1r?.cta ?? 0));
       if (!op) diag = { label: '모델 미보유', tone: 'amber', detail: 'E1 A2 모델 현재 중립(FLAT)' };
       else if (op.dir !== side1) diag = { label: '방향 괴리', tone: 'red', detail: `모델 ${op.side} vs 실보유 반대` };
-      else if (remSig <= 1.0) diag = { label: '8σ 손절 경계', tone: 'red', detail: `8σ 트레일 여유 ${fmtNum(remSig, 1)}σ (${fmtSigned(remBp, 0)}bp)` };
-      else if (remSig <= 2.0) diag = { label: '반등 주의', tone: 'amber', detail: `A2 S ${fmtSigned(e1r.s_band ?? e1r.cta, 2)} · 8σ 여유 ${fmtNum(remSig, 1)}σ` };
+      else if (isA2 && absS < 0.10) diag = { label: '신호 반전 임박', tone: 'red', detail: `A2 S ${fmtSigned(e1r.s_band, 2)} (청산 0.00 근접)` };
+      else if (isA2 && absS < 0.20) diag = { label: '신호 약화 주의', tone: 'amber', detail: `A2 S ${fmtSigned(e1r.s_band, 2)} · 감축 가능 구간` };
       else diag = {
         label: 'A2 정상 추세',
         tone: 'green',
         detail: isA2
-          ? `A2 S ${fmtSigned(e1r.s_band, 2)} (추세 ${fmtSigned(e1r.s_ms, 2)} / 캐리 ${fmtSigned(e1r.s_carry, 2)}) · HRP ${fmtNum((e1r.hrp_w || 0) * 100, 1)}% · 8σ 여유 ${fmtNum(remSig, 1)}σ`
-          : `CTA ${fmtSigned(e1r.cta, 2)} (${e1r.agree}/6) · 여유 ${fmtNum(remSig, 1)}σ`,
+          ? `A2 S ${fmtSigned(e1r.s_band, 2)} (추세 ${fmtSigned(e1r.s_ms, 2)} / 캐리 ${fmtSigned(e1r.s_carry, 2)}) · HRP ${fmtNum((e1r.hrp_w || 0) * 100, 1)}%`
+          : `CTA ${fmtSigned(e1r.cta, 2)} (${e1r.agree}/6)`,
       };
     } else if (cls === 'FX' && p.leg2) {
       const dRes = diagnoseFxPair(LEG_TO_CCY[p.leg1], LEG_TO_CCY[p.leg2], side1, side2, hd, totalUsd, le);
@@ -822,10 +821,10 @@ function buildModelPositions(a4Data) {
       mae_usd: Math.min(0, op.raw_pnl || 0),
       diag: {
         label: r.live_status === 'HOLD' ? 'A2 모델 정상' : (r.live_status || 'HOLD'),
-        tone: Number(op.dist_stop_sig ?? 8) <= 1.0 ? 'red' : r.live_status === 'NEW_ENTRY' ? 'blue' : 'green',
+        tone: Math.abs(Number(r.s_band ?? r.cta ?? 0)) < 0.10 ? 'red' : r.live_status === 'NEW_ENTRY' ? 'blue' : 'green',
         detail: r.model_type === 'A2_HRP_CARRY'
-          ? `A2 S ${fmtSigned(r.s_band, 2)} (HRP ${fmtNum((r.hrp_w || 0) * 100, 1)}%) · 8σ 여유 ${fmtNum(op.dist_stop_sig, 1)}σ`
-          : `CTA ${fmtSigned(r.cta, 2)} (${r.agree}/6) · 청산 여유 ${fmtNum(op.dist_exit_sig, 1)}σ`,
+          ? `A2 S ${fmtSigned(r.s_band, 2)} (HRP ${fmtNum((r.hrp_w || 0) * 100, 1)}%) · 청산선 0.00`
+          : `CTA ${fmtSigned(r.cta, 2)} (${r.agree}/6)`,
       },
       _is_model: true,
     });
@@ -1229,7 +1228,7 @@ function renderTechPanel(pos, stateObj, a4Data) {
     </svg>`;
 
     const isA2 = e1r?.model_type === 'A2_HRP_CARRY';
-    const remSig = Number(e1r?.open?.dist_stop_sig ?? 8);
+    const absS = Math.abs(Number(e1r?.s_band ?? e1r?.cta ?? 0));
     const maAlign = last.px > last.ma20 && last.ma20 > last.ma60 ? '정배열 (강세)' : (last.px < last.ma20 && last.ma20 < last.ma60 ? '역배열 (약세)' : '혼조 구간');
     techPills = [
       {
@@ -1237,8 +1236,8 @@ function renderTechPanel(pos, stateObj, a4Data) {
         v: e1r ? (isA2 ? `${fmtSigned(e1r.s_band, 2)} (${fmtSigned(e1r.s_ms, 2)} / ${fmtSigned(e1r.s_carry, 2)})` : `${fmtSigned(e1r.cta, 2)} (${e1r.agree}/6)`) : '—',
         tone: (e1r?.s_band ?? e1r?.cta) > 0 ? 'green' : (e1r?.s_band ?? e1r?.cta) < 0 ? 'red' : 'neutral',
       },
-      { k: isA2 ? 'HRP 리스크 비중' : '50D 채널 위치', v: isA2 ? `${fmtNum((e1r.hrp_w || 0) * 100, 1)}%` : `${fmtNum(chPosPct, 0)}%`, tone: 'blue' },
-      { k: '8σ 트레일 여유', v: e1r?.open?.dist_stop_sig != null ? `${fmtNum(remSig, 1)}σ (${fmtSigned(e1r.open.dist_stop_bp, 0)}bp)` : '—', tone: remSig <= 1.0 ? 'red' : remSig <= 2.0 ? 'amber' : 'green' },
+      { k: isA2 ? 'HRP 리스크 비중' : '50D 채널 위치', v: isA2 ? `${fmtNum((e1r.hrp_w || 0) * 100, 1)}%` : '—', tone: 'blue' },
+      { k: 'A2 청산 여유 (|S|)', v: e1r ? `${fmtNum(absS, 2)} / 0.00` : '—', tone: absS < 0.10 ? 'red' : absS < 0.20 ? 'amber' : 'green' },
       { k: 'MA20 / MA60 배열', v: maAlign, tone: maAlign.includes('정배열') ? 'green' : maAlign.includes('역배열') ? 'red' : 'amber' },
       { k: '20D 변동성', v: `${fmtNum(ft.vol20_bp, 1)} bp/일`, tone: 'dark' },
       { k: '실보유 평단 대비', v: pos.move_metric != null ? `${fmtSigned(pos.move_metric, 1)} bp` : '—', tone: (pos.move_metric || 0) >= 0 ? 'green' : 'red' },
