@@ -319,11 +319,22 @@
                 oldP.exit_date = newPos.entry_date;
                 oldP.current_leg1_size = 0;
                 oldP.current_leg2_size = 0;
+                if (Array.isArray(oldP.lots)) {
+                  oldP.lots.forEach(function(lt) { if (lt) lt.remaining_fraction = 0; });
+                }
                 if (oldP.momentum_meta) oldP.momentum_meta.contracts = 0;
                 if (addQty > oldQty + 1e-4) {
                   var exScale = (addQty - oldQty) / addQty;
                   newPos.leg1_size *= exScale; newPos.current_leg1_size *= exScale;
                   newPos.leg2_size *= exScale; newPos.current_leg2_size *= exScale;
+                  if (Array.isArray(newPos.lots)) {
+                    newPos.lots.forEach(function(lt) {
+                      if (!lt) return;
+                      lt.leg1_size = Number(lt.leg1_size || 0) * exScale;
+                      lt.leg2_size = Number(lt.leg2_size || 0) * exScale;
+                      if (lt.contracts) lt.contracts = Math.max(1, Math.round(Number(lt.contracts) * exScale));
+                    });
+                  }
                   if (newPos.momentum_meta) newPos.momentum_meta.contracts = Math.max(1, Math.round(addQty - oldQty));
                   arr.unshift(newPos);
                 }
@@ -332,6 +343,11 @@
                 oldP.current_leg1_size = Number(oldP.current_leg1_size || oldP.leg1_size || 0) * remScale;
                 oldP.current_leg2_size = Number(oldP.current_leg2_size || oldP.leg2_size || 0) * remScale;
                 oldP.remaining_fraction = Number(oldP.remaining_fraction || 1) * remScale;
+                if (Array.isArray(oldP.lots)) {
+                  oldP.lots.forEach(function(lt) {
+                    if (lt) lt.remaining_fraction = Number(lt.remaining_fraction == null ? 1 : lt.remaining_fraction) * remScale;
+                  });
+                }
                 if (oldP.momentum_meta) oldP.momentum_meta.contracts = Math.max(1, Math.round(oldQty - addQty));
               }
               oldP.revision = Number(oldP.revision || 1) + 1;
@@ -364,12 +380,17 @@
           if (act === 'note') {
             arr[idx].notes = body.notes || '';
           } else if (act === 'close' || act === 'manual_close') {
-            var frac = Number(body.close_fraction || 1);
+            var frac = Number(body.close_fraction != null ? body.close_fraction : (body.percent != null ? Number(body.percent) / 100 : 1));
             if (frac > 0 && frac < 0.999) {
               var keep = 1 - frac;
               arr[idx].current_leg1_size = Number(arr[idx].current_leg1_size || arr[idx].leg1_size || 0) * keep;
               arr[idx].current_leg2_size = Number(arr[idx].current_leg2_size || arr[idx].leg2_size || 0) * keep;
               arr[idx].remaining_fraction = Number(arr[idx].remaining_fraction || 1) * keep;
+              if (Array.isArray(arr[idx].lots)) {
+                arr[idx].lots.forEach(function(lt) {
+                  if (lt) lt.remaining_fraction = Number(lt.remaining_fraction == null ? 1 : lt.remaining_fraction) * keep;
+                });
+              }
               if (arr[idx].momentum_meta && arr[idx].momentum_meta.contracts) {
                 arr[idx].momentum_meta.contracts = Math.max(1, Math.round(Number(arr[idx].momentum_meta.contracts) * keep));
               }
@@ -379,6 +400,9 @@
               arr[idx].exit_date = body.trade_date || asOf;
               arr[idx].current_leg1_size = 0;
               arr[idx].current_leg2_size = 0;
+              if (Array.isArray(arr[idx].lots)) {
+                arr[idx].lots.forEach(function(lt) { if (lt) lt.remaining_fraction = 0; });
+              }
               if (arr[idx].momentum_meta) arr[idx].momentum_meta.contracts = 0;
             }
           } else if (act === 'manual_edit') {
