@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-10T16:17:05+09:00",
+  "updated_at": "2026-12-10T16:19:44+09:00",
   "updated_by": "desk-server",
   "next_no": 9,
   "items": [
@@ -18,7 +18,7 @@
       "author": "FITD Desk",
       "stance": "NEUTRAL",
       "tags": [],
-      "summary": "[미국 채권시장 데일리] 2026년 12월 9일 (수요일) / 12.09 뉴욕장 마감 기준 / [미국 채권시장 데일리] FOMC - 25bp 인상, 점도표는 2027년 2회 추가 인상 / [미국 채권시장 데일리] 04  기술적 분석 및 유의사항",
+      "summary": "",
       "consensus": "월 CPI(근원 컨센서스 +0.3%)가 판단 기준. 1차분(10년 5.068%)은 +11.7bp 평가익, 11/23 집행분은 약 -4bp. 5s30s 스티프너는 진입가 대비",
       "house_view": "로 9월(4.1%)보다 크게 높아져 2회 추가 인상을 시사했고, 장기 중립금리 추정치도 3.2%에서 3.4%로 올라감. 물가 전망은 상향됐고 목표 복",
       "scenarios": {
@@ -35,9 +35,9 @@
       "file_size": 399573,
       "pinned": false,
       "builtin": false,
-      "revision": 2,
+      "revision": 3,
       "created_at": "2026-12-10T16:16:35+09:00",
-      "updated_at": "2026-12-10T16:17:05+09:00",
+      "updated_at": "2026-12-10T16:19:44+09:00",
       "analysis": {
         "source_type": "pdf",
         "total_pages": 4,
@@ -354,7 +354,7 @@
       "author": "FITD Desk",
       "stance": "NEUTRAL",
       "tags": [],
-      "summary": "[유럽 채권시장 데일리 브리핑] Rates · Sovereign Spreads · Credit — 유럽장 마감 리뷰 / [발행시장 · 크레딧 이슈] XO 290.93 (-3.5bp) · Main 58.73 (-0.8bp) · XO-Main 232.2 (-2.7bp)",
+      "summary": "",
       "consensus": "",
       "house_view": "",
       "scenarios": {
@@ -371,9 +371,9 @@
       "file_size": 348813,
       "pinned": false,
       "builtin": false,
-      "revision": 2,
+      "revision": 3,
       "created_at": "2026-12-10T15:33:08+09:00",
-      "updated_at": "2026-12-10T15:33:53+09:00",
+      "updated_at": "2026-12-10T16:19:44+09:00",
       "analysis": {
         "source_type": "pdf",
         "total_pages": 2,
