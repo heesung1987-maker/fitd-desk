@@ -2,7 +2,7 @@ let ctx = null;
 let catalog = null;
 let loading = false;
 
-let activeCat = 'ALL';     // 'ALL' | 'DAILY' | 'WEEKLY' | 'PREVIEW' | 'REVIEW' | 'OUTLOOK' | 'NOTE'
+let activeCat = 'ALL';     // 'ALL' | 'DAILY' | 'PREVIEW' | 'REVIEW' | 'OUTLOOK' | 'NOTE'
 let activeHouse = 'ALL';
 let activeEvent = 'ALL';
 let starredOnly = false;
@@ -88,7 +88,6 @@ function formatFileBadge(item) {
 
 const CAT_META = {
   DAILY:   { label: 'Daily',   ko: '데일리', bg: 'rgba(100,116,139,0.12)', fg: '#64748b', bd: 'rgba(148,163,184,0.42)' },
-  WEEKLY:  { label: 'Weekly',  ko: '위클리', bg: 'rgba(8,145,178,0.12)',   fg: '#0891b2', bd: 'rgba(6,182,212,0.45)' },
   PREVIEW: { label: 'Preview', ko: '프리뷰', bg: 'rgba(37,99,235,0.12)',   fg: '#3b82f6', bd: 'rgba(59,130,246,0.42)' },
   REVIEW:  { label: 'Review',  ko: '리뷰',   bg: 'rgba(13,148,136,0.12)',  fg: '#14b8a6', bd: 'rgba(20,184,166,0.42)' },
   OUTLOOK: { label: 'Outlook', ko: '전망',   bg: 'rgba(124,58,237,0.12)',  fg: '#8b5cf6', bd: 'rgba(139,92,246,0.42)' },
@@ -97,7 +96,6 @@ const CAT_META = {
 
 const SUBCAT_STYLE = {
   Daily:       { bg: 'rgba(148,163,184,0.10)', fg: 'var(--muted)', bd: 'rgba(148,163,184,0.45)' },
-  Weekly:      { bg: 'rgba(8,145,178,0.12)',   fg: '#0891b2',      bd: 'rgba(6,182,212,0.48)' },
   Economics:   { bg: 'rgba(59,130,246,0.12)',  fg: '#3b82f6',      bd: 'rgba(59,130,246,0.48)' },
   Commodity:   { bg: 'rgba(217,119,6,0.12)',   fg: '#d97706',      bd: 'rgba(217,119,6,0.48)' },
   Derivatives: { bg: 'rgba(14,165,233,0.12)',  fg: '#0ea5e9',      bd: 'rgba(14,165,233,0.48)' },
@@ -113,7 +111,7 @@ const SUBCAT_STYLE = {
 };
 
 const SUBCAT_OPTIONS = [
-  'Daily', 'Weekly', 'Economics', 'Strategy', 'Rates', 'FX', 'Credit',
+  'Daily', 'Economics', 'Strategy', 'Rates', 'FX', 'Credit',
   'Commodity', 'Derivatives', 'Issue', 'Outlook', 'Preview', 'Review', 'Note',
 ];
 
@@ -293,20 +291,6 @@ const TEMPLATES = {
     house_view: '',
     scenarios: { hawkish: '', base: '', dovish: '' },
     body_md: '## 1. 전일 시장 요약\n- **미국채 (UST 2Y / 10Y):** \n- **유럽·아시아 금리 (Bund / JGB / KTB):** \n- **FX & 원자재:** \n\n## 2. 오늘의 주요 일정 및 체크포인트\n- \n',
-  },
-  WEEKLY_REPORT: {
-    category: 'WEEKLY',
-    sub_category: 'Weekly',
-    event_type: 'ETC',
-    house: 'FITD Desk',
-    title: `${todayKst()} 글로벌 채권·FX 위클리 리뷰 & 프리뷰`,
-    stance: 'NEUTRAL',
-    tags: 'Weekly, Macro, UST, FX',
-    summary: '주간 글로벌 금리·FX 핵심 변동 요약 및 차주 주요 지표·입찰·중앙은행 일정 점검.',
-    consensus: '',
-    house_view: '',
-    scenarios: { hawkish: '', base: '', dovish: '' },
-    body_md: '## 1. 주간 시장 리뷰\n- **글로벌 금리:** \n- **FX & 크레딧:** \n\n## 2. 차주 핵심 이벤트 & 전략\n- \n',
   },
   FOMC_PREVIEW: {
     category: 'PREVIEW',
@@ -582,7 +566,7 @@ function openResearchModal(existingItem = null, presetKey = null) {
   const isEdit = Boolean(existingItem);
   const preset = presetKey && TEMPLATES[presetKey] ? TEMPLATES[presetKey] : null;
   const defaultCat = activeCat !== 'ALL' ? activeCat : 'DAILY';
-  const defaultSubMap = { DAILY: 'Daily', WEEKLY: 'Weekly', PREVIEW: 'Preview', REVIEW: 'Review', OUTLOOK: 'Outlook', NOTE: 'Note' };
+  const defaultSubMap = { DAILY: 'Daily', PREVIEW: 'Preview', REVIEW: 'Review', OUTLOOK: 'Outlook', NOTE: 'Note' };
   const savedAuth = getSavedAuthor();
 
   const init = existingItem || preset || {
@@ -624,7 +608,6 @@ function openResearchModal(existingItem = null, presetKey = null) {
         !isEdit
           ? `<div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;">
               <button type="button" class="btn quiet res-tpl-btn" data-tpl="DAILY_REPORT" style="padding:3px 8px;font-size:11px;">Daily 데일리</button>
-              <button type="button" class="btn quiet res-tpl-btn" data-tpl="WEEKLY_REPORT" style="padding:3px 8px;font-size:11px;">Weekly 위클리</button>
               <button type="button" class="btn quiet res-tpl-btn" data-tpl="FOMC_PREVIEW" style="padding:3px 8px;font-size:11px;">FOMC 프리뷰</button>
               <button type="button" class="btn quiet res-tpl-btn" data-tpl="CPI_PREVIEW" style="padding:3px 8px;font-size:11px;">CPI 프리뷰</button>
               <button type="button" class="btn quiet res-tpl-btn" data-tpl="NFP_PREVIEW" style="padding:3px 8px;font-size:11px;">NFP 프리뷰</button>
@@ -660,7 +643,6 @@ function openResearchModal(existingItem = null, presetKey = null) {
       <label>구분 (탭)
         <select id="res-cat">
           <option value="DAILY" ${init.category === 'DAILY' ? 'selected' : ''}>Daily (데일리)</option>
-          <option value="WEEKLY" ${init.category === 'WEEKLY' ? 'selected' : ''}>Weekly (위클리)</option>
           <option value="PREVIEW" ${init.category === 'PREVIEW' ? 'selected' : ''}>Preview (프리뷰)</option>
           <option value="REVIEW" ${init.category === 'REVIEW' ? 'selected' : ''}>Review (리뷰)</option>
           <option value="OUTLOOK" ${init.category === 'OUTLOOK' ? 'selected' : ''}>Outlook (전망)</option>
@@ -1253,7 +1235,7 @@ function renderReader(item) {
   const sc = item.scenarios || {};
   const hasScenarios = Boolean(sc.hawkish || sc.base || sc.dovish);
   const ftype = String(item.file_type || 'note').toLowerCase();
-  const isDailyPdf = (item.category === 'DAILY' || item.category === 'WEEKLY') && ftype === 'pdf';
+  const isDailyPdf = item.category === 'DAILY' && ftype === 'pdf';
   const showSummary = Boolean(item.summary) && !(isDailyPdf && item.analysis && item.summary === item.analysis.auto_summary);
   const hasExecBox = Boolean(showSummary || item.consensus || item.house_view || hasScenarios);
   const furl = getEffectiveFileUrl(item);
@@ -1449,7 +1431,7 @@ function renderResearchTable(filtered, curItem) {
                           const subStyle = SUBCAT_STYLE[subLabel] || cm;
                           const isSel = it.id === curItem?.id;
                           const fmtTag = formatFileBadge(it);
-                          const isDailyPdfRow = (it.category === 'DAILY' || it.category === 'WEEKLY') && String(it.file_type || '').toLowerCase() === 'pdf';
+                          const isDailyPdfRow = it.category === 'DAILY' && String(it.file_type || '').toLowerCase() === 'pdf';
                           const hasAi = !isDailyPdfRow && Boolean(it.analysis && !it.analysis.error);
                           return `<tr class="res-row" data-id="${esc(it.id)}"
                             style="cursor:pointer;border-bottom:1px solid var(--line);transition:background 0.1s;${isSel ? 'background:rgba(59,130,246,0.10);box-shadow:inset 3px 0 0 #3b82f6;' : ''}">
@@ -1501,7 +1483,6 @@ export async function renderResearch(target, forceReload = false) {
   const counts = {
     ALL: allItems.length,
     DAILY: allItems.filter((x) => x.category === 'DAILY').length,
-    WEEKLY: allItems.filter((x) => x.category === 'WEEKLY').length,
     PREVIEW: allItems.filter((x) => x.category === 'PREVIEW').length,
     REVIEW: allItems.filter((x) => x.category === 'REVIEW').length,
     OUTLOOK: allItems.filter((x) => x.category === 'OUTLOOK').length,
@@ -1578,7 +1559,6 @@ export async function renderResearch(target, forceReload = false) {
         <div class="segmented" role="group" aria-label="리서치 카테고리">
           <button type="button" data-res-cat="ALL" class="${activeCat === 'ALL' ? 'on' : ''}">전체 (${counts.ALL})</button>
           <button type="button" data-res-cat="DAILY" class="${activeCat === 'DAILY' ? 'on' : ''}">Daily 데일리 (${counts.DAILY})</button>
-          <button type="button" data-res-cat="WEEKLY" class="${activeCat === 'WEEKLY' ? 'on' : ''}">Weekly 위클리 (${counts.WEEKLY})</button>
           <button type="button" data-res-cat="PREVIEW" class="${activeCat === 'PREVIEW' ? 'on' : ''}">Preview (${counts.PREVIEW})</button>
           <button type="button" data-res-cat="REVIEW" class="${activeCat === 'REVIEW' ? 'on' : ''}">Review (${counts.REVIEW})</button>
           <button type="button" data-res-cat="OUTLOOK" class="${activeCat === 'OUTLOOK' ? 'on' : ''}">Outlook (${counts.OUTLOOK})</button>

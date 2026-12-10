@@ -576,7 +576,7 @@
                     var maxNo = items.reduce(function(m, x) { return Math.max(m, Number((x && x.no) || 0)); }, 0);
                     var nextNo = Math.max(Number(doc.next_no || 0), maxNo + 1);
                     var catU = String(resBody.category || 'DAILY').toUpperCase();
-                    var defSub = { DAILY: 'Daily', WEEKLY: 'Weekly', PREVIEW: 'Preview', REVIEW: 'Review', OUTLOOK: 'Outlook', NOTE: 'Note' };
+                    var defSub = { DAILY: 'Daily', PREVIEW: 'Preview', REVIEW: 'Review', OUTLOOK: 'Outlook', NOTE: 'Note' };
                     var authU = String(resBody.author || 'FITD Desk').trim();
                     var houseU = String(resBody.house || authU || 'FITD Desk').trim();
                     var newIt = {
@@ -858,6 +858,6 @@
   <div id="toast" role="status"></div>
   <dialog id="position-dialog" aria-label="포지션 입력"></dialog>
 
-  <script type="module" src="./app.js?v=52"></script>
+  <script type="module" src="./app.js?v=53"></script>
 </body>
 </html>

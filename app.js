@@ -3,7 +3,7 @@ import { configureTreasury, renderTreasury } from './treasury.js?v=17';
 import { configureMomentum, renderMomentum as renderMomentumView } from './momentum.js?v=22';
 import { configureHoldings, renderHoldings, openHoldingDialog } from './holdings.js?v=16';
 import { configureMomentumStrategy, renderMomentumStrategy } from './momentum-strategy.js?v=44';
-import { configureResearch, renderResearch } from './research.js?v=8';
+import { configureResearch, renderResearch } from './research.js?v=9';
 import {
   renderRangeControls,
   bindRangeControls,
@@ -402,9 +402,9 @@ const titles = {
     'Momentum',
   ],
   research: [
-    'FITD RESEARCH HUB · DAILY · WEEKLY · OUTLOOK · PREVIEW · REVIEW',
+    'FITD RESEARCH HUB · DAILY · OUTLOOK · PREVIEW · REVIEW',
     '리서치 (Research)',
-    '데일리·위클리 리포트, 2027 연간전망, 주요 이벤트(CPI · NFP · FOMC) 프리뷰·리뷰 자료를 팀 전체가 함께 업로드하고 열람합니다.',
+    '데일리 리포트, 2027 연간전망, 주요 이벤트(CPI · NFP · FOMC) 프리뷰·리뷰 자료를 팀 전체가 함께 업로드하고 열람합니다.',
     'Research',
   ],
   events: [
