@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="FITD 기반 글로벌 금리, 통계적 차익거래(RV), 포지션 및 모멘텀·CTA 연구 대시보드">
   <title>FITD · Trading Desk</title>
-  <script src="./shared-sync.js?v=2"></script>
+  <script src="./shared-sync.js?v=3"></script>
   <script>
     (function() {
       try {
@@ -511,8 +511,110 @@
           if (urlStr.indexOf('/api/research') === 0 && method === 'POST') {
             var resBody = {};
             try { resBody = init && init.body ? JSON.parse(init.body) : {}; } catch (e) {}
+            var syncApiR = window.fitdSharedSync;
+            if (syncApiR && syncApiR.getStatus().hasWriteKey) {
+              var actR = String(resBody.action || 'create').toLowerCase();
+              var nowIsoR = syncApiR.nowKstIso();
+              var nowRecvR = syncApiR.nowKstReceived();
+              var targetIdR = actR === 'create' ? ('res_' + Math.random().toString(16).slice(2, 12)) : String(resBody.id || '');
+              var fileUploadProm = (resBody.file_b64 && resBody.file_name && (actR === 'create' || actR === 'update'))
+                ? syncApiR.uploadResearchFile(targetIdR, resBody.file_name, resBody.file_b64, 'upload ' + targetIdR)
+                : Promise.resolve(null);
+
+              return fileUploadProm.then(function(fmeta) {
+                return syncApiR.runResearchMutation(function(doc) {
+                  var items = doc.items;
+                  if (actR === 'create') {
+                    var maxNo = items.reduce(function(m, x) { return Math.max(m, Number((x && x.no) || 0)); }, 0);
+                    var nextNo = Math.max(Number(doc.next_no || 0), maxNo + 1);
+                    var catU = String(resBody.category || 'DAILY').toUpperCase();
+                    var defSub = { DAILY: 'Daily', PREVIEW: 'Preview', REVIEW: 'Review', OUTLOOK: 'Outlook', NOTE: 'Note' };
+                    var authU = String(resBody.author || 'FITD Desk').trim();
+                    var houseU = String(resBody.house || authU || 'FITD Desk').trim();
+                    var newIt = {
+                      id: targetIdR,
+                      no: nextNo,
+                      category: catU,
+                      sub_category: String(resBody.sub_category || defSub[catU] || 'Daily').trim(),
+                      event_type: String(resBody.event_type || (catU === 'DAILY' ? 'DAILY' : 'ETC')).toUpperCase(),
+                      title: String(resBody.title || '').trim() || '제목 없음',
+                      date: String(resBody.date || nowIsoR.slice(0, 10)).slice(0, 10),
+                      received_at: nowRecvR,
+                      event_date: String(resBody.event_date || '').slice(0, 10),
+                      house: houseU,
+                      author: authU,
+                      stance: String(resBody.stance || 'NEUTRAL').toUpperCase(),
+                      tags: Array.isArray(resBody.tags) ? resBody.tags : String(resBody.tags || '').split(/[,#\s]+/).filter(Boolean),
+                      summary: String(resBody.summary || '').trim(),
+                      consensus: String(resBody.consensus || '').trim(),
+                      house_view: String(resBody.house_view || '').trim(),
+                      scenarios: resBody.scenarios || { hawkish: '', base: '', dovish: '' },
+                      body_md: String(resBody.body_md || ''),
+                      file_url: fmeta ? fmeta.file_url : '',
+                      remote_file_path: fmeta ? fmeta.remote_file_path : '',
+                      remote_file_url: fmeta ? fmeta.remote_file_url : '',
+                      file_name: fmeta ? fmeta.file_name : '',
+                      file_type: fmeta ? fmeta.file_type : 'note',
+                      file_size: fmeta ? fmeta.file_size : 0,
+                      pinned: Boolean(resBody.pinned),
+                      builtin: false,
+                      revision: 1,
+                      created_at: nowIsoR,
+                      updated_at: nowIsoR
+                    };
+                    items.unshift(newIt);
+                    doc.next_no = nextNo + 1;
+                    return { ok: true, item: newIt, shared_cloud: true };
+                  }
+                  var ri = items.findIndex(function(x) { return x && String(x.id) === targetIdR; });
+                  if (ri === -1) {
+                    return { error: '공유 리서치 목록에서 해당 항목을 찾을 수 없습니다.', status: 404 };
+                  }
+                  if (actR === 'delete') {
+                    items.splice(ri, 1);
+                    if (doc.deleted_ids.indexOf(targetIdR) === -1) doc.deleted_ids.push(targetIdR);
+                    return { ok: true, deleted: targetIdR, shared_cloud: true };
+                  }
+                  if (actR === 'toggle_pin') {
+                    items[ri].pinned = !items[ri].pinned;
+                    items[ri].revision = Number(items[ri].revision || 1) + 1;
+                    items[ri].updated_at = nowIsoR;
+                    return { ok: true, item: items[ri], shared_cloud: true };
+                  }
+                  if (actR === 'update') {
+                    var cur = items[ri];
+                    ['title', 'category', 'sub_category', 'event_type', 'date', 'event_date', 'house', 'author', 'stance', 'summary', 'consensus', 'house_view', 'body_md'].forEach(function(k) {
+                      if (resBody[k] !== undefined && resBody[k] !== null) cur[k] = resBody[k];
+                    });
+                    if (resBody.tags !== undefined) {
+                      cur.tags = Array.isArray(resBody.tags) ? resBody.tags : String(resBody.tags || '').split(/[,#\s]+/).filter(Boolean);
+                    }
+                    if (resBody.scenarios && typeof resBody.scenarios === 'object') cur.scenarios = resBody.scenarios;
+                    if (resBody.pinned !== undefined) cur.pinned = Boolean(resBody.pinned);
+                    if (fmeta) {
+                      cur.file_url = fmeta.file_url;
+                      cur.remote_file_path = fmeta.remote_file_path;
+                      cur.remote_file_url = fmeta.remote_file_url;
+                      cur.file_name = fmeta.file_name;
+                      cur.file_type = fmeta.file_type;
+                      cur.file_size = fmeta.file_size;
+                      delete cur.analysis;
+                    }
+                    cur.revision = Number(cur.revision || 1) + 1;
+                    cur.updated_at = nowIsoR;
+                    return { ok: true, item: cur, shared_cloud: true };
+                  }
+                  return { error: '클라우드 모드에서 지원하지 않는 작업입니다: ' + actR, status: 400 };
+                }, 'team research ' + actR + ' ' + targetIdR);
+              }).then(function(out) {
+                return makeJsonResp(out, 200);
+              }, function(err) {
+                return makeJsonResp({ error: err.message || '팀 공유 리서치 저장 실패' }, err.status || 500);
+              });
+            }
+
             return tryLocalBridge(urlStr, init, 30000).catch(function() {
-              // Browser-local fallback when opened on GitHub Pages without local desk server
+              // Browser-local fallback when opened on GitHub Pages without Team Sync Key or local server
               var k = 'fitd-local-research';
               var loc = [];
               try { loc = JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) {}
@@ -520,13 +622,17 @@
               var actR = String(resBody.action || 'create').toLowerCase();
               var nowR = new Date().toISOString();
               if (actR === 'create') {
+                var catL = String(resBody.category || 'DAILY').toUpperCase();
                 var newIt = {
                   id: 'loc_res_' + Math.random().toString(16).slice(2, 10),
-                  category: resBody.category || 'PREVIEW',
+                  category: catL,
+                  sub_category: resBody.sub_category || (catL === 'DAILY' ? 'Daily' : 'Note'),
                   event_type: resBody.event_type || 'ETC',
                   title: resBody.title || '제목 없음',
                   date: resBody.date || nowR.slice(0, 10),
+                  received_at: window.fitdSharedSync ? window.fitdSharedSync.nowKstReceived() : (nowR.slice(0, 10) + ' ' + nowR.slice(11, 16)),
                   event_date: resBody.event_date || '',
+                  house: resBody.house || resBody.author || 'FITD Desk',
                   author: resBody.author || 'FITD Desk',
                   stance: resBody.stance || 'NEUTRAL',
                   tags: Array.isArray(resBody.tags) ? resBody.tags : String(resBody.tags || '').split(/[,#\s]+/).filter(Boolean),
@@ -541,6 +647,7 @@
                   pinned: Boolean(resBody.pinned),
                   builtin: false,
                   _browser_local: true,
+                  revision: 1,
                   created_at: nowR,
                   updated_at: nowR
                 };
@@ -549,7 +656,7 @@
                 return makeJsonResp({ ok: true, item: newIt, local_only: true }, 200);
               }
               var ri = loc.findIndex(function(x) { return x && x.id === resBody.id; });
-              if (ri === -1) return makeJsonResp({ error: '클라우드 공용 리서치 수정/삭제는 메인 데스크 PC(localhost:8090)에서 수행하세요.' }, 400);
+              if (ri === -1) return makeJsonResp({ error: '팀 공유 업로드를 연결("팀 공유 업로드 연결" 버튼)하면 어느 PC에서나 수정·즐겨찾기·삭제가 가능합니다.' }, 400);
               if (actR === 'delete') {
                 loc.splice(ri, 1);
               } else if (actR === 'toggle_pin') {
@@ -570,6 +677,7 @@
             cloudBust = Date.now();
             if (window.fitdSharedSync) {
               window.fitdSharedSync.fetchSharedLedger(true);
+              if (window.fitdSharedSync.fetchSharedResearch) window.fitdSharedSync.fetchSharedResearch(true);
             }
             return tryLocalBridge(urlStr, init, 4000).catch(function() {
               return origFetch('./data/cloud-status.json?t=' + cloudBust, { cache: 'no-store' });
@@ -629,20 +737,28 @@
             return origFetch('./data/active-4e-' + modePref + '.json?' + ts, { cache: 'no-store' });
           }
           if (urlStr.indexOf('/api/research') === 0) {
-            return origFetch('./data/research-library.json?' + ts, { cache: 'no-store' }).then(function(resp) {
-              if (!resp.ok) return makeJsonResp({ items: [] }, 200);
-              return resp.json().then(function(doc) {
-                var loc = [];
-                try { loc = JSON.parse(localStorage.getItem('fitd-local-research') || '[]'); } catch (e) {}
-                if (Array.isArray(loc) && loc.length) {
-                  var ids = {};
-                  (doc.items || []).forEach(function(x) { ids[x.id] = true; });
-                  var merged = (doc.items || []).slice();
-                  loc.forEach(function(x) { if (x && !ids[x.id]) merged.unshift(x); });
-                  doc.items = merged;
-                }
-                return makeJsonResp(doc, 200);
-              });
+            var staticProm = origFetch('./data/research-library.json?' + ts, { cache: 'no-store' })
+              .then(function(r) { return r.ok ? r.json() : { items: [] }; })
+              .catch(function() { return { items: [] }; });
+            var sharedResProm = (window.fitdSharedSync && window.fitdSharedSync.fetchSharedResearch)
+              ? window.fitdSharedSync.fetchSharedResearch(urlStr.indexOf('force=1') !== -1)
+              : Promise.resolve({ doc: null });
+            return Promise.all([staticProm, sharedResProm]).then(function(pair) {
+              var doc = pair[0] || { items: [] };
+              var shR = pair[1] || {};
+              var loc = [];
+              try { loc = JSON.parse(localStorage.getItem('fitd-local-research') || '[]'); } catch (e) {}
+              if (!Array.isArray(loc)) loc = [];
+              if (window.fitdSharedSync && window.fitdSharedSync.mergeIntoResearchItems) {
+                doc.items = window.fitdSharedSync.mergeIntoResearchItems(doc.items || [], shR.doc, loc);
+              } else if (loc.length) {
+                var ids = {};
+                (doc.items || []).forEach(function(x) { ids[x.id] = true; });
+                var merged = (doc.items || []).slice();
+                loc.forEach(function(x) { if (x && !ids[x.id]) merged.unshift(x); });
+                doc.items = merged;
+              }
+              return makeJsonResp(doc, 200);
             });
           }
           if (urlStr.indexOf('/api/desk-ledger') === 0) {
@@ -752,6 +868,6 @@
   <div id="toast" role="status"></div>
   <dialog id="position-dialog" aria-label="포지션 입력"></dialog>
 
-  <script type="module" src="./app.js?v=47"></script>
+  <script type="module" src="./app.js?v=48"></script>
 </body>
 </html>

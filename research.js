@@ -2,11 +2,18 @@ let ctx = null;
 let catalog = null;
 let loading = false;
 
-let activeCat = 'ALL';     // 'ALL' | 'PREVIEW' | 'REVIEW' | 'OUTLOOK' | 'NOTE'
-let activeEvent = 'ALL';   // 'ALL' | 'FOMC' | 'CPI' | 'NFP' | 'PCE' | 'ECB' | 'BOJ' | 'BOK' | 'GDP' | 'OUTLOOK' | 'ETC'
+let activeCat = 'ALL';     // 'ALL' | 'DAILY' | 'PREVIEW' | 'REVIEW' | 'OUTLOOK' | 'NOTE'
+let activeHouse = 'ALL';
+let activeEvent = 'ALL';
+let starredOnly = false;
 let searchQuery = '';
 let selectedId = null;
-let readerExpanded = false;
+let tableCollapsed = false;
+let sortCol = 'no';        // 'no' | 'received_at' | 'date' | 'house' | 'sub_category'
+let sortDir = 'desc';      // 'desc' | 'asc'
+
+const blobUrlCache = new Map();
+const AUTHOR_STORAGE_KEY = 'fitd-research-author';
 
 const $ = (s) => document.querySelector(s);
 
@@ -29,37 +36,113 @@ function todayKst() {
   return ['year', 'month', 'day'].map((k) => p.find((x) => x.type === k).value).join('-');
 }
 
+function getSavedAuthor() {
+  try {
+    return localStorage.getItem(AUTHOR_STORAGE_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+function saveAuthor(name) {
+  try {
+    if (name && name.trim()) localStorage.setItem(AUTHOR_STORAGE_KEY, name.trim());
+  } catch {}
+}
+
+function formatReceived(item) {
+  if (item?.received_at) return String(item.received_at).slice(0, 16);
+  const ca = String(item?.created_at || '');
+  if (ca.length >= 16 && ca.includes('T')) {
+    try {
+      const d = new Date(ca);
+      if (!Number.isNaN(d.getTime())) {
+        const parts = new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Asia/Seoul',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false,
+        }).formatToParts(d);
+        const get = (t) => parts.find((x) => x.type === t)?.value || '00';
+        return `${get('year')}-${get('month')}-${get('day')} ${get('hour')}:${get('minute')}`;
+      }
+    } catch {}
+    return ca.slice(0, 10) + ' ' + ca.slice(11, 16);
+  }
+  return (item?.date || '—') + (item?.date ? ' 09:00' : '');
+}
+
+function formatFileBadge(item) {
+  const ft = String(item?.file_type || 'note').toLowerCase();
+  if (ft === 'image') return 'IMG';
+  if (ft === 'note' || !ft) return item?.body_md ? 'MD' : 'NOTE';
+  if (ft === 'markdown') return 'MD';
+  return ft.toUpperCase().slice(0, 4);
+}
+
 const CAT_META = {
-  PREVIEW: { label: 'Preview', ko: '프리뷰', bg: 'rgba(37,99,235,0.13)', fg: '#1d4ed8', bd: 'rgba(37,99,235,0.34)' },
-  REVIEW:  { label: 'Review',  ko: '리뷰',   bg: 'rgba(13,148,136,0.14)', fg: '#0f766e', bd: 'rgba(13,148,136,0.36)' },
-  OUTLOOK: { label: 'Outlook', ko: '전망',   bg: 'rgba(124,58,237,0.12)', fg: '#6d28d9', bd: 'rgba(124,58,237,0.34)' },
-  NOTE:    { label: 'Note',    ko: '메모',   bg: 'rgba(100,116,139,0.14)', fg: '#475569', bd: 'rgba(100,116,139,0.32)' },
+  DAILY:   { label: 'Daily',   ko: '데일리', bg: 'rgba(100,116,139,0.12)', fg: '#64748b', bd: 'rgba(148,163,184,0.42)' },
+  PREVIEW: { label: 'Preview', ko: '프리뷰', bg: 'rgba(37,99,235,0.12)',   fg: '#3b82f6', bd: 'rgba(59,130,246,0.42)' },
+  REVIEW:  { label: 'Review',  ko: '리뷰',   bg: 'rgba(13,148,136,0.12)',  fg: '#14b8a6', bd: 'rgba(20,184,166,0.42)' },
+  OUTLOOK: { label: 'Outlook', ko: '전망',   bg: 'rgba(124,58,237,0.12)',  fg: '#8b5cf6', bd: 'rgba(139,92,246,0.42)' },
+  NOTE:    { label: 'Note',    ko: '메모',   bg: 'rgba(100,116,139,0.12)', fg: '#64748b', bd: 'rgba(148,163,184,0.38)' },
 };
 
+const SUBCAT_STYLE = {
+  Daily:       { bg: 'rgba(148,163,184,0.10)', fg: 'var(--muted)', bd: 'rgba(148,163,184,0.45)' },
+  Economics:   { bg: 'rgba(59,130,246,0.12)',  fg: '#3b82f6',      bd: 'rgba(59,130,246,0.48)' },
+  Commodity:   { bg: 'rgba(217,119,6,0.12)',   fg: '#d97706',      bd: 'rgba(217,119,6,0.48)' },
+  Derivatives: { bg: 'rgba(14,165,233,0.12)',  fg: '#0ea5e9',      bd: 'rgba(14,165,233,0.48)' },
+  Outlook:     { bg: 'rgba(139,92,246,0.12)',  fg: '#8b5cf6',      bd: 'rgba(139,92,246,0.45)' },
+  Strategy:    { bg: 'rgba(99,102,241,0.13)',  fg: '#6366f1',      bd: 'rgba(99,102,241,0.48)' },
+  Issue:       { bg: 'rgba(148,163,184,0.11)', fg: 'var(--muted)', bd: 'rgba(148,163,184,0.42)' },
+  Rates:       { bg: 'rgba(13,148,136,0.12)',  fg: '#0d9488',      bd: 'rgba(13,148,136,0.48)' },
+  FX:          { bg: 'rgba(16,185,129,0.12)',  fg: '#10b981',      bd: 'rgba(16,185,129,0.48)' },
+  Credit:      { bg: 'rgba(244,63,94,0.11)',   fg: '#e11d48',      bd: 'rgba(244,63,94,0.44)' },
+  Preview:     { bg: 'rgba(37,99,235,0.12)',   fg: '#2563eb',      bd: 'rgba(37,99,235,0.45)' },
+  Review:      { bg: 'rgba(13,148,136,0.12)',  fg: '#0f766e',      bd: 'rgba(13,148,136,0.45)' },
+  Note:        { bg: 'rgba(100,116,139,0.12)', fg: '#64748b',      bd: 'rgba(100,116,139,0.40)' },
+};
+
+const SUBCAT_OPTIONS = [
+  'Daily', 'Economics', 'Strategy', 'Rates', 'FX', 'Credit',
+  'Commodity', 'Derivatives', 'Issue', 'Outlook', 'Preview', 'Review', 'Note',
+];
+
+const HOUSE_SUGGESTIONS = [
+  'FITD Desk', 'Morgan Stanley', 'Societe Generale', 'Goldman Sachs', 'JPMorgan',
+  'BofA', 'Citi', 'Barclays', 'UBS', 'Deutsche Bank', 'HSBC', 'Nomura', 'BNP Paribas',
+  'KB증권', 'NH투자증권', '한국투자증권', '미래에셋증권', '메리츠증권', '삼성증권', '신한투자증권',
+];
+
 const EVENT_META = {
-  FOMC:    { bg: 'rgba(220,38,38,0.12)',  fg: '#b91c1c', bd: 'rgba(220,38,38,0.34)' },
-  CPI:     { bg: 'rgba(217,119,6,0.14)',  fg: '#b45309', bd: 'rgba(217,119,6,0.36)' },
-  NFP:     { bg: 'rgba(37,99,235,0.12)',  fg: '#1d4ed8', bd: 'rgba(37,99,235,0.34)' },
-  PCE:     { bg: 'rgba(234,88,12,0.13)',  fg: '#c2410c', bd: 'rgba(234,88,12,0.34)' },
-  ECB:     { bg: 'rgba(13,148,136,0.13)', fg: '#0f766e', bd: 'rgba(13,148,136,0.34)' },
-  BOJ:     { bg: 'rgba(8,145,178,0.13)',  fg: '#0e7490', bd: 'rgba(8,145,178,0.34)' },
-  BOK:     { bg: 'rgba(79,70,229,0.12)',  fg: '#4338ca', bd: 'rgba(79,70,229,0.34)' },
-  GDP:     { bg: 'rgba(101,163,13,0.13)', fg: '#4d7c0f', bd: 'rgba(101,163,13,0.34)' },
-  OUTLOOK: { bg: 'rgba(124,58,237,0.12)', fg: '#6d28d9', bd: 'rgba(124,58,237,0.32)' },
+  FOMC:    { bg: 'rgba(220,38,38,0.12)',  fg: '#dc2626', bd: 'rgba(220,38,38,0.34)' },
+  CPI:     { bg: 'rgba(217,119,6,0.14)',  fg: '#d97706', bd: 'rgba(217,119,6,0.36)' },
+  NFP:     { bg: 'rgba(37,99,235,0.12)',  fg: '#2563eb', bd: 'rgba(37,99,235,0.34)' },
+  PCE:     { bg: 'rgba(234,88,12,0.13)',  fg: '#ea580c', bd: 'rgba(234,88,12,0.34)' },
+  ECB:     { bg: 'rgba(13,148,136,0.13)', fg: '#0d9488', bd: 'rgba(13,148,136,0.34)' },
+  BOJ:     { bg: 'rgba(8,145,178,0.13)',  fg: '#0891b2', bd: 'rgba(8,145,178,0.34)' },
+  BOK:     { bg: 'rgba(79,70,229,0.12)',  fg: '#4f46e5', bd: 'rgba(79,70,229,0.34)' },
+  GDP:     { bg: 'rgba(101,163,13,0.13)', fg: '#65a30d', bd: 'rgba(101,163,13,0.34)' },
+  OUTLOOK: { bg: 'rgba(124,58,237,0.12)', fg: '#7c3aed', bd: 'rgba(124,58,237,0.32)' },
+  DAILY:   { bg: 'rgba(100,116,139,0.12)', fg: 'var(--muted)', bd: 'var(--line)' },
   ETC:     { bg: 'var(--panel2)',         fg: 'var(--muted)', bd: 'var(--line)' },
 };
 
 const STANCE_META = {
-  HAWKISH: { label: '매파 · 금리↑', bg: 'rgba(220,38,38,0.12)', fg: '#b91c1c', bd: 'rgba(220,38,38,0.32)' },
-  BEARISH: { label: '채권 약세',    bg: 'rgba(220,38,38,0.12)', fg: '#b91c1c', bd: 'rgba(220,38,38,0.32)' },
-  NEUTRAL: { label: '중립 · 균형',  bg: 'var(--panel2)',        fg: 'var(--muted)', bd: 'var(--line)' },
-  DOVISH:  { label: '비둘기 · 금리↓', bg: 'rgba(13,148,136,0.14)', fg: '#0f766e', bd: 'rgba(13,148,136,0.35)' },
-  BULLISH: { label: '채권 강세',    bg: 'rgba(13,148,136,0.14)', fg: '#0f766e', bd: 'rgba(13,148,136,0.35)' },
+  HAWKISH: { label: '매파 · 금리↑',  bg: 'rgba(220,38,38,0.12)', fg: '#dc2626', bd: 'rgba(220,38,38,0.32)' },
+  BEARISH: { label: '채권 약세',     bg: 'rgba(220,38,38,0.12)', fg: '#dc2626', bd: 'rgba(220,38,38,0.32)' },
+  NEUTRAL: { label: '중립 · 균형',   bg: 'var(--panel2)',        fg: 'var(--muted)', bd: 'var(--line)' },
+  DOVISH:  { label: '비둘기 · 금리↓', bg: 'rgba(13,148,136,0.14)', fg: '#0d9488', bd: 'rgba(13,148,136,0.35)' },
+  BULLISH: { label: '채권 강세',     bg: 'rgba(13,148,136,0.14)', fg: '#0d9488', bd: 'rgba(13,148,136,0.35)' },
 };
 
 function badge(text, styleObj) {
   const s = styleObj || { bg: 'var(--panel2)', fg: 'var(--muted)', bd: 'var(--line)' };
-  return `<span style="display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:10.8px;font-weight:800;white-space:nowrap;border:1px solid ${s.bd};background:${s.bg};color:${s.fg};">${esc(text)}</span>`;
+  return `<span style="display:inline-flex;align-items:center;justify-content:center;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap;border:1px solid ${s.bd};background:${s.bg};color:${s.fg};line-height:1.35;">${esc(text)}</span>`;
 }
 
 function fmtSize(bytes) {
@@ -70,7 +153,14 @@ function fmtSize(bytes) {
   return `${(b / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-// Lightweight, XSS-safe Markdown renderer (headings, bold, inline code, tables, lists, blockquotes)
+function getEffectiveFileUrl(item) {
+  if (!item) return '';
+  const isLocal = window.fitdSharedSync ? window.fitdSharedSync.isLocalServer : false;
+  if (!isLocal && item.remote_file_url) return item.remote_file_url;
+  return item.file_url || item.remote_file_url || '';
+}
+
+// Lightweight, XSS-safe Markdown renderer
 function renderMarkdown(md) {
   const raw = String(md || '').replace(/\r\n/g, '\n').trim();
   if (!raw) return '';
@@ -165,7 +255,7 @@ async function fetchCatalog(force = false) {
   if (catalog && !force) return catalog;
   loading = true;
   try {
-    const r = await fetch('/api/research?t=' + Date.now(), { cache: 'no-store' });
+    const r = await fetch(`/api/research?t=${Date.now()}${force ? '&force=1' : ''}`, { cache: 'no-store' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     catalog = await r.json();
     return catalog;
@@ -185,13 +275,29 @@ async function fetchCatalog(force = false) {
 }
 
 const TEMPLATES = {
+  DAILY_REPORT: {
+    category: 'DAILY',
+    sub_category: 'Daily',
+    event_type: 'DAILY',
+    house: 'FITD Desk',
+    title: `${todayKst()} 글로벌 채권·FX 데일리 코멘터리`,
+    stance: 'NEUTRAL',
+    tags: 'Daily, Macro, UST, FX',
+    summary: '전일 미국채·독일채 금리 동향, 주요 매크로 지표 및 FX 흐름 핵심 요약.',
+    consensus: '',
+    house_view: '',
+    scenarios: { hawkish: '', base: '', dovish: '' },
+    body_md: '## 1. 전일 시장 요약\n- **미국채 (UST 2Y / 10Y):** \n- **유럽·아시아 금리 (Bund / JGB / KTB):** \n- **FX & 원자재:** \n\n## 2. 오늘의 주요 일정 및 체크포인트\n- \n',
+  },
   FOMC_PREVIEW: {
     category: 'PREVIEW',
+    sub_category: 'Preview',
     event_type: 'FOMC',
+    house: 'FITD Desk',
     title: 'FOMC 프리뷰 — 점도표 · 기자회견 핵심 체크포인트',
     stance: 'NEUTRAL',
     tags: 'FOMC, 연준, 점도표, UST, USD',
-    summary: '금리 결정(컨센서스), SEP/점도표 중간값 변화 여부, 파월 의장 기자회견의 고용·물가 밸런스 발언에 따른 2Y/10Y 및 달러 방향성 점검.',
+    summary: '금리 결정(컨센서스), SEP/점도표 중간값 변화 여부, 기자회견의 고용·물가 밸런스 발언에 따른 2Y/10Y 및 달러 방향성 점검.',
     consensus: '기준금리 동결 / 25bp 인하 (시장 프라이싱 OO%)',
     house_view: '당사 뷰: 성명서·점도표 미세 매파/비둘기 리스크 점검',
     scenarios: {
@@ -199,63 +305,67 @@ const TEMPLATES = {
       base: '컨센서스 부합 · 데이터 의존 강조 → 단기 변동성 후 기존 추세 복귀',
       dovish: '고용 둔화 우려 · 추가 완화 시사 → US2Y -10~15bp, 2s10s 불스티프, 달러 약세',
     },
-    body_md: '## 1. 핵심 체크포인트\n- **성명서 문구 변화:** 인플레이션 진전 및 고용 리스크 균형 표현\n- **SEP / 점도표:** 2027년 말 중간값 및 장기 중립금리(r*) 상향 여부\n- **기자회견:** 관세·재정·노동시장 관련 Q&A 톤\n\n## 2. 데스크 포지션 대응\n- 기존 A2 국채 숏 / FX4 포지션 리스크 버퍼 점검\n',
+    body_md: '## 1. 핵심 체크포인트\n- **성명서 문구 변화:** 인플레이션 진전 및 고용 리스크 균형 표현\n- **SEP / 점도표:** 2027년 말 중간값 및 장기 중립금리(r*) 상향 여부\n- **기자회견:** 관세·재정·노동시장 관련 Q&A 톤\n',
   },
   CPI_PREVIEW: {
     category: 'PREVIEW',
+    sub_category: 'Preview',
     event_type: 'CPI',
+    house: 'FITD Desk',
     title: '미국 CPI 프리뷰 — 근원 서비스·주거비 점검',
     stance: 'NEUTRAL',
     tags: 'CPI, 인플레이션, 미국채, USD',
     summary: '헤드라인 및 근원(Core) CPI MoM 컨센서스 대비 상·하방 서프라이즈 시나리오와 주거비(OER)·슈퍼코어 세부 항목 체크포인트.',
-    consensus: 'Headline MoM +0.2% (YoY 2.7%) / Core MoM +0.3% (YoY 3.2%)',
+    consensus: 'Headline MoM +0.2% / Core MoM +0.3%',
     house_view: '당사 뷰: 중고차·항공료 반등 vs 주거비 완만 둔화',
     scenarios: {
-      hawkish: 'Core MoM ≥ +0.4% → US2Y +10~15bp 급등, 연준 인하 프라이싱 후퇴, 강달러',
-      base: 'Core MoM +0.25~0.34% 부합 → 세부 슈퍼코어·PCE 환산치에 따라 제한적 등락',
-      dovish: 'Core MoM ≤ +0.2% → US2Y -10~14bp 랠리, 커브 스티프닝, 리스크온',
+      hawkish: 'Core MoM ≥ +0.4% → US2Y +10~15bp 급등, 강달러',
+      base: 'Core MoM +0.25~0.34% 부합 → 슈퍼코어에 따라 제한적 등락',
+      dovish: 'Core MoM ≤ +0.2% → US2Y -10~14bp 랠리, 커브 스티프닝',
     },
-    body_md: '## 1. 세부 항목 체크\n- **주거비(Shelter / OER):** 전월 대비 둔화 지속 여부\n- **핵심 상품(Core Goods):** 중고차·의류 반등 폭\n- **슈퍼코어(주거비 제외 근원 서비스):** 임금 연동 항목 추이\n',
+    body_md: '## 1. 세부 항목 체크\n- **주거비(Shelter / OER):** 전월 대비 둔화 지속 여부\n- **핵심 상품(Core Goods):** 중고차·의류 반등 폭\n- **슈퍼코어:** 임금 연동 항목 추이\n',
   },
   NFP_PREVIEW: {
     category: 'PREVIEW',
+    sub_category: 'Preview',
     event_type: 'NFP',
+    house: 'FITD Desk',
     title: '미국 고용보고서(NFP) 프리뷰 — 비농업고용 · 실업률 · 임금',
     stance: 'NEUTRAL',
     tags: 'NFP, 고용, 실업률, 미국채',
-    summary: '비농업 신규고용, 실업률(소수점 둘째자리 포함), 시간당 평균임금(AHE) 및 직전 2개월 수정치(Revisions) 점검.',
+    summary: '비농업 신규고용, 실업률, 시간당 평균임금(AHE) 및 직전 2개월 수정치(Revisions) 점검.',
     consensus: 'NFP +180k / 실업률 4.2% / AHE MoM +0.3%',
-    house_view: '당사 뷰: 민간고용 둔화 여부 및 실업률 4.3% 상회 경계',
+    house_view: '당사 뷰: 민간고용 둔화 여부 및 실업률 상방 경계',
     scenarios: {
       hawkish: 'NFP ≥ +230k & 실업률 ≤ 4.1% → US2Y +12bp, 강달러',
       base: 'NFP +150k~210k & 실업률 4.2% → 임금(AHE) 및 수정치에 따라 방향 결정',
-      dovish: 'NFP ≤ +120k 또는 실업률 ≥ 4.3% → US2Y -15bp 급락, 빅컷 기대 재점화',
+      dovish: 'NFP ≤ +120k 또는 실업률 ≥ 4.3% → US2Y -15bp 급락',
     },
-    body_md: '## 1. 선행 지표 점검\n- ADP 민간고용 / ISM 고용지수 / 주간 신규실업수당 청구건수\n\n## 2. 수정치(Revision) 및 가계조사\n- 직전 2개월 순수정 폭과 경제활동참가율(LFPR) 변화 확인\n',
+    body_md: '## 1. 선행 지표 점검\n- ADP 민간고용 / ISM 고용지수 / 주간 신규실업수당 청구건수\n',
   },
   EVENT_REVIEW: {
     category: 'REVIEW',
+    sub_category: 'Review',
     event_type: 'FOMC',
+    house: 'FITD Desk',
     title: '이벤트 리뷰 — 발표 결과 · 시장 반응 · 포지션 복기',
     stance: 'NEUTRAL',
     tags: 'Review, 시장반응, 복기',
-    summary: '발표 실제치 vs 컨센서스 비교, 발표 직후 2Y/10Y/달러/FX 반응 요약 및 향후 데스크 포지션 시사점.',
+    summary: '발표 실제치 vs 컨센서스 비교, 발표 직후 2Y/10Y/달러/FX 반응 요약 및 향후 데스크 시사점.',
     consensus: '예상치 vs 실제치 요약 입력',
     house_view: '시장 반응 해석 & 데스크 포지션 점검 결과',
-    scenarios: {
-      hawkish: '',
-      base: '',
-      dovish: '',
-    },
-    body_md: '## 1. 발표 결과 (Actual vs Consensus)\n| 항목 | 컨센서스 | 실제 | 전월 | 비고 |\n| --- | --- | --- | --- | --- |\n| 주요 지표 1 | - | - | - | - |\n| 주요 지표 2 | - | - | - | - |\n\n## 2. 시장 반응 (발표 전후)\n- **US 2Y / 10Y:** \n- **DXY / EUR / JPY:** \n\n## 3. 데스크 시사점 및 대응\n- \n',
+    scenarios: { hawkish: '', base: '', dovish: '' },
+    body_md: '## 1. 발표 결과 (Actual vs Consensus)\n| 항목 | 컨센서스 | 실제 | 전월 | 비고 |\n| --- | --- | --- | --- | --- |\n| 주요 지표 1 | - | - | - | - |\n\n## 2. 시장 반응\n- **US 2Y / 10Y:** \n- **DXY / EUR / JPY:** \n',
   },
   OUTLOOK_NEW: {
     category: 'OUTLOOK',
+    sub_category: 'Outlook',
     event_type: 'OUTLOOK',
+    house: 'FITD Desk',
     title: '2027 Outlook — 신규 전망 리포트',
     stance: 'NEUTRAL',
     tags: '2027전망, Outlook, Macro',
-    summary: '핵심 전망 요약 2~3줄을 입력하세요. HTML 또는 PDF 파일을 첨부하면 화면 내에서 바로 열람할 수 있습니다.',
+    summary: '핵심 전망 요약 2~3줄을 입력하세요. HTML · PDF · PPTX 파일을 첨부하면 화면 내에서 바로 열람할 수 있습니다.',
     consensus: '',
     house_view: '',
     scenarios: { hawkish: '', base: '', dovish: '' },
@@ -263,18 +373,208 @@ const TEMPLATES = {
   },
 };
 
+function openTeamResearchSyncDialog(onConnectedCallback = null) {
+  const syncApi = window.fitdSharedSync;
+  const st = syncApi ? syncApi.getStatus() : { isLocalServer: true, hasWriteKey: false };
+  const d = $('#position-dialog');
+  if (!d) return;
+
+  const renderModal = (inviteInfo, errMsg) => {
+    const curAuthor = getSavedAuthor() || st.deviceLabel || '';
+    const resUrl = inviteInfo?.research_invite_url || inviteInfo?.invite_url || '';
+    const syncCode = inviteInfo?.sync_code || '';
+
+    if (st.isLocalServer) {
+      d.innerHTML = `<div style="max-width:640px;width:92vw;">
+        <div class="eyebrow">TEAM CLOUD RESEARCH UPLOAD</div>
+        <h2 style="margin:2px 0 8px;">팀원 PC 리서치 공유 업로드 초대 링크</h2>
+        <p class="muted" style="font-size:12.5px;line-height:1.58;margin:0 0 12px;">
+          팀원들이 각자 PC에서 <code>https://heesung1987-maker.github.io/fitd-desk/index.html#research</code>에 접속해
+          <b>데일리·IB 리포트·프리뷰·리뷰를 직접 업로드하고 실시간으로 공유</b>할 수 있습니다.<br>
+          아래 <b>1-클릭 초대 링크</b>를 팀원에게 전달해 <b>최초 1회만 클릭</b>하게 하시면 해당 PC 브라우저에 업로드 권한이 자동 연결됩니다.
+        </p>
+        ${
+          errMsg
+            ? `<div class="form-error" style="margin-bottom:10px;">${esc(errMsg)}</div>`
+            : resUrl
+            ? `<div style="padding:12px 14px;border-radius:10px;background:rgba(13,148,136,0.08);border:1px solid rgba(13,148,136,0.34);margin-bottom:12px;">
+                <div style="font-size:11.5px;font-weight:800;color:#0f766e;margin-bottom:6px;">팀원 전용 1-클릭 리서치 초대 링크 (최초 1회 클릭 후 자동 연결)</div>
+                <textarea id="res-sync-url" rows="3" readonly style="width:100%;font-family:monospace;font-size:11.5px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px;">${esc(resUrl)}</textarea>
+                <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+                  <button type="button" id="res-copy-url" class="btn primary" style="padding:6px 12px;font-size:12px;">초대 링크 복사</button>
+                  <button type="button" id="res-copy-code" class="btn quiet" style="padding:6px 12px;font-size:12px;">동기화 코드만 복사</button>
+                </div>
+              </div>
+              <div style="font-size:11.8px;color:var(--muted);line-height:1.6;padding:10px 12px;border-radius:8px;background:var(--panel2);border:1px solid var(--line);">
+                <b>팀원 사용 방법:</b><br>
+                1. 전달받은 초대 링크를 본인 PC 브라우저(Chrome/Edge)에서 <b>1번 클릭</b>합니다. (주소창 키는 즉시 안전하게 제거됨)<br>
+                2. 이후부터는 일반 대시보드 주소(<code>.../fitd-desk/index.html#research</code>)로 들어가 <b>[+ 자료 업로드 / 작성]</b>으로 PDF·PPTX·MD·HTML을 바로 올릴 수 있습니다.<br>
+                3. 업로드된 자료는 <b>0초 지연으로 전 팀원 PC에 즉시 표시</b>되며, 메인 데스크 PC가 켜져 있으면 PPTX/PDF 차트 자동 분석까지 백그라운드로 보강됩니다.
+              </div>`
+            : `<div class="muted" style="padding:14px;text-align:center;">초대 링크를 불러오는 중...</div>`
+        }
+        <div class="dialog-actions" style="margin-top:14px;">
+          <button type="button" id="res-sync-close" class="btn primary">닫기</button>
+        </div>
+      </div>`;
+
+      $('#res-sync-close').onclick = () => d.close();
+      const copyUrlBtn = $('#res-copy-url');
+      if (copyUrlBtn) {
+        copyUrlBtn.onclick = async () => {
+          try {
+            await navigator.clipboard.writeText(resUrl);
+            ctx.toast('팀원 리서치 초대 링크를 복사했습니다! 메신저로 팀원에게 전달해 주세요.');
+          } catch {
+            $('#res-sync-url').select();
+            document.execCommand('copy');
+            ctx.toast('초대 링크를 복사했습니다.');
+          }
+        };
+      }
+      const copyCodeBtn = $('#res-copy-code');
+      if (copyCodeBtn) {
+        copyCodeBtn.onclick = async () => {
+          try {
+            await navigator.clipboard.writeText(syncCode);
+            ctx.toast('동기화 코드를 복사했습니다.');
+          } catch {}
+        };
+      }
+      return;
+    }
+
+    // Cloud browser (GitHub Pages on teammate PC)
+    const connected = Boolean(st.hasWriteKey);
+    const browserInvite = connected && syncApi ? syncApi.buildShareInviteFromBrowser() : null;
+    d.innerHTML = `<form id="res-sync-connect-form" style="max-width:600px;width:92vw;">
+      <div class="eyebrow">TEAM CLOUD RESEARCH UPLOAD</div>
+      <h2 style="margin:2px 0 8px;">${connected ? '팀 공유 업로드 연결됨' : '팀 공유 리서치 업로드 연결'}</h2>
+      ${
+        connected
+          ? `<div style="padding:11px 13px;border-radius:9px;background:rgba(13,148,136,0.09);border:1px solid rgba(13,148,136,0.34);font-size:12.5px;margin-bottom:12px;">
+              <b style="color:#0f766e;">● 실시간 팀 공유 업로드 활성화됨</b> (${esc(st.owner)}/${esc(st.repo)} · <code>research</code>)<br>
+              <span class="muted" style="font-size:11.5px;">지금 이 PC에서 업로드·수정·즐겨찾기하는 모든 데일리/리서치 자료가 전 팀원에게 즉시 공유됩니다.</span>
+            </div>
+            <label style="display:block;margin-bottom:10px;font-size:12px;">내 기본 작성자 / 팀원명 (업로드 시 자동 입력)
+              <input id="res-sync-author" type="text" value="${esc(curAuthor)}" placeholder="예: 홍길동 / 금리팀">
+            </label>
+            ${
+              browserInvite?.research_invite_url
+                ? `<div style="margin-bottom:10px;padding:10px 12px;border-radius:8px;background:var(--panel2);border:1px solid var(--line);">
+                    <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:5px;">다른 팀원에게 초대 링크 전달하기</div>
+                    <button type="button" id="res-copy-peer-url" class="btn quiet" style="padding:5px 10px;font-size:11.5px;">팀원 초대 링크 복사</button>
+                  </div>`
+                : ''
+            }`
+          : `<p class="muted" style="font-size:12.5px;line-height:1.58;margin:0 0 12px;">
+              메인 데스크에서 공유받은 <b>팀 초대 링크</b>(또는 동기화 코드 / GitHub 토큰)를 한 번만 입력하면,
+              이후부터 이 PC에서 바로 데일리·IB 리포트·프리뷰·리뷰를 업로드해 전 팀원과 실시간 공유할 수 있습니다.
+            </p>
+            <label style="display:block;margin-bottom:10px;font-size:12px;">팀 초대 링크 또는 동기화 코드 *
+              <textarea id="res-sync-key-input" rows="3" placeholder="https://heesung1987-maker.github.io/fitd-desk/index.html#research&sync_key=... 또는 동기화 코드 붙여넣기" required></textarea>
+            </label>
+            <label style="display:block;margin-bottom:10px;font-size:12px;">내 이름 / 작성자명 (선택)
+              <input id="res-sync-author" type="text" value="${esc(curAuthor)}" placeholder="예: 홍길동 (업로드 시 작성자 칸에 자동 입력)">
+            </label>`
+      }
+      <div id="res-sync-err" class="form-error" ${errMsg ? '' : 'hidden'} style="margin-bottom:8px;">${esc(errMsg || '')}</div>
+      <div class="dialog-actions" style="margin-top:12px;justify-content:space-between;">
+        <div>
+          ${connected ? `<button type="button" id="res-sync-disconnect" class="btn quiet" style="color:#dc2626;">연결 해제</button>` : ''}
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" id="res-sync-close" class="btn">닫기</button>
+          <button type="submit" id="res-sync-submit" class="btn primary">${connected ? '작성자명 저장' : '팀 공유 업로드 연결'}</button>
+        </div>
+      </div>
+    </form>`;
+
+    $('#res-sync-close').onclick = () => d.close();
+    const discBtn = $('#res-sync-disconnect');
+    if (discBtn) {
+      discBtn.onclick = () => {
+        if (!confirm('이 브라우저에서 팀 공유 업로드 연결을 해제할까요?')) return;
+        syncApi.disconnect();
+        d.close();
+        ctx.toast('팀 공유 업로드 연결을 해제했습니다.');
+        renderResearch($('#view'));
+      };
+    }
+    const peerCopy = $('#res-copy-peer-url');
+    if (peerCopy && browserInvite?.research_invite_url) {
+      peerCopy.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(browserInvite.research_invite_url);
+          ctx.toast('팀원 초대 링크를 복사했습니다.');
+        } catch {}
+      };
+    }
+    $('#res-sync-connect-form').onsubmit = async (e) => {
+      e.preventDefault();
+      const authorName = ($('#res-sync-author')?.value || '').trim();
+      if (authorName) saveAuthor(authorName);
+      if (connected) {
+        d.close();
+        ctx.toast('작성자명을 저장했습니다.');
+        if (onConnectedCallback) onConnectedCallback();
+        return;
+      }
+      const btn = $('#res-sync-submit');
+      const er = $('#res-sync-err');
+      btn.disabled = true;
+      btn.textContent = '연결 확인 중...';
+      er.hidden = true;
+      try {
+        const raw = $('#res-sync-key-input').value.trim();
+        await syncApi.connectWithInput(raw, authorName || 'team-member');
+        d.close();
+        catalog = null;
+        ctx.toast('팀 공유 리서치 업로드에 연결되었습니다! 이제 바로 자료를 올릴 수 있습니다.');
+        await renderResearch($('#view'));
+        if (onConnectedCallback) onConnectedCallback();
+      } catch (err) {
+        er.textContent = err.message || '연결 실패';
+        er.hidden = false;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '팀 공유 업로드 연결';
+      }
+    };
+  };
+
+  renderModal(null, '');
+  d.showModal();
+
+  if (st.isLocalServer) {
+    fetch('/api/shared-sync-invite', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((j) => {
+        if (j && j.ok) renderModal(j, '');
+        else renderModal(null, j?.error || 'GitHub 클라우드 토큰이 설정되지 않았습니다.');
+      })
+      .catch((err) => renderModal(null, '초대 링크 조회 실패: ' + err.message));
+  }
+}
+
 function openResearchModal(existingItem = null, presetKey = null) {
   const d = $('#position-dialog');
   if (!d) return;
   const isEdit = Boolean(existingItem);
   const preset = presetKey && TEMPLATES[presetKey] ? TEMPLATES[presetKey] : null;
+  const defaultCat = activeCat !== 'ALL' ? activeCat : 'DAILY';
+  const defaultSubMap = { DAILY: 'Daily', PREVIEW: 'Preview', REVIEW: 'Review', OUTLOOK: 'Outlook', NOTE: 'Note' };
+  const savedAuth = getSavedAuthor();
+
   const init = existingItem || preset || {
-    category: 'PREVIEW',
-    event_type: 'CPI',
+    category: defaultCat,
+    sub_category: defaultSubMap[defaultCat] || 'Daily',
+    event_type: defaultCat === 'DAILY' ? 'DAILY' : (defaultCat === 'OUTLOOK' ? 'OUTLOOK' : 'ETC'),
     title: '',
     date: todayKst(),
-    event_date: todayKst(),
-    author: 'FITD Desk',
+    event_date: '',
+    house: 'FITD Desk',
+    author: savedAuth || 'FITD Desk',
     stance: 'NEUTRAL',
     tags: '',
     summary: '',
@@ -285,134 +585,179 @@ function openResearchModal(existingItem = null, presetKey = null) {
     pinned: false,
   };
 
-  let uploadedFile = null; // { file_name, file_mime, file_b64, size }
+  const syncSt = window.fitdSharedSync ? window.fitdSharedSync.getStatus() : { isLocalServer: true, hasWriteKey: false };
+  const isCloudReadOnly = !syncSt.isLocalServer && !syncSt.hasWriteKey;
+
+  let uploadedFile = null;
   let fileReadPromise = null;
 
   const tagsStr = Array.isArray(init.tags) ? init.tags.join(', ') : (init.tags || '');
   const sc = init.scenarios || { hawkish: '', base: '', dovish: '' };
+  const showEventDetailsOpen = init.category === 'PREVIEW' || init.category === 'REVIEW' || Boolean(init.consensus || init.house_view || sc.hawkish || sc.base || sc.dovish);
 
-  d.innerHTML = `<form id="res-upload-form" style="max-width:740px;width:92vw;">
-    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+  d.innerHTML = `<form id="res-upload-form" style="max-width:760px;width:93vw;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
       <div>
         <div class="eyebrow">FITD RESEARCH LIBRARY</div>
-        <h2 style="margin:2px 0 6px;">${isEdit ? '리서치 자료 수정' : '리서치 자료 업로드 / 작성'}</h2>
+        <h2 style="margin:2px 0 6px;">${isEdit ? '리서치 자료 수정' : '리서치 / 데일리 자료 업로드'}</h2>
       </div>
       ${
         !isEdit
           ? `<div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;">
+              <button type="button" class="btn quiet res-tpl-btn" data-tpl="DAILY_REPORT" style="padding:3px 8px;font-size:11px;">Daily 데일리</button>
               <button type="button" class="btn quiet res-tpl-btn" data-tpl="FOMC_PREVIEW" style="padding:3px 8px;font-size:11px;">FOMC 프리뷰</button>
               <button type="button" class="btn quiet res-tpl-btn" data-tpl="CPI_PREVIEW" style="padding:3px 8px;font-size:11px;">CPI 프리뷰</button>
               <button type="button" class="btn quiet res-tpl-btn" data-tpl="NFP_PREVIEW" style="padding:3px 8px;font-size:11px;">NFP 프리뷰</button>
               <button type="button" class="btn quiet res-tpl-btn" data-tpl="EVENT_REVIEW" style="padding:3px 8px;font-size:11px;">이벤트 리뷰</button>
-              <button type="button" class="btn quiet res-tpl-btn" data-tpl="OUTLOOK_NEW" style="padding:3px 8px;font-size:11px;">전망(Outlook)</button>
+              <button type="button" class="btn quiet res-tpl-btn" data-tpl="OUTLOOK_NEW" style="padding:3px 8px;font-size:11px;">전망</button>
             </div>`
           : ''
       }
     </div>
-    <p class="muted" style="font-size:12px;margin:0 0 12px;">
-      <b>PPTX · PDF</b> 파일을 올리면 <b>슬라이드별 핵심 내용 · 표 · 차트를 자동 추출</b>해 우측 화면에 시각화합니다. HTML · Markdown(.md) · 이미지 첨부 및 직접 작성도 지원하며 <b>GitHub Pages에 자동 배포</b>됩니다.
-    </p>
+
+    ${
+      isCloudReadOnly
+        ? `<div style="padding:9px 12px;border-radius:9px;background:rgba(217,119,6,0.11);border:1px solid rgba(217,119,6,0.36);margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;">
+            <span style="color:#b45309;"><b>팀 공유 미연결 상태:</b> 지금 올리면 내 브라우저에만 임시 저장됩니다. <b>팀 초대 키</b>를 한 번 연결하면 팀원 전체에게 즉시 공유됩니다.</span>
+            <button type="button" id="res-modal-connect" class="btn primary" style="padding:4px 10px;font-size:11.5px;margin:0;">팀 공유 연결</button>
+          </div>`
+        : `<div style="padding:7px 11px;border-radius:8px;background:rgba(13,148,136,0.08);border:1px solid rgba(13,148,136,0.30);margin-bottom:10px;font-size:11.8px;color:#0f766e;">
+            <b>● ${syncSt.isLocalServer ? '메인 데스크 서버 연결됨' : '팀 공유 클라우드 업로드 연결됨'}</b> — 등록 즉시 전 팀원 PC의 대시보드에 실시간 반영됩니다. (최대 ${syncSt.isLocalServer ? '40' : '25'}MB · PDF/PPTX/MD/HTML/이미지)
+          </div>`
+    }
 
     <!-- FILE DROP ZONE -->
     <div id="res-dropzone" style="border:1.5px dashed var(--line);border-radius:10px;padding:12px 14px;background:var(--panel2);margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;cursor:pointer;">
       <div style="font-size:12px;flex:1;min-width:220px;">
-        <b id="res-file-label">${existingItem?.file_name ? `현재 첨부: ${esc(existingItem.file_name)} (새 파일 선택 시 교체 및 자동 분석)` : '파일을 드래그하거나 이 영역을 클릭하여 첨부 (PPTX · PDF 자동 분석 · HTML · MD · 이미지 · 최대 40MB)'}</b>
-        <div id="res-file-sub" class="muted" style="font-size:11px;margin-top:2px;">PPTX·PDF 첨부 시 슬라이드 핵심내용·표·차트가 자동 추출됩니다.</div>
+        <b id="res-file-label">${existingItem?.file_name ? `현재 첨부: ${esc(existingItem.file_name)} (새 파일 선택 시 교체)` : '파일을 드래그하거나 클릭하여 첨부 (PDF · PPTX · MD · HTML · 이미지)'}</b>
+        <div id="res-file-sub" class="muted" style="font-size:11px;margin-top:2px;">파일을 올리면 제목이 자동 입력되며, MD/TXT는 본문으로 자동 변환됩니다.</div>
       </div>
       <button type="button" id="res-pick-btn" class="btn primary" style="padding:5px 11px;font-size:11.5px;margin:0;">파일 선택</button>
-      <input id="res-file-input" type="file" accept=".pptx,.ppt,.pdf,.html,.htm,.md,.markdown,.txt,.png,.jpg,.jpeg,.webp,.docx,.xlsx" style="display:none;">
+      <input id="res-file-input" type="file" accept=".pdf,.pptx,.ppt,.md,.markdown,.html,.htm,.txt,.png,.jpg,.jpeg,.webp,.docx,.xlsx" style="display:none;">
     </div>
 
-    <div class="form-grid" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;">
-      <label>카테고리
+    <div class="form-grid" style="grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;">
+      <label>구분 (탭)
         <select id="res-cat">
+          <option value="DAILY" ${init.category === 'DAILY' ? 'selected' : ''}>Daily (데일리)</option>
           <option value="PREVIEW" ${init.category === 'PREVIEW' ? 'selected' : ''}>Preview (프리뷰)</option>
           <option value="REVIEW" ${init.category === 'REVIEW' ? 'selected' : ''}>Review (리뷰)</option>
           <option value="OUTLOOK" ${init.category === 'OUTLOOK' ? 'selected' : ''}>Outlook (전망)</option>
           <option value="NOTE" ${init.category === 'NOTE' ? 'selected' : ''}>Note (메모·스페셜)</option>
         </select>
       </label>
-      <label>이벤트 / 테마
-        <select id="res-ev">
-          ${['FOMC', 'CPI', 'NFP', 'PCE', 'ECB', 'BOJ', 'BOK', 'GDP', 'OUTLOOK', 'ETC']
-            .map((ev) => `<option value="${ev}" ${init.event_type === ev ? 'selected' : ''}>${ev}</option>`)
-            .join('')}
+      <label>Category (배지)
+        <select id="res-subcat">
+          ${SUBCAT_OPTIONS.map((scOpt) => `<option value="${scOpt}" ${(init.sub_category || defaultSubMap[init.category] || 'Daily') === scOpt ? 'selected' : ''}>${scOpt}</option>`).join('')}
         </select>
       </label>
-      <label>스탠스 / 뷰 방향
-        <select id="res-stance">
-          <option value="NEUTRAL" ${init.stance === 'NEUTRAL' ? 'selected' : ''}>중립 · 균형</option>
-          <option value="HAWKISH" ${init.stance === 'HAWKISH' ? 'selected' : ''}>매파 · 금리↑</option>
-          <option value="DOVISH" ${init.stance === 'DOVISH' ? 'selected' : ''}>비둘기 · 금리↓</option>
-          <option value="BULLISH" ${init.stance === 'BULLISH' ? 'selected' : ''}>채권 강세 (Bullish)</option>
-          <option value="BEARISH" ${init.stance === 'BEARISH' ? 'selected' : ''}>채권 약세 (Bearish)</option>
-        </select>
+      <label>House (하우스·출처)
+        <input id="res-house" type="text" list="res-house-list" value="${esc(init.house || init.author || 'FITD Desk')}" placeholder="예: Morgan Stanley, FITD Desk">
+        <datalist id="res-house-list">
+          ${HOUSE_SUGGESTIONS.map((h) => `<option value="${esc(h)}"></option>`).join('')}
+        </datalist>
       </label>
-      <label>작성일
+      <label>Published (발행일)
         <input id="res-date" type="date" value="${esc(init.date || todayKst())}" required>
       </label>
-      <label>이벤트 발표일 (선택)
-        <input id="res-evdate" type="date" value="${esc(init.event_date || '')}">
-      </label>
-      <label>작성자
-        <input id="res-author" type="text" value="${esc(init.author || 'FITD Desk')}" placeholder="FITD Desk">
+      <label>업로더 / 작성자
+        <input id="res-author" type="text" value="${esc(init.author || savedAuth || 'FITD Desk')}" placeholder="팀원명 또는 FITD Desk">
       </label>
     </div>
 
-    <div style="margin-top:10px;display:grid;grid-template-columns:2fr 1fr;gap:10px;">
-      <label>리포트 제목 *
-        <input id="res-title" type="text" value="${esc(init.title || '')}" placeholder="예: 12월 미국 CPI 프리뷰 — 주거비 및 슈퍼코어 체크" required>
+    <div style="margin-top:10px;display:grid;grid-template-columns:2.2fr 1fr;gap:10px;">
+      <label>Title (리포트 제목) *
+        <input id="res-title" type="text" value="${esc(init.title || '')}" placeholder="예: Global Macro Commentary / Dec 2026 FOMC Postmortem" required>
       </label>
       <label>태그 (쉼표 구분)
-        <input id="res-tags" type="text" value="${esc(tagsStr)}" placeholder="예: CPI, UST, 연준">
+        <input id="res-tags" type="text" value="${esc(tagsStr)}" placeholder="예: UST, FOMC, Daily">
       </label>
     </div>
 
-    <label style="display:block;margin-top:10px;">핵심 요약 (목록 카드 및 상단 브리프 박스에 표시)
-      <textarea id="res-summary" rows="2" placeholder="핵심 결론 2~3줄을 입력하세요">${esc(init.summary || '')}</textarea>
+    <label style="display:block;margin-top:10px;">핵심 요약 (선택 · 상단 브리프 박스에 표시)
+      <textarea id="res-summary" rows="2" placeholder="핵심 내용 1~2줄 요약 (비워두어도 됩니다)">${esc(init.summary || '')}</textarea>
     </label>
 
-    <div style="margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-      <label>시장 컨센서스 / 기준치 (프리뷰·리뷰용)
-        <input id="res-cons" type="text" value="${esc(init.consensus || '')}" placeholder="예: Core CPI +0.3% MoM / NFP +180k">
-      </label>
-      <label>당사 뷰 / 핵심 판단 (프리뷰·리뷰용)
-        <input id="res-view" type="text" value="${esc(init.house_view || '')}" placeholder="예: 주거비 둔화 지연 → 소폭 상방 리스크">
-      </label>
-    </div>
+    <details ${showEventDetailsOpen ? 'open' : ''} style="margin-top:10px;border:1px solid var(--line);border-radius:9px;padding:8px 11px;background:var(--panel2);">
+      <summary style="cursor:pointer;font-size:12px;font-weight:800;color:var(--ink);">이벤트 프리뷰 · 리뷰 상세 항목 (컨센서스 · 당사뷰 · 시나리오 · 스탠스)</summary>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-top:10px;">
+        <label>이벤트 / 테마
+          <select id="res-ev">
+            ${['DAILY', 'FOMC', 'CPI', 'NFP', 'PCE', 'ECB', 'BOJ', 'BOK', 'GDP', 'OUTLOOK', 'ETC']
+              .map((ev) => `<option value="${ev}" ${init.event_type === ev ? 'selected' : ''}>${ev}</option>`)
+              .join('')}
+          </select>
+        </label>
+        <label>스탠스 / 뷰 방향
+          <select id="res-stance">
+            <option value="NEUTRAL" ${init.stance === 'NEUTRAL' ? 'selected' : ''}>중립 · 균형</option>
+            <option value="HAWKISH" ${init.stance === 'HAWKISH' ? 'selected' : ''}>매파 · 금리↑</option>
+            <option value="DOVISH" ${init.stance === 'DOVISH' ? 'selected' : ''}>비둘기 · 금리↓</option>
+            <option value="BULLISH" ${init.stance === 'BULLISH' ? 'selected' : ''}>채권 강세 (Bullish)</option>
+            <option value="BEARISH" ${init.stance === 'BEARISH' ? 'selected' : ''}>채권 약세 (Bearish)</option>
+          </select>
+        </label>
+        <label>이벤트 발표일 (선택)
+          <input id="res-evdate" type="date" value="${esc(init.event_date || '')}">
+        </label>
+      </div>
+      <div style="margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <label>시장 컨센서스 / 기준치
+          <input id="res-cons" type="text" value="${esc(init.consensus || '')}" placeholder="예: Core CPI +0.3% MoM">
+        </label>
+        <label>당사 뷰 / 핵심 판단
+          <input id="res-view" type="text" value="${esc(init.house_view || '')}" placeholder="예: 주거비 둔화 지연 → 소폭 상방">
+        </label>
+      </div>
+      <div style="margin-top:8px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+        <label style="font-size:11.5px;color:#b91c1c;">매파 서프라이즈
+          <textarea id="res-sc-hawk" rows="2">${esc(sc.hawkish || '')}</textarea>
+        </label>
+        <label style="font-size:11.5px;color:#1d4ed8;">컨센서스 부합 (Base)
+          <textarea id="res-sc-base" rows="2">${esc(sc.base || '')}</textarea>
+        </label>
+        <label style="font-size:11.5px;color:#0f766e;">비둘기 서프라이즈
+          <textarea id="res-sc-dove" rows="2">${esc(sc.dovish || '')}</textarea>
+        </label>
+      </div>
+    </details>
 
-    <div style="margin-top:10px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
-      <label style="font-size:11.5px;color:#b91c1c;">매파 서프라이즈 시나리오
-        <textarea id="res-sc-hawk" rows="2" placeholder="예: Core ≥ +0.4% → 2Y +12bp">${esc(sc.hawkish || '')}</textarea>
-      </label>
-      <label style="font-size:11.5px;color:#1d4ed8;">컨센서스 부합 (Base)
-        <textarea id="res-sc-base" rows="2" placeholder="예: 예상 부합 → 제한적 등락">${esc(sc.base || '')}</textarea>
-      </label>
-      <label style="font-size:11.5px;color:#0f766e;">비둘기 서프라이즈 시나리오
-        <textarea id="res-sc-dove" rows="2" placeholder="예: Core ≤ +0.2% → 2Y -12bp">${esc(sc.dovish || '')}</textarea>
-      </label>
-    </div>
-
-    <label style="display:block;margin-top:10px;">상세 본문 (Markdown 지원 · HTML/PDF 파일만 올릴 경우 비워도 됩니다)
-      <textarea id="res-body" rows="6" style="font-family:monospace;font-size:12px;" placeholder="## 핵심 내용&#10;- 불릿 포인트&#10;**강조 텍스트**&#10;| 지표 | 예상 | 실제 |">${esc(init.body_md || '')}</textarea>
+    <label style="display:block;margin-top:10px;">본문 / Markdown 노트 (PDF·PPTX·HTML 파일만 올릴 경우 비워도 됩니다)
+      <textarea id="res-body" rows="5" style="font-family:monospace;font-size:12px;" placeholder="## 핵심 내용&#10;- 불릿 포인트&#10;**강조 텍스트**">${esc(init.body_md || '')}</textarea>
     </label>
 
     <label style="display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;font-weight:700;cursor:pointer;">
-      <input id="res-pin" type="checkbox" ${init.pinned ? 'checked' : ''}> 상단 고정 (Pinned)
+      <input id="res-pin" type="checkbox" ${init.pinned ? 'checked' : ''}> ★ 중요 표시 (즐겨찾기)
     </label>
 
     <div id="res-form-err" class="form-error" hidden style="margin-top:8px;"></div>
     <div class="dialog-actions" style="margin-top:14px;">
       <button type="button" id="res-cancel" class="btn">취소</button>
-      <button type="submit" id="res-submit" class="btn primary">${isEdit ? '수정 저장' : '리서치 등록 및 게시'}</button>
+      <button type="submit" id="res-submit" class="btn primary">${isEdit ? '수정 저장' : '리서치 등록 및 팀 공유'}</button>
     </div>
   </form>`;
+
+  const modalConnBtn = $('#res-modal-connect');
+  if (modalConnBtn) {
+    modalConnBtn.onclick = () => {
+      d.close();
+      openTeamResearchSyncDialog(() => openResearchModal(existingItem, presetKey));
+    };
+  }
+
+  // Sync default sub_category when main category changes
+  $('#res-cat').onchange = () => {
+    const c = $('#res-cat').value;
+    const mapped = defaultSubMap[c];
+    if (mapped) $('#res-subcat').value = mapped;
+  };
 
   const handleFile = (file) => {
     if (!file) return;
     const er = $('#res-form-err');
-    if (file.size > 40 * 1024 * 1024) {
-      er.textContent = '파일 크기가 40MB를 초과합니다.';
+    const maxMb = syncSt.isLocalServer ? 40 : 25;
+    if (file.size > maxMb * 1024 * 1024) {
+      er.textContent = `파일 크기가 제한(${maxMb}MB)을 초과합니다.`;
       er.hidden = false;
       return;
     }
@@ -440,10 +785,8 @@ function openResearchModal(existingItem = null, presetKey = null) {
         lbl.innerHTML = `<span style="color:#0f766e;">✓ 첨부 준비 완료: ${esc(file.name)} (${fmtSize(file.size)})</span>`;
         sub.textContent =
           ext === 'pptx' || ext === 'pdf'
-            ? '등록 버튼을 누르면 슬라이드/페이지별 핵심 내용 · 표 · 차트가 자동 분석됩니다.'
-            : ext === 'ppt'
-            ? '구형 .ppt 파일은 PowerPoint에서 .pptx로 저장 후 올리시면 자동 차트 분석이 지원됩니다.'
-            : '등록 버튼을 누르면 파일이 저장되고 클라우드에 동기화됩니다.';
+            ? '등록 버튼을 누르면 팀 클라우드에 즉시 업로드되고 화면에서 바로 열람할 수 있습니다.'
+            : '등록 버튼을 누르면 파일이 팀 클라우드에 즉시 공유됩니다.';
         if (!$('#res-title').value.trim()) {
           $('#res-title').value = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
         }
@@ -453,7 +796,7 @@ function openResearchModal(existingItem = null, presetKey = null) {
             const text = String(txtReader.result || '');
             if (ext === 'html' || ext === 'htm') {
               const m = text.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
-              if (m && m[1].trim()) $('#res-title').value = m[1].trim();
+              if (m && m[1].trim() && !$('#res-title').value.trim()) $('#res-title').value = m[1].trim();
             } else if (!$('#res-body').value.trim()) {
               $('#res-body').value = text;
             }
@@ -468,8 +811,7 @@ function openResearchModal(existingItem = null, presetKey = null) {
 
   const dz = $('#res-dropzone');
   const fi = $('#res-file-input');
-  const pickBtn = $('#res-pick-btn');
-  pickBtn.onclick = (e) => {
+  $('#res-pick-btn').onclick = (e) => {
     e.stopPropagation();
     fi.click();
   };
@@ -493,8 +835,10 @@ function openResearchModal(existingItem = null, presetKey = null) {
       const t = TEMPLATES[btn.dataset.tpl];
       if (!t) return;
       $('#res-cat').value = t.category;
+      $('#res-subcat').value = t.sub_category || defaultSubMap[t.category] || 'Daily';
       $('#res-ev').value = t.event_type;
       $('#res-stance').value = t.stance;
+      if (t.house) $('#res-house').value = t.house;
       $('#res-title').value = t.title;
       $('#res-tags').value = t.tags;
       $('#res-summary').value = t.summary;
@@ -521,18 +865,24 @@ function openResearchModal(existingItem = null, presetKey = null) {
         btn.textContent = '파일 로딩 대기 중...';
         await fileReadPromise;
       }
-      btn.textContent = uploadedFile && /\.(pptx|pdf)$/i.test(uploadedFile.file_name || '')
-        ? '업로드 및 핵심내용·차트 자동 분석 중...'
-        : '저장 중...';
+      const authorVal = $('#res-author').value.trim() || 'FITD Desk';
+      saveAuthor(authorVal);
+      btn.textContent = uploadedFile
+        ? (syncSt.isLocalServer && /\.(pptx|pdf)$/i.test(uploadedFile.file_name || '')
+          ? '업로드 및 핵심내용·차트 자동 분석 중...'
+          : '파일 팀 클라우드 업로드 중...')
+        : '팀 클라우드에 저장 중...';
       const payload = {
         action: isEdit ? 'update' : 'create',
         id: existingItem?.id,
         category: $('#res-cat').value,
+        sub_category: $('#res-subcat').value,
         event_type: $('#res-ev').value,
         stance: $('#res-stance').value,
         date: $('#res-date').value,
         event_date: $('#res-evdate').value,
-        author: $('#res-author').value.trim() || 'FITD Desk',
+        house: $('#res-house').value.trim() || authorVal,
+        author: authorVal,
         title: $('#res-title').value.trim(),
         tags: $('#res-tags').value,
         summary: $('#res-summary').value.trim(),
@@ -557,10 +907,14 @@ function openResearchModal(existingItem = null, presetKey = null) {
       catalog = null;
       const an = res?.item?.analysis;
       const anMsg = an && !an.error
-        ? ` (자동 분석 완료: ${an.analyzed_pages || 0}p · 차트 ${an.chart_count || 0}건 · 표 ${an.table_count || 0}건)`
+        ? ` (자동 분석 완료: ${an.analyzed_pages || 0}p · 차트 ${an.chart_count || 0}건)`
+        : res?.shared_cloud
+        ? ' (전 팀원 대시보드에 즉시 공유 완료!)'
+        : res?.local_only
+        ? ' (내 브라우저 임시 저장 — 팀 공유 연결 시 전체 공유)'
         : '';
       ctx.toast((isEdit ? '리서치 자료를 수정했습니다.' : '리서치 자료를 등록했습니다.') + anMsg);
-      await renderResearch($('#view'));
+      await renderResearch($('#view'), true);
     } catch (err) {
       er.textContent = err.message || '저장 실패';
       er.hidden = false;
@@ -571,71 +925,6 @@ function openResearchModal(existingItem = null, presetKey = null) {
   };
 
   d.showModal();
-}
-
-function renderSpotlight(items) {
-  const prItems = items
-    .filter((x) => x.category === 'PREVIEW' || x.category === 'REVIEW')
-    .sort((a, b) => String(b.event_date || b.date || '').localeCompare(String(a.event_date || a.date || '')))
-    .slice(0, 4);
-
-  if (!prItems.length) {
-    return `<div class="panel" style="margin-bottom:14px;padding:14px 16px;background:linear-gradient(135deg, rgba(37,99,235,0.06), rgba(13,148,136,0.06));border-color:rgba(37,99,235,0.25);">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
-        <div>
-          <div style="font-size:13.5px;font-weight:900;color:var(--ink);">주요 매크로 이벤트 Preview / Review 빠른 작성 · 업로드</div>
-          <div class="muted" style="font-size:12px;margin-top:3px;">CPI · NFP · FOMC 프리뷰와 발표 리뷰를 올리면 상단에 가시성 높게 카드형으로 정리되고, 컨센서스·당사뷰·시나리오 대응표가 즉시 렌더링됩니다.</div>
-        </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button type="button" class="btn primary res-quick-new" data-tpl="FOMC_PREVIEW" style="padding:5px 10px;font-size:11.5px;">+ FOMC 프리뷰</button>
-          <button type="button" class="btn quiet res-quick-new" data-tpl="CPI_PREVIEW" style="padding:5px 10px;font-size:11.5px;">+ CPI 프리뷰</button>
-          <button type="button" class="btn quiet res-quick-new" data-tpl="NFP_PREVIEW" style="padding:5px 10px;font-size:11.5px;">+ NFP 프리뷰</button>
-          <button type="button" class="btn quiet res-quick-new" data-tpl="EVENT_REVIEW" style="padding:5px 10px;font-size:11.5px;">+ 이벤트 리뷰</button>
-        </div>
-      </div>
-    </div>`;
-  }
-
-  return `<div style="margin-bottom:14px;">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-      <span style="font-size:12px;font-weight:800;color:var(--muted);">최근 이벤트 프리뷰 · 리뷰 스포트라이트 (클릭하여 즉시 열람)</span>
-      <span class="muted" style="font-size:11px;">최신 ${prItems.length}건</span>
-    </div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(265px,1fr));gap:10px;">
-      ${prItems
-        .map((it) => {
-          const cm = CAT_META[it.category] || CAT_META.NOTE;
-          const em = EVENT_META[it.event_type] || EVENT_META.ETC;
-          const sm = STANCE_META[it.stance] || STANCE_META.NEUTRAL;
-          const isSel = it.id === selectedId;
-          return `<div class="panel res-pick-card" data-id="${esc(it.id)}"
-            style="padding:12px 14px;cursor:pointer;border-left:4px solid ${em.fg};${isSel ? 'outline:2px solid #2563eb;background:rgba(37,99,235,0.05);' : ''}">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;flex-wrap:wrap;">
-              <div style="display:flex;gap:4px;align-items:center;">
-                ${badge(it.event_type || 'ETC', em)}
-                ${badge(cm.label, cm)}
-              </div>
-              <span class="muted" style="font-size:11px;font-weight:700;">${esc(it.event_date || it.date || '')}</span>
-            </div>
-            <div style="font-size:13.5px;font-weight:900;color:var(--ink);line-height:1.35;margin-bottom:5px;">${esc(it.title)}</div>
-            ${
-              it.consensus || it.house_view
-                ? `<div style="font-size:11.2px;padding:6px 8px;border-radius:7px;background:var(--panel2);border:1px solid var(--line);margin-bottom:5px;line-height:1.45;">
-                    ${it.consensus ? `<div><b style="color:var(--muted);">컨센:</b> ${esc(it.consensus)}</div>` : ''}
-                    ${it.house_view ? `<div><b style="color:#1d4ed8;">당사뷰:</b> ${esc(it.house_view)}</div>` : ''}
-                  </div>`
-                : ''
-            }
-            ${it.summary ? `<div class="muted" style="font-size:11.5px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${esc(it.summary)}</div>` : ''}
-            <div style="margin-top:6px;display:flex;justify-content:space-between;align-items:center;">
-              ${badge(sm.label, sm)}
-              <span class="muted" style="font-size:10.5px;">${it.file_type && it.file_type !== 'note' ? it.file_type.toUpperCase() + ' 첨부' : '브리프 노트'}</span>
-            </div>
-          </div>`;
-        })
-        .join('')}
-    </div>
-  </div>`;
 }
 
 function openChartLightbox(url, caption) {
@@ -692,7 +981,7 @@ function renderAutoAnalysisView(item) {
           ${charts
             .map(
               (c) => `<div class="res-chart-zoom" data-url="${esc(c.url)}" data-cap="${esc(`${unit} ${c.slide} · ${c.title || ''}`)}"
-                style="cursor:pointer;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#fff;transition:transform 0.12s;">
+                style="cursor:pointer;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#fff;">
                 <div style="padding:5px 9px;background:var(--panel);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11px;">
                   <b style="color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(c.title || `${unit} ${c.slide}`)}</b>
                   <span class="muted" style="white-space:nowrap;">${unit} ${c.slide}</span>
@@ -741,7 +1030,7 @@ function renderAutoAnalysisView(item) {
               : '';
             return `<div style="border:1px solid var(--line);border-radius:10px;padding:11px 14px;background:var(--panel);">
               <div style="display:flex;align-items:center;gap:7px;margin-bottom:6px;">
-                ${badge(`${unit === '슬라이드' ? 'S' : 'P'}${sec.index}`, { bg: 'rgba(37,99,235,0.11)', fg: '#1d4ed8', bd: 'rgba(37,99,235,0.28)' })}
+                ${badge(`${unit === '슬라이드' ? 'S' : 'P'}${sec.index}`, { bg: 'rgba(37,99,235,0.11)', fg: '#2563eb', bd: 'rgba(37,99,235,0.28)' })}
                 <b style="font-size:13.2px;color:var(--ink);">${esc(sec.title)}</b>
               </div>
               ${
@@ -767,21 +1056,69 @@ function renderAutoAnalysisView(item) {
   </div>`;
 }
 
+function hydrateRemoteInlineFrames(container) {
+  container.querySelectorAll('[data-remote-frame]').forEach(async (holder) => {
+    const rawUrl = holder.dataset.remoteFrame;
+    const mime = holder.dataset.remoteMime || 'application/pdf';
+    const height = holder.dataset.frameHeight || '760px';
+    const title = holder.dataset.frameTitle || 'Document';
+    if (!rawUrl) return;
+    try {
+      let blobUrl = blobUrlCache.get(rawUrl);
+      if (!blobUrl) {
+        const resp = await fetch(rawUrl, { cache: 'no-store' });
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        const buf = await resp.arrayBuffer();
+        const blob = new Blob([buf], { type: mime });
+        blobUrl = URL.createObjectURL(blob);
+        blobUrlCache.set(rawUrl, blobUrl);
+      }
+      holder.innerHTML = `<iframe src="${blobUrl}${mime === 'application/pdf' ? '#view=FitH' : ''}" title="${esc(title)}" style="width:100%;height:${height};border:0;display:block;background:#fff;"></iframe>`;
+    } catch (e) {
+      holder.innerHTML = `<div style="padding:20px;text-align:center;font-size:12.5px;color:var(--muted);">
+        인라인 미리보기를 불러오지 못했습니다 (${esc(e.message)}). 상단 <b>다운로드</b> 버튼으로 파일을 열어주세요.
+      </div>`;
+    }
+  });
+}
+
+async function triggerBlobDownload(url, fileName) {
+  try {
+    const resp = await fetch(url, { cache: 'no-store' });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const blob = await resp.blob();
+    const objUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = objUrl;
+    a.download = fileName || 'document';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(objUrl), 4000);
+  } catch {
+    window.open(url, '_blank', 'noopener');
+  }
+}
+
 function renderReader(item) {
   if (!item) {
-    return `<div style="padding:40px 20px;text-align:center;color:var(--muted);">
-      <div style="font-size:14px;font-weight:700;margin-bottom:6px;">좌측 목록에서 리서치 자료를 선택하세요</div>
-      <div style="font-size:12px;">2027 연간전망, 이벤트 프리뷰(CPI/NFP/FOMC), 리뷰 문서를 이 화면에서 바로 열람할 수 있습니다.</div>
+    return `<div style="padding:36px 20px;text-align:center;color:var(--muted);">
+      <div style="font-size:14px;font-weight:700;margin-bottom:6px;">위 리스트에서 리서치 자료를 클릭하세요</div>
+      <div style="font-size:12px;">데일리, 2027 연간전망, 프리뷰·리뷰 문서와 첨부 파일(PDF/HTML/MD/PPTX)을 이 화면에서 바로 열람합니다.</div>
     </div>`;
   }
   const cm = CAT_META[item.category] || CAT_META.NOTE;
+  const subLabel = item.sub_category || cm.label;
+  const subStyle = SUBCAT_STYLE[subLabel] || cm;
   const em = EVENT_META[item.event_type] || EVENT_META.ETC;
   const sm = STANCE_META[item.stance] || STANCE_META.NEUTRAL;
   const sc = item.scenarios || {};
   const hasScenarios = Boolean(sc.hawkish || sc.base || sc.dovish);
   const hasExecBox = Boolean(item.summary || item.consensus || item.house_view || hasScenarios);
   const ftype = String(item.file_type || 'note').toLowerCase();
-  const furl = item.file_url || '';
+  const furl = getEffectiveFileUrl(item);
+  const isRemoteRaw = /^https:\/\/raw\.githubusercontent\.com\//i.test(furl);
+  const isLocal = window.fitdSharedSync ? window.fitdSharedSync.isLocalServer : true;
 
   let fileViewerHtml = '';
   if (furl) {
@@ -789,20 +1126,29 @@ function renderReader(item) {
       fileViewerHtml = `<div style="border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;">
         <div style="padding:7px 12px;background:var(--panel2);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;font-size:11.5px;">
           <span><b>HTML 리포트 뷰어</b> · <code>${esc(item.file_name || furl)}</code></span>
-          <a href="${esc(furl)}" target="_blank" rel="noopener" class="btn quiet" style="padding:3px 9px;font-size:11px;text-decoration:none;">새 탭 전체화면 ↗</a>
+          <div style="display:flex;gap:6px;">
+            <a href="${esc(furl)}" target="_blank" rel="noopener" class="btn quiet" style="padding:3px 9px;font-size:11px;text-decoration:none;">새 탭 전체화면 ↗</a>
+          </div>
         </div>
-        <iframe src="${esc(furl)}" title="${esc(item.title)}" style="width:100%;height:${readerExpanded ? '820px' : '700px'};border:0;display:block;background:#fff;"></iframe>
+        ${
+          isRemoteRaw
+            ? `<div data-remote-frame="${esc(furl)}" data-remote-mime="text/html; charset=utf-8" data-frame-height="${tableCollapsed ? '840px' : '740px'}" data-frame-title="${esc(item.title)}" style="padding:28px;text-align:center;color:var(--muted);font-size:12px;">HTML 리포트를 불러오는 중...</div>`
+            : `<iframe src="${esc(furl)}" title="${esc(item.title)}" style="width:100%;height:${tableCollapsed ? '840px' : '740px'};border:0;display:block;background:#fff;"></iframe>`
+        }
       </div>`;
     } else if (ftype === 'pdf') {
       fileViewerHtml = `<div style="border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel2);">
-        <div style="padding:7px 12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;font-size:11.5px;">
+        <div style="padding:7px 12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;font-size:11.5px;flex-wrap:wrap;gap:6px;">
           <span><b>PDF 리포트 뷰어</b> · <code>${esc(item.file_name)}</code> ${fmtSize(item.file_size)}</span>
           <div style="display:flex;gap:6px;">
-            <a href="${esc(furl)}" target="_blank" rel="noopener" class="btn quiet" style="padding:3px 9px;font-size:11px;text-decoration:none;">새 탭 열기 ↗</a>
-            <a href="${esc(furl)}" download="${esc(item.file_name)}" class="btn quiet" style="padding:3px 9px;font-size:11px;text-decoration:none;">다운로드</a>
+            <button type="button" class="btn quiet res-dl-btn" data-url="${esc(furl)}" data-fname="${esc(item.file_name || 'report.pdf')}" style="padding:3px 9px;font-size:11px;">다운로드</button>
           </div>
         </div>
-        <iframe src="${esc(furl)}#view=FitH" title="${esc(item.title)}" style="width:100%;height:${readerExpanded ? '820px' : '700px'};border:0;display:block;"></iframe>
+        ${
+          isRemoteRaw
+            ? `<div data-remote-frame="${esc(furl)}" data-remote-mime="application/pdf" data-frame-height="${tableCollapsed ? '840px' : '760px'}" data-frame-title="${esc(item.title)}" style="padding:28px;text-align:center;color:var(--muted);font-size:12px;">PDF 리포트를 불러오는 중...</div>`
+            : `<iframe src="${esc(furl)}#view=FitH" title="${esc(item.title)}" style="width:100%;height:${tableCollapsed ? '840px' : '760px'};border:0;display:block;"></iframe>`
+        }
       </div>`;
     } else if (ftype === 'image') {
       fileViewerHtml = `<div style="border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--panel2);text-align:center;">
@@ -815,56 +1161,51 @@ function renderReader(item) {
           <div style="font-size:13px;font-weight:800;">첨부 파일: ${esc(item.file_name)}</div>
           <div class="muted" style="font-size:11.5px;">형식 ${esc(ftype.toUpperCase())}${item.file_size ? ` · ${fmtSize(item.file_size)}` : ''}</div>
         </div>
-        <a href="${esc(furl)}" download="${esc(item.file_name)}" class="btn primary" style="text-decoration:none;padding:6px 12px;font-size:12px;">파일 다운로드</a>
+        <button type="button" class="btn primary res-dl-btn" data-url="${esc(furl)}" data-fname="${esc(item.file_name || 'attachment')}" style="padding:6px 12px;font-size:12px;">파일 다운로드</button>
       </div>`;
     }
   }
 
   const mdHtml = item.body_md ? renderMarkdown(item.body_md) : '';
 
-  return `<div style="padding:14px 16px;display:flex;flex-direction:column;gap:12px;">
+  return `<div style="padding:16px 18px;display:flex;flex-direction:column;gap:12px;">
     <!-- HEADER -->
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:12px;">
-      <div style="flex:1;min-width:240px;">
-        <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-bottom:6px;">
-          ${badge(cm.label + ' · ' + cm.ko, cm)}
-          ${badge(item.event_type || 'ETC', em)}
-          ${badge(sm.label, sm)}
-          ${item.pinned ? badge('📌 상단 고정', { bg: 'rgba(217,119,6,0.14)', fg: '#b45309', bd: 'rgba(217,119,6,0.34)' }) : ''}
+      <div style="flex:1;min-width:260px;">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px;">
+          ${item.no ? `<span style="font-family:monospace;font-size:12px;font-weight:800;color:#3b82f6;">#${item.no}</span>` : ''}
+          ${badge(subLabel, subStyle)}
+          ${subLabel.toLowerCase() !== cm.label.toLowerCase() ? badge(cm.label, cm) : ''}
+          ${item.event_type && !['ETC', 'DAILY', 'OUTLOOK'].includes(item.event_type) ? badge(item.event_type, em) : ''}
+          ${item.stance && item.stance !== 'NEUTRAL' ? badge(sm.label, sm) : ''}
+          ${item.pinned ? badge('★ 중요', { bg: 'rgba(245,158,11,0.14)', fg: '#d97706', bd: 'rgba(245,158,11,0.40)' }) : ''}
         </div>
         <h2 style="margin:0 0 6px;font-size:18px;line-height:1.35;">${esc(item.title)}</h2>
-        <div class="muted" style="font-size:11.8px;display:flex;gap:10px;flex-wrap:wrap;">
-          <span>작성일 <b>${esc(item.date || '—')}</b></span>
-          ${item.event_date ? `<span>이벤트일 <b>${esc(item.event_date)}</b></span>` : ''}
-          <span>작성자 <b>${esc(item.author || 'FITD Desk')}</b></span>
+        <div class="muted" style="font-size:11.8px;display:flex;gap:12px;flex-wrap:wrap;">
+          <span>House <b>${esc(item.house || item.author || 'FITD Desk')}</b></span>
+          <span>Published <b style="font-family:monospace;">${esc(item.date || '—')}</b></span>
+          <span>Received <b style="font-family:monospace;">${esc(formatReceived(item))}</b></span>
+          ${item.author && item.author !== item.house ? `<span>업로더 <b>${esc(item.author)}</b></span>` : ''}
           ${(item.tags || []).length ? `<span>${item.tags.map((t) => `#${esc(t)}`).join(' ')}</span>` : ''}
         </div>
       </div>
       <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
-        ${furl ? `<a href="${esc(furl)}" target="_blank" rel="noopener" class="btn quiet" style="padding:4px 9px;font-size:11.5px;text-decoration:none;">새 창 ↗</a>` : ''}
-        ${(ftype === 'pptx' || ftype === 'pdf') && !item._browser_local ? `<button type="button" class="btn quiet" id="res-analyze-btn" data-id="${esc(item.id)}" style="padding:4px 9px;font-size:11.5px;border-color:rgba(13,148,136,0.45);color:#0f766e;">${item.analysis ? '자동 재분석' : '핵심·차트 자동분석'}</button>` : ''}
-        <button type="button" class="btn quiet" id="res-pin-btn" data-id="${esc(item.id)}" style="padding:4px 9px;font-size:11.5px;">${item.pinned ? '고정 해제' : '상단 고정'}</button>
+        ${furl ? `<button type="button" class="btn quiet res-dl-btn" data-url="${esc(furl)}" data-fname="${esc(item.file_name || 'document')}" style="padding:4px 9px;font-size:11.5px;">↓ 다운로드</button>` : ''}
+        ${isLocal && (ftype === 'pptx' || ftype === 'pdf') && !item._browser_local ? `<button type="button" class="btn quiet" id="res-analyze-btn" data-id="${esc(item.id)}" style="padding:4px 9px;font-size:11.5px;border-color:rgba(13,148,136,0.45);color:#0f766e;">${item.analysis ? '자동 재분석' : '핵심·차트 자동분석'}</button>` : ''}
+        <button type="button" class="btn quiet" id="res-pin-btn" data-id="${esc(item.id)}" style="padding:4px 9px;font-size:11.5px;">${item.pinned ? '★ 즐겨찾기 해제' : '☆ 즐겨찾기'}</button>
         <button type="button" class="btn quiet" id="res-edit-btn" data-id="${esc(item.id)}" style="padding:4px 9px;font-size:11.5px;">수정</button>
         ${!item.builtin ? `<button type="button" class="btn quiet" id="res-del-btn" data-id="${esc(item.id)}" style="padding:4px 9px;font-size:11.5px;color:#dc2626;">삭제</button>` : ''}
       </div>
     </div>
 
-    ${
-      item._browser_local && (ftype === 'pptx' || ftype === 'pdf')
-        ? `<div style="padding:10px 13px;border-radius:9px;background:rgba(217,119,6,0.11);border:1px solid rgba(217,119,6,0.35);font-size:12px;color:#b45309;line-height:1.5;">
-            <b>브라우저 임시 저장 상태:</b> 현재 로컬 데스크 서버(<code>localhost:8090</code>)에 연결되지 않아 자동 분석이 생략되었습니다. 데스크 PC에서 <code>http://localhost:8090/#research</code>(또는 로컬 서버가 켜진 상태의 GitHub Pages)에서 다시 올리시면 <b>슬라이드 핵심 내용 · 표 · 차트가 자동 추출</b>되어 모든 PC에 공유됩니다.
-          </div>`
-        : ''
-    }
-
-    <!-- EXECUTIVE BRIEF BOX (SUMMARY / CONSENSUS VS HOUSE VIEW / SCENARIOS) -->
+    <!-- EXECUTIVE BRIEF BOX -->
     ${
       hasExecBox
         ? `<div style="display:flex;flex-direction:column;gap:10px;">
             ${
               item.summary
-                ? `<div style="padding:11px 14px;border-radius:10px;background:var(--panel2);border-left:4px solid ${cm.fg};font-size:13px;line-height:1.6;">
-                    <div style="font-size:11px;font-weight:800;color:${cm.fg};margin-bottom:3px;">EXECUTIVE SUMMARY</div>
+                ? `<div style="padding:11px 14px;border-radius:10px;background:var(--panel2);border-left:4px solid ${subStyle.fg};font-size:13px;line-height:1.6;">
+                    <div style="font-size:11px;font-weight:800;color:${subStyle.fg};margin-bottom:3px;">EXECUTIVE SUMMARY</div>
                     ${esc(item.summary)}
                   </div>`
                 : ''
@@ -877,7 +1218,7 @@ function renderReader(item) {
                       <div style="font-size:13px;font-weight:800;color:var(--ink);">${esc(item.consensus || '—')}</div>
                     </div>
                     <div style="padding:10px 12px;border-radius:9px;background:rgba(37,99,235,0.07);border:1px solid rgba(37,99,235,0.28);">
-                      <div style="font-size:10.5px;font-weight:800;color:#1d4ed8;margin-bottom:3px;">당사 뷰 / 핵심 판단</div>
+                      <div style="font-size:10.5px;font-weight:800;color:#2563eb;margin-bottom:3px;">당사 뷰 / 핵심 판단</div>
                       <div style="font-size:13px;font-weight:800;color:var(--ink);">${esc(item.house_view || '—')}</div>
                     </div>
                   </div>`
@@ -887,15 +1228,15 @@ function renderReader(item) {
               hasScenarios
                 ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;">
                     <div style="padding:10px 12px;border-radius:9px;background:rgba(220,38,38,0.06);border:1px solid rgba(220,38,38,0.28);">
-                      <div style="font-size:11px;font-weight:900;color:#b91c1c;margin-bottom:4px;">▲ 매파 서프라이즈 (Hawkish)</div>
+                      <div style="font-size:11px;font-weight:900;color:#dc2626;margin-bottom:4px;">▲ 매파 서프라이즈 (Hawkish)</div>
                       <div style="font-size:12px;line-height:1.5;color:var(--ink);">${esc(sc.hawkish || '—')}</div>
                     </div>
                     <div style="padding:10px 12px;border-radius:9px;background:rgba(37,99,235,0.06);border:1px solid rgba(37,99,235,0.28);">
-                      <div style="font-size:11px;font-weight:900;color:#1d4ed8;margin-bottom:4px;">● 컨센서스 부합 (Base)</div>
+                      <div style="font-size:11px;font-weight:900;color:#2563eb;margin-bottom:4px;">● 컨센서스 부합 (Base)</div>
                       <div style="font-size:12px;line-height:1.5;color:var(--ink);">${esc(sc.base || '—')}</div>
                     </div>
                     <div style="padding:10px 12px;border-radius:9px;background:rgba(13,148,136,0.07);border:1px solid rgba(13,148,136,0.30);">
-                      <div style="font-size:11px;font-weight:900;color:#0f766e;margin-bottom:4px;">▼ 비둘기 서프라이즈 (Dovish)</div>
+                      <div style="font-size:11px;font-weight:900;color:#0d9488;margin-bottom:4px;">▼ 비둘기 서프라이즈 (Dovish)</div>
                       <div style="font-size:12px;line-height:1.5;color:var(--ink);">${esc(sc.dovish || '—')}</div>
                     </div>
                   </div>`
@@ -905,165 +1246,311 @@ function renderReader(item) {
         : ''
     }
 
-    <!-- AUTO-EXTRACTED PPTX / PDF ANALYSIS (TAKEAWAYS + CHART GALLERY + SLIDE CARDS) -->
+    <!-- AUTO-EXTRACTED PPTX / PDF ANALYSIS -->
     ${renderAutoAnalysisView(item)}
 
     <!-- MARKDOWN BODY -->
     ${
       mdHtml
-        ? `<div style="padding:12px 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:13px;">
+        ? `<div style="padding:14px 18px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:13.2px;">
             ${mdHtml}
           </div>`
         : ''
     }
 
-    <!-- ATTACHED FILE VIEWER (HTML / PDF / IMAGE / DOWNLOAD) -->
+    <!-- ATTACHED FILE VIEWER -->
     ${fileViewerHtml}
   </div>`;
 }
 
-export async function renderResearch(target) {
+function renderResearchTable(filtered, curItem) {
+  const thSort = (col, label, align = 'left', width = '') => {
+    const active = sortCol === col;
+    const arrow = active ? (sortDir === 'desc' ? ' ↓' : ' ↑') : '';
+    return `<th class="res-sort-th" data-sort="${col}" style="cursor:pointer;user-select:none;text-align:${align};${width ? `width:${width};` : ''}padding:10px 12px;font-size:11.5px;font-weight:700;color:${active ? 'var(--ink)' : 'var(--muted)'};border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:2;white-space:nowrap;">${label}${arrow}</th>`;
+  };
+
+  return `<div class="panel" style="overflow:hidden;margin-bottom:14px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 14px;border-bottom:1px solid var(--line);background:var(--panel2);gap:8px;flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;gap:8px;font-size:12.5px;">
+        <b>리서치 피드</b>
+        <span class="muted" style="font-size:11.5px;">${filtered.length}건 표시</span>
+        ${starredOnly ? badge('★ 즐겨찾기만', { bg: 'rgba(245,158,11,0.14)', fg: '#d97706', bd: 'rgba(245,158,11,0.40)' }) : ''}
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <button type="button" class="btn quiet" id="res-toggle-tbl" style="padding:3px 9px;font-size:11px;">${tableCollapsed ? '▼ 리스트 펼치기' : '▲ 리스트 접기 (뷰어 확대)'}</button>
+      </div>
+    </div>
+
+    ${
+      tableCollapsed
+        ? ''
+        : `<div style="max-height:440px;overflow:auto;">
+            <table style="width:100%;border-collapse:collapse;font-size:13px;">
+              <thead>
+                <tr>
+                  ${thSort('no', 'No', 'left', '64px')}
+                  <th style="width:36px;text-align:center;padding:10px 6px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:2;">★</th>
+                  ${thSort('received_at', 'Received', 'left', '142px')}
+                  ${thSort('date', 'Published', 'left', '104px')}
+                  ${thSort('house', 'House', 'center', '148px')}
+                  ${thSort('sub_category', 'Category', 'center', '118px')}
+                  <th style="text-align:left;padding:10px 14px;font-size:11.5px;font-weight:700;color:var(--muted);border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:2;">Title</th>
+                  <th style="width:54px;text-align:right;padding:10px 14px 10px 6px;font-size:11.5px;font-weight:700;color:var(--muted);border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:2;">MD</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${
+                  filtered.length
+                    ? filtered
+                        .map((it) => {
+                          const cm = CAT_META[it.category] || CAT_META.NOTE;
+                          const subLabel = it.sub_category || cm.label;
+                          const subStyle = SUBCAT_STYLE[subLabel] || cm;
+                          const isSel = it.id === curItem?.id;
+                          const fmtTag = formatFileBadge(it);
+                          const hasAi = Boolean(it.analysis && !it.analysis.error);
+                          return `<tr class="res-row" data-id="${esc(it.id)}"
+                            style="cursor:pointer;border-bottom:1px solid var(--line);transition:background 0.1s;${isSel ? 'background:rgba(59,130,246,0.10);box-shadow:inset 3px 0 0 #3b82f6;' : ''}">
+                            <td style="padding:11px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;font-weight:700;color:#3b82f6;white-space:nowrap;font-variant-numeric:tabular-nums;">${it.no || '—'}</td>
+                            <td style="padding:11px 6px;text-align:center;">
+                              <button type="button" class="res-star-btn" data-id="${esc(it.id)}" title="${it.pinned ? '즐겨찾기 해제' : '즐겨찾기 추가'}"
+                                style="background:none;border:0;cursor:pointer;font-size:15px;line-height:1;padding:2px 4px;color:${it.pinned ? '#f59e0b' : 'var(--muted)'};opacity:${it.pinned ? '1' : '0.32'};">★</button>
+                            </td>
+                            <td style="padding:11px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums;">${esc(formatReceived(it))}</td>
+                            <td style="padding:11px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums;">${esc(it.date || '—')}</td>
+                            <td style="padding:11px 10px;text-align:center;font-size:12.5px;color:var(--muted);white-space:nowrap;max-width:160px;overflow:hidden;text-overflow:ellipsis;" title="${esc(it.house || it.author || 'FITD Desk')}">${esc(it.house || it.author || 'FITD Desk')}</td>
+                            <td style="padding:11px 10px;text-align:center;white-space:nowrap;">${badge(subLabel, subStyle)}</td>
+                            <td style="padding:11px 14px;font-size:13.5px;font-weight:${isSel ? '800' : '600'};color:var(--ink);line-height:1.35;">
+                              <span>${esc(it.title)}</span>
+                              ${hasAi ? `<span style="margin-left:6px;font-size:10px;font-weight:800;padding:1px 6px;border-radius:999px;background:rgba(13,148,136,0.12);color:#0f766e;border:1px solid rgba(13,148,136,0.32);vertical-align:middle;">차트분석</span>` : ''}
+                              ${it._browser_local ? `<span style="margin-left:6px;font-size:10px;font-weight:800;padding:1px 6px;border-radius:999px;background:rgba(217,119,6,0.12);color:#b45309;border:1px solid rgba(217,119,6,0.32);vertical-align:middle;">로컬임시</span>` : ''}
+                            </td>
+                            <td style="padding:11px 14px 11px 6px;text-align:right;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;font-weight:700;color:var(--muted);opacity:0.75;white-space:nowrap;">${esc(fmtTag)}</td>
+                          </tr>`;
+                        })
+                        .join('')
+                    : `<tr><td colspan="8" style="padding:32px 16px;text-align:center;color:var(--muted);font-size:12.5px;">
+                        조건에 맞는 리서치 자료가 없습니다. 우측 상단 <b>[+ 자료 업로드 / 작성]</b> 버튼으로 새 데일리·리서치를 등록하세요.
+                      </td></tr>`
+                }
+              </tbody>
+            </table>
+          </div>`
+    }
+  </div>`;
+}
+
+export async function renderResearch(target, forceReload = false) {
   if (!target) return;
-  if (!catalog) {
-    target.innerHTML = '<div class="panel" style="padding:28px;text-align:center;"><div class="spinner" style="margin:0 auto 12px;"></div><b>리서치 라이브러리를 불러오는 중입니다...</b></div>';
+
+  if (window.fitdSharedSync?.consumeJustConnected?.()) {
+    ctx?.toast('팀 공유 리서치 업로드에 자동 연결되었습니다! 이제 어느 PC에서나 데일리·리서치를 바로 업로드할 수 있습니다.');
+    forceReload = true;
   }
-  const data = await fetchCatalog(false);
+
+  if (!catalog || forceReload) {
+    if (!catalog) {
+      target.innerHTML = '<div class="panel" style="padding:28px;text-align:center;"><div class="spinner" style="margin:0 auto 12px;"></div><b>리서치 라이브러리를 불러오는 중입니다...</b></div>';
+    }
+  }
+  const data = await fetchCatalog(forceReload);
   const allItems = Array.isArray(data?.items) ? data.items : [];
 
   const counts = {
     ALL: allItems.length,
+    DAILY: allItems.filter((x) => x.category === 'DAILY').length,
     PREVIEW: allItems.filter((x) => x.category === 'PREVIEW').length,
     REVIEW: allItems.filter((x) => x.category === 'REVIEW').length,
     OUTLOOK: allItems.filter((x) => x.category === 'OUTLOOK').length,
     NOTE: allItems.filter((x) => x.category === 'NOTE').length,
   };
 
+  const houses = Array.from(
+    new Set(allItems.map((x) => String(x.house || x.author || 'FITD Desk').trim()).filter(Boolean))
+  ).sort((a, b) => a.localeCompare(b));
+
   const q = searchQuery.trim().toLowerCase();
   const filtered = allItems
     .filter((it) => {
       if (activeCat !== 'ALL' && it.category !== activeCat) return false;
+      if (activeHouse !== 'ALL' && String(it.house || it.author || 'FITD Desk').trim() !== activeHouse) return false;
       if (activeEvent !== 'ALL' && it.event_type !== activeEvent) return false;
+      if (starredOnly && !it.pinned) return false;
       if (q) {
-        const hay = `${it.title} ${it.summary} ${it.consensus} ${it.house_view} ${it.event_type} ${it.category} ${(it.tags || []).join(' ')} ${it.body_md || ''}`.toLowerCase();
+        const hay = `${it.no || ''} ${it.title} ${it.house || ''} ${it.author || ''} ${it.sub_category || ''} ${it.summary || ''} ${it.consensus || ''} ${it.house_view || ''} ${it.event_type || ''} ${it.category || ''} ${(it.tags || []).join(' ')} ${it.body_md || ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     })
     .sort((a, b) => {
-      if (Boolean(a.pinned) !== Boolean(b.pinned)) return a.pinned ? -1 : 1;
-      return String(b.date || '').localeCompare(String(a.date || ''));
+      const mul = sortDir === 'desc' ? -1 : 1;
+      if (sortCol === 'no') {
+        const d = (Number(a.no || 0) - Number(b.no || 0)) * mul;
+        if (d !== 0) return d;
+        return String(a.created_at || '').localeCompare(String(b.created_at || '')) * mul;
+      }
+      if (sortCol === 'received_at') {
+        return formatReceived(a).localeCompare(formatReceived(b)) * mul;
+      }
+      if (sortCol === 'date') {
+        return String(a.date || '').localeCompare(String(b.date || '')) * mul;
+      }
+      if (sortCol === 'house') {
+        return String(a.house || a.author || '').localeCompare(String(b.house || b.author || '')) * mul;
+      }
+      if (sortCol === 'sub_category') {
+        return String(a.sub_category || a.category || '').localeCompare(String(b.sub_category || b.category || '')) * mul;
+      }
+      return 0;
     });
 
-  if (!selectedId || !allItems.some((x) => x.id === selectedId)) {
+  if (!selectedId || !filtered.some((x) => x.id === selectedId)) {
     selectedId = filtered[0]?.id || allItems[0]?.id || null;
   }
   const curItem = allItems.find((x) => x.id === selectedId) || filtered[0] || null;
 
+  const syncSt = window.fitdSharedSync ? window.fitdSharedSync.getStatus() : { isLocalServer: true, hasWriteKey: false };
+  const teamBtnHtml = syncSt.isLocalServer
+    ? `<button type="button" class="btn quiet" id="res-team-sync-btn" style="padding:5px 10px;font-size:11.8px;border-color:rgba(13,148,136,0.45);color:#0f766e;">팀원 업로드 초대 링크</button>`
+    : syncSt.hasWriteKey
+    ? `<button type="button" class="btn quiet" id="res-team-sync-btn" style="padding:5px 10px;font-size:11.8px;border-color:rgba(13,148,136,0.45);color:#0f766e;">● 팀 공유 업로드 연결됨</button>`
+    : `<button type="button" class="btn quiet" id="res-team-sync-btn" style="padding:5px 10px;font-size:11.8px;border-color:rgba(217,119,6,0.55);color:#b45309;">팀 공유 업로드 연결</button>`;
+
   target.innerHTML = `
     <!-- TOP COMMAND BAR -->
-    <div class="panel" style="padding:12px 14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+    <div class="panel" style="padding:11px 14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
       <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;">
         <div class="segmented" role="group" aria-label="리서치 카테고리">
           <button type="button" data-res-cat="ALL" class="${activeCat === 'ALL' ? 'on' : ''}">전체 (${counts.ALL})</button>
-          <button type="button" data-res-cat="PREVIEW" class="${activeCat === 'PREVIEW' ? 'on' : ''}">Preview 프리뷰 (${counts.PREVIEW})</button>
-          <button type="button" data-res-cat="REVIEW" class="${activeCat === 'REVIEW' ? 'on' : ''}">Review 리뷰 (${counts.REVIEW})</button>
-          <button type="button" data-res-cat="OUTLOOK" class="${activeCat === 'OUTLOOK' ? 'on' : ''}">2027 Outlook (${counts.OUTLOOK})</button>
+          <button type="button" data-res-cat="DAILY" class="${activeCat === 'DAILY' ? 'on' : ''}">Daily 데일리 (${counts.DAILY})</button>
+          <button type="button" data-res-cat="PREVIEW" class="${activeCat === 'PREVIEW' ? 'on' : ''}">Preview (${counts.PREVIEW})</button>
+          <button type="button" data-res-cat="REVIEW" class="${activeCat === 'REVIEW' ? 'on' : ''}">Review (${counts.REVIEW})</button>
+          <button type="button" data-res-cat="OUTLOOK" class="${activeCat === 'OUTLOOK' ? 'on' : ''}">Outlook (${counts.OUTLOOK})</button>
           <button type="button" data-res-cat="NOTE" class="${activeCat === 'NOTE' ? 'on' : ''}">Note (${counts.NOTE})</button>
         </div>
+        <button type="button" id="res-star-filter" class="btn quiet" style="padding:4px 9px;font-size:11.8px;${starredOnly ? 'border-color:#f59e0b;background:rgba(245,158,11,0.14);color:#d97706;' : ''}">★ 즐겨찾기</button>
       </div>
-      <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;">
-        <input id="res-search" type="text" placeholder="제목 · CPI · FOMC · 태그 검색..." value="${esc(searchQuery)}" style="width:200px;font-size:12px;padding:5px 10px;">
-        <button type="button" class="btn quiet" id="res-expand-btn" style="padding:5px 10px;font-size:12px;">${readerExpanded ? '◫ 좌우 분할 보기' : '⤢ 리포트 넓게 보기'}</button>
-        <button type="button" class="btn primary" id="res-new-btn" style="padding:6px 12px;font-size:12px;">+ 자료 업로드 / 작성</button>
+      <div style="display:flex;align-items:center;flex-wrap:wrap;gap:7px;">
+        <select id="res-house-filter" style="font-size:12px;padding:5px 8px;border-radius:7px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);">
+          <option value="ALL">전체 House</option>
+          ${houses.map((h) => `<option value="${esc(h)}" ${activeHouse === h ? 'selected' : ''}>${esc(h)}</option>`).join('')}
+        </select>
+        <input id="res-search" type="text" placeholder="제목 · House · 태그 검색..." value="${esc(searchQuery)}" style="width:190px;font-size:12px;padding:5px 10px;">
+        <button type="button" class="btn quiet" id="res-refresh-btn" title="팀원 신규 업로드 즉시 불러오기" style="padding:5px 9px;font-size:12px;">↻</button>
+        ${teamBtnHtml}
+        <button type="button" class="btn primary" id="res-new-btn" style="padding:6px 12px;font-size:12px;">+ 자료 업로드</button>
       </div>
     </div>
 
-    <!-- EVENT QUICK FILTER CHIPS -->
-    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
-      <span class="muted" style="font-size:11.5px;font-weight:700;margin-right:2px;">이벤트 필터:</span>
-      ${['ALL', 'FOMC', 'CPI', 'NFP', 'PCE', 'ECB', 'BOJ', 'BOK', 'GDP', 'OUTLOOK', 'ETC']
-        .map((ev) => {
-          const on = activeEvent === ev;
-          return `<button type="button" data-res-ev="${ev}"
-            style="cursor:pointer;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;border:1px solid ${on ? '#2563eb' : 'var(--line)'};background:${on ? 'rgba(37,99,235,0.13)' : 'var(--panel)'};color:${on ? '#1d4ed8' : 'var(--muted)'};">
-            ${ev === 'ALL' ? '전체' : ev}
-          </button>`;
-        })
-        .join('')}
-    </div>
+    <!-- EVENT QUICK FILTER CHIPS (for Preview / Review) -->
+    ${
+      activeCat === 'PREVIEW' || activeCat === 'REVIEW'
+        ? `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
+            <span class="muted" style="font-size:11.5px;font-weight:700;margin-right:2px;">이벤트 필터:</span>
+            ${['ALL', 'FOMC', 'CPI', 'NFP', 'PCE', 'ECB', 'BOJ', 'BOK', 'GDP', 'ETC']
+              .map((ev) => {
+                const on = activeEvent === ev;
+                return `<button type="button" data-res-ev="${ev}"
+                  style="cursor:pointer;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;border:1px solid ${on ? '#2563eb' : 'var(--line)'};background:${on ? 'rgba(37,99,235,0.13)' : 'var(--panel)'};color:${on ? '#2563eb' : 'var(--muted)'};">
+                  ${ev === 'ALL' ? '전체' : ev}
+                </button>`;
+              })
+              .join('')}
+          </div>`
+        : ''
+    }
 
-    <!-- HIGH-VISIBILITY PREVIEW / REVIEW SPOTLIGHT -->
-    ${activeCat === 'ALL' || activeCat === 'PREVIEW' || activeCat === 'REVIEW' ? renderSpotlight(allItems) : ''}
+    <!-- FULL-WIDTH RESEARCH FEED TABLE (Screenshot Style) -->
+    ${renderResearchTable(filtered, curItem)}
 
-    <!-- MAIN SPLIT-PANE LIBRARY & READER -->
-    <div style="display:grid;grid-template-columns:${readerExpanded ? '1fr' : 'minmax(320px,0.9fr) minmax(520px,1.75fr)'};gap:14px;align-items:start;">
-      <!-- LEFT: LIBRARY LIST -->
-      <div class="panel" style="overflow:hidden;">
-        <div class="panel-head">
-          <div>
-            <h2 style="margin:0;">리서치 아카이브 <span class="count">${filtered.length}건</span></h2>
-            <small>상단 고정 항목 우선 · 최신순 정렬</small>
-          </div>
-        </div>
-        <div style="max-height:780px;overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:7px;">
-          ${
-            filtered.length
-              ? filtered
-                  .map((it) => {
-                    const cm = CAT_META[it.category] || CAT_META.NOTE;
-                    const em = EVENT_META[it.event_type] || EVENT_META.ETC;
-                    const isSel = it.id === curItem?.id;
-                    return `<div class="res-list-item" data-id="${esc(it.id)}"
-                      style="padding:10px 12px;border-radius:9px;cursor:pointer;border:${isSel ? '2px solid #2563eb' : '1px solid var(--line)'};background:${isSel ? 'rgba(37,99,235,0.06)' : 'var(--panel2)'};transition:all 0.12s;">
-                      <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;margin-bottom:5px;flex-wrap:wrap;">
-                        <div style="display:flex;gap:4px;align-items:center;">
-                          ${it.pinned ? '<span title="상단 고정" style="font-size:11px;">📌</span>' : ''}
-                          ${badge(cm.label, cm)}
-                          ${it.event_type && it.event_type !== it.category ? badge(it.event_type, em) : ''}
-                        </div>
-                        <span class="muted" style="font-size:10.8px;font-weight:700;">${esc(it.date || '')}</span>
-                      </div>
-                      <div style="font-size:13px;font-weight:800;color:var(--ink);line-height:1.35;">${esc(it.title)}</div>
-                      ${it.summary ? `<div class="muted" style="font-size:11.3px;margin-top:4px;line-height:1.42;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${esc(it.summary)}</div>` : ''}
-                      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:10.5px;color:var(--muted);">
-                        <span>${esc(it.author || 'FITD Desk')}${it.event_date && it.category !== 'OUTLOOK' ? ` · 발표 ${esc(it.event_date)}` : ''}</span>
-                        <span style="font-weight:700;">${it.file_type && it.file_type !== 'note' ? it.file_type.toUpperCase() : 'NOTE'}</span>
-                      </div>
-                    </div>`;
-                  })
-                  .join('')
-              : `<div style="padding:28px 14px;text-align:center;color:var(--muted);font-size:12.5px;">
-                  조건에 맞는 리서치 자료가 없습니다.<br>우측 상단 <b>[+ 자료 업로드 / 작성]</b> 버튼으로 새 자료를 추가하세요.
-                </div>`
-          }
-        </div>
-      </div>
-
-      <!-- RIGHT: DOCUMENT READER -->
-      <div class="panel" style="min-height:600px;">
-        ${renderReader(curItem)}
-      </div>
+    <!-- DOCUMENT READER PANEL -->
+    <div class="panel" id="res-reader-panel" style="min-height:420px;">
+      ${renderReader(curItem)}
     </div>
   `;
 
-  // Bind events
+  // Hydrate remote PDF/HTML inline frames via Blob URL
+  hydrateRemoteInlineFrames(target);
+
+  // Hover styling for table rows
+  target.querySelectorAll('.res-row').forEach((tr) => {
+    const isSel = tr.dataset.id === curItem?.id;
+    tr.onmouseenter = () => {
+      if (!isSel) tr.style.background = 'var(--panel2)';
+    };
+    tr.onmouseleave = () => {
+      if (!isSel) tr.style.background = '';
+    };
+    tr.onclick = () => {
+      selectedId = tr.dataset.id;
+      renderResearch(target, false);
+    };
+  });
+
+  // Inline star toggle in table
+  target.querySelectorAll('.res-star-btn').forEach((btn) => {
+    btn.onclick = async (e) => {
+      e.stopPropagation();
+      btn.disabled = true;
+      try {
+        await ctx.api('/api/research', { action: 'toggle_pin', id: btn.dataset.id });
+        catalog = null;
+        await renderResearch(target, true);
+      } catch (err) {
+        ctx.toast('즐겨찾기 변경 실패: ' + err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    };
+  });
+
+  // Column sorting
+  target.querySelectorAll('.res-sort-th').forEach((th) => {
+    th.onclick = () => {
+      const col = th.dataset.sort;
+      if (sortCol === col) sortDir = sortDir === 'desc' ? 'asc' : 'desc';
+      else {
+        sortCol = col;
+        sortDir = col === 'no' || col === 'received_at' || col === 'date' ? 'desc' : 'asc';
+      }
+      renderResearch(target, false);
+    };
+  });
+
+  // Category & filter bindings
   target.querySelectorAll('[data-res-cat]').forEach((b) => {
     b.onclick = () => {
       activeCat = b.dataset.resCat;
-      renderResearch(target);
+      if (activeCat !== 'PREVIEW' && activeCat !== 'REVIEW') activeEvent = 'ALL';
+      renderResearch(target, false);
     };
   });
   target.querySelectorAll('[data-res-ev]').forEach((b) => {
     b.onclick = () => {
       activeEvent = b.dataset.resEv;
-      renderResearch(target);
+      renderResearch(target, false);
     };
   });
+  const starFilterBtn = target.querySelector('#res-star-filter');
+  if (starFilterBtn) {
+    starFilterBtn.onclick = () => {
+      starredOnly = !starredOnly;
+      renderResearch(target, false);
+    };
+  }
+  const houseSel = target.querySelector('#res-house-filter');
+  if (houseSel) {
+    houseSel.onchange = () => {
+      activeHouse = houseSel.value;
+      renderResearch(target, false);
+    };
+  }
   const searchEl = target.querySelector('#res-search');
   if (searchEl) {
     searchEl.oninput = () => {
       searchQuery = searchEl.value;
-      renderResearch(target);
+      renderResearch(target, false);
       const el2 = target.querySelector('#res-search');
       if (el2) {
         el2.focus();
@@ -1071,25 +1558,31 @@ export async function renderResearch(target) {
       }
     };
   }
-  const expBtn = target.querySelector('#res-expand-btn');
-  if (expBtn) {
-    expBtn.onclick = () => {
-      readerExpanded = !readerExpanded;
-      renderResearch(target);
+  const toggleTblBtn = target.querySelector('#res-toggle-tbl');
+  if (toggleTblBtn) {
+    toggleTblBtn.onclick = () => {
+      tableCollapsed = !tableCollapsed;
+      renderResearch(target, false);
     };
+  }
+  const refreshBtn = target.querySelector('#res-refresh-btn');
+  if (refreshBtn) {
+    refreshBtn.onclick = async () => {
+      catalog = null;
+      await renderResearch(target, true);
+      ctx.toast('팀 공유 리서치 목록을 최신으로 갱신했습니다.');
+    };
+  }
+  const teamSyncBtn = target.querySelector('#res-team-sync-btn');
+  if (teamSyncBtn) {
+    teamSyncBtn.onclick = () => openTeamResearchSyncDialog();
   }
   const newBtn = target.querySelector('#res-new-btn');
   if (newBtn) {
     newBtn.onclick = () => openResearchModal(null, null);
   }
-  target.querySelectorAll('.res-quick-new').forEach((b) => {
-    b.onclick = () => openResearchModal(null, b.dataset.tpl);
-  });
-  target.querySelectorAll('.res-list-item, .res-pick-card').forEach((el) => {
-    el.onclick = () => {
-      selectedId = el.dataset.id;
-      renderResearch(target);
-    };
+  target.querySelectorAll('.res-dl-btn').forEach((b) => {
+    b.onclick = () => triggerBlobDownload(b.dataset.url, b.dataset.fname);
   });
   const pinBtn = target.querySelector('#res-pin-btn');
   if (pinBtn) {
@@ -1097,9 +1590,9 @@ export async function renderResearch(target) {
       try {
         await ctx.api('/api/research', { action: 'toggle_pin', id: pinBtn.dataset.id });
         catalog = null;
-        await renderResearch(target);
+        await renderResearch(target, true);
       } catch (e) {
-        ctx.toast('고정 변경 실패: ' + e.message);
+        ctx.toast('즐겨찾기 변경 실패: ' + e.message);
       }
     };
   }
@@ -1117,7 +1610,7 @@ export async function renderResearch(target) {
             ? `자동 분석 완료 (${an.analyzed_pages || 0}p · 차트 ${an.chart_count || 0}건 · 표 ${an.table_count || 0}건)`
             : '자동 분석이 완료되었습니다.'
         );
-        await renderResearch(target);
+        await renderResearch(target, true);
       } catch (e) {
         ctx.toast('자동 분석 실패: ' + e.message);
       } finally {
@@ -1145,7 +1638,7 @@ export async function renderResearch(target) {
         selectedId = null;
         catalog = null;
         ctx.toast('리서치 자료를 삭제했습니다.');
-        await renderResearch(target);
+        await renderResearch(target, true);
       } catch (e) {
         ctx.toast('삭제 실패: ' + e.message);
       }

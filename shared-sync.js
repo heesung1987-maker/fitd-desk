@@ -25,6 +25,23 @@
   var lastErr = '';
   var justConnected = false;
 
+  var RESEARCH_BRANCH = 'research';
+  var RESEARCH_PATH = 'shared-research.json';
+  var LOCAL_RES_KEY = 'fitd-local-research';
+  var resDoc = null;
+  var resSha = null;
+  var resFetchedAt = 0;
+  var resLastErr = '';
+
+  function nowKstIso() {
+    var d = new Date(Date.now() + 9 * 3600 * 1000);
+    return d.toISOString().slice(0, 19) + '+09:00';
+  }
+  function nowKstReceived() {
+    var d = new Date(Date.now() + 9 * 3600 * 1000);
+    return d.toISOString().slice(0, 10) + ' ' + d.toISOString().slice(11, 16);
+  }
+
   function utf8ToB64(str) {
     var bytes = new TextEncoder().encode(str);
     var bin = '';
@@ -342,8 +359,306 @@
     var code = encodeUrlSafeB64Json(payload);
     return {
       sync_code: code,
-      invite_url: 'https://' + cfg.owner + '.github.io/' + cfg.repo + '/#mom-strategy&sync_key=' + code
+      invite_url: 'https://' + cfg.owner + '.github.io/' + cfg.repo + '/#mom-strategy&sync_key=' + code,
+      research_invite_url: 'https://' + cfg.owner + '.github.io/' + cfg.repo + '/index.html#research&sync_key=' + code
     };
+  }
+
+  // ---- Shared Cloud Research (`research` branch -> `shared-research.json` + `files/`) ----
+  function fetchSharedResearch(force) {
+    var cfg = loadCfg();
+    var ttlMs = cfg.token ? 4000 : 15000;
+    if (!force && resDoc && (Date.now() - resFetchedAt) < ttlMs) {
+      return Promise.resolve({ doc: resDoc, sha: resSha, cached: true });
+    }
+    var apiUrl =
+      'https://api.github.com/repos/' +
+      encodeURIComponent(cfg.owner) + '/' +
+      encodeURIComponent(cfg.repo) + '/contents/' +
+      encodeURIComponent(RESEARCH_PATH) +
+      '?ref=' + encodeURIComponent(RESEARCH_BRANCH) +
+      (cfg.token ? ('&t=' + Date.now()) : '');
+
+    function fetchRawFallback() {
+      var rawUrl =
+        'https://raw.githubusercontent.com/' +
+        encodeURIComponent(cfg.owner) + '/' +
+        encodeURIComponent(cfg.repo) + '/' +
+        encodeURIComponent(RESEARCH_BRANCH) + '/' +
+        encodeURIComponent(RESEARCH_PATH) + '?t=' + Date.now();
+      return origFetch(rawUrl, { cache: 'no-store' }).then(function (r2) {
+        if (!r2.ok) throw new Error('HTTP ' + r2.status);
+        return r2.json().then(function (doc) {
+          if (!Array.isArray(doc.items)) doc.items = [];
+          if (!Array.isArray(doc.deleted_ids)) doc.deleted_ids = [];
+          resDoc = doc;
+          resSha = null;
+          resFetchedAt = Date.now();
+          resLastErr = '';
+          return { doc: resDoc, sha: null, cached: false, viaRaw: true };
+        });
+      });
+    }
+
+    return origFetch(apiUrl, {
+      method: 'GET',
+      headers: ghHeaders(cfg.token),
+      cache: 'no-store'
+    }).then(function (resp) {
+      if (resp.ok) {
+        return resp.json().then(function (j) {
+          var sha = j && j.sha ? j.sha : null;
+          var contentB64 = j && j.content ? String(j.content) : '';
+          function parseB64(b64Str) {
+            var doc = { version: 1, items: [], deleted_ids: [] };
+            if (b64Str) {
+              try {
+                var parsed = JSON.parse(b64ToUtf8(b64Str));
+                if (parsed && typeof parsed === 'object') doc = parsed;
+              } catch (e) {}
+            }
+            if (!Array.isArray(doc.items)) doc.items = [];
+            if (!Array.isArray(doc.deleted_ids)) doc.deleted_ids = [];
+            resDoc = doc;
+            resSha = sha;
+            resFetchedAt = Date.now();
+            resLastErr = '';
+            return { doc: resDoc, sha: resSha, cached: false };
+          }
+          if (contentB64) return parseB64(contentB64);
+          if (sha) {
+            return origFetch(
+              'https://api.github.com/repos/' + encodeURIComponent(cfg.owner) + '/' + encodeURIComponent(cfg.repo) + '/git/blobs/' + encodeURIComponent(sha),
+              { method: 'GET', headers: ghHeaders(cfg.token), cache: 'no-store' }
+            ).then(function (rb) {
+              if (!rb.ok) throw new Error('Blob HTTP ' + rb.status);
+              return rb.json().then(function (bj) { return parseB64(bj && bj.content ? bj.content : ''); });
+            });
+          }
+          return parseB64('');
+        });
+      }
+      if (!cfg.token && (resp.status === 403 || resp.status === 429)) {
+        return fetchRawFallback();
+      }
+      if (resp.status === 404) {
+        resDoc = { version: 1, items: [], deleted_ids: [] };
+        resSha = null;
+        resFetchedAt = Date.now();
+        resLastErr = '';
+        return { doc: resDoc, sha: null, missing: true };
+      }
+      throw new Error('GitHub Research HTTP ' + resp.status);
+    }).catch(function (err) {
+      resLastErr = String(err && err.message ? err.message : err);
+      if (!cfg.token) {
+        return fetchRawFallback().catch(function () {
+          return resDoc ? { doc: resDoc, sha: resSha, cached: true, err: resLastErr } : { doc: null, sha: null, err: resLastErr };
+        });
+      }
+      if (resDoc) return { doc: resDoc, sha: resSha, cached: true, err: resLastErr };
+      return { doc: null, sha: null, err: resLastErr };
+    });
+  }
+
+  function putSharedResearch(nextDoc, sha, commitMsg) {
+    var cfg = loadCfg();
+    if (!cfg.token) {
+      return Promise.reject(new Error('팀 공유 업로드 키가 연결되지 않았습니다.'));
+    }
+    var apiUrl =
+      'https://api.github.com/repos/' +
+      encodeURIComponent(cfg.owner) + '/' +
+      encodeURIComponent(cfg.repo) + '/contents/' +
+      encodeURIComponent(RESEARCH_PATH);
+    var payload = {
+      message: commitMsg || ('update shared research (' + (nextDoc.updated_at || nowKstIso()) + ')'),
+      content: utf8ToB64(JSON.stringify(nextDoc, null, 2)),
+      branch: RESEARCH_BRANCH
+    };
+    if (sha) payload.sha = sha;
+    return origFetch(apiUrl, {
+      method: 'PUT',
+      headers: Object.assign({ 'Content-Type': 'application/json' }, ghHeaders(cfg.token)),
+      body: JSON.stringify(payload)
+    }).then(function (resp) {
+      return resp.json().catch(function () { return {}; }).then(function (j) {
+        if (!resp.ok) {
+          var e = new Error((j && j.message) || ('GitHub PUT HTTP ' + resp.status));
+          e.status = resp.status;
+          throw e;
+        }
+        resDoc = nextDoc;
+        resSha = (j && j.content && j.content.sha) ? j.content.sha : null;
+        resFetchedAt = Date.now();
+        resLastErr = '';
+        return { ok: true, doc: resDoc, sha: resSha };
+      });
+    });
+  }
+
+  function uploadResearchFile(itemId, fileName, fileB64, commitMsg) {
+    var cfg = loadCfg();
+    if (!cfg.token) {
+      return Promise.reject(new Error('팀 공유 업로드 키가 연결되지 않았습니다.'));
+    }
+    var rawB64 = String(fileB64 || '').trim();
+    var commaIdx = rawB64.indexOf(',');
+    if (commaIdx !== -1 && rawB64.slice(0, commaIdx).indexOf('base64') !== -1) {
+      rawB64 = rawB64.slice(commaIdx + 1);
+    }
+    rawB64 = rawB64.replace(/\s+/g, '');
+    var approxBytes = Math.floor(rawB64.length * 0.75);
+    if (approxBytes > 25 * 1024 * 1024) {
+      return Promise.reject(new Error('클라우드 직접 업로드는 파일당 최대 25MB까지 지원합니다.'));
+    }
+    var extMatch = String(fileName || '').toLowerCase().match(/\.([a-z0-9]{1,8})$/);
+    var ext = extMatch ? extMatch[1] : 'bin';
+    var remotePath = 'files/' + String(itemId).replace(/[^A-Za-z0-9_-]/g, '') + '.' + ext;
+    var apiUrl =
+      'https://api.github.com/repos/' +
+      encodeURIComponent(cfg.owner) + '/' +
+      encodeURIComponent(cfg.repo) + '/contents/' +
+      remotePath;
+
+    // Check existing sha if overwriting same itemId
+    return origFetch(apiUrl + '?ref=' + encodeURIComponent(RESEARCH_BRANCH) + '&t=' + Date.now(), {
+      method: 'GET',
+      headers: ghHeaders(cfg.token),
+      cache: 'no-store'
+    }).then(function (r) {
+      return r.ok ? r.json().then(function (j) { return j && j.sha ? j.sha : null; }) : null;
+    }, function () { return null; }).then(function (existingSha) {
+      var payload = {
+        message: commitMsg || ('upload research file ' + itemId + '.' + ext),
+        content: rawB64,
+        branch: RESEARCH_BRANCH
+      };
+      if (existingSha) payload.sha = existingSha;
+      return origFetch(apiUrl, {
+        method: 'PUT',
+        headers: Object.assign({ 'Content-Type': 'application/json' }, ghHeaders(cfg.token)),
+        body: JSON.stringify(payload)
+      });
+    }).then(function (resp) {
+      return resp.json().catch(function () { return {}; }).then(function (j) {
+        if (!resp.ok) {
+          throw new Error('파일 업로드 실패 (HTTP ' + resp.status + '): ' + ((j && j.message) || ''));
+        }
+        var rawUrl =
+          'https://raw.githubusercontent.com/' +
+          encodeURIComponent(cfg.owner) + '/' +
+          encodeURIComponent(cfg.repo) + '/' +
+          encodeURIComponent(RESEARCH_BRANCH) + '/' +
+          remotePath;
+        var ftype = ext;
+        if (ext === 'htm') ftype = 'html';
+        else if (ext === 'markdown') ftype = 'md';
+        else if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'].indexOf(ext) !== -1) ftype = 'image';
+        return {
+          remote_file_path: remotePath,
+          remote_file_url: rawUrl,
+          file_url: rawUrl,
+          file_name: fileName,
+          file_type: ftype,
+          file_size: approxBytes
+        };
+      });
+    });
+  }
+
+  function runResearchMutation(mutatorFn, commitMsg) {
+    function attempt(tryNum) {
+      return fetchSharedResearch(true).then(function (res) {
+        if (!res.doc) {
+          throw new Error('공유 리서치 목록 로드 실패: ' + (res.err || '네트워크 오류'));
+        }
+        var docCopy = JSON.parse(JSON.stringify(res.doc));
+        if (!Array.isArray(docCopy.items)) docCopy.items = [];
+        if (!Array.isArray(docCopy.deleted_ids)) docCopy.deleted_ids = [];
+        var outcome = mutatorFn(docCopy);
+        if (outcome && outcome.error) {
+          var err = new Error(outcome.error);
+          err.status = outcome.status || 400;
+          throw err;
+        }
+        docCopy.version = 1;
+        docCopy.updated_at = nowKstIso();
+        docCopy.updated_by = loadCfg().device_label || 'team-browser';
+        var maxNo = docCopy.items.reduce(function (m, x) { return Math.max(m, Number((x && x.no) || 0)); }, 0);
+        docCopy.next_no = Math.max(Number(docCopy.next_no || 0), maxNo + 1);
+        return putSharedResearch(docCopy, res.sha, commitMsg).then(function () {
+          return outcome || { ok: true };
+        });
+      }).catch(function (err) {
+        if (err && err.status === 409 && tryNum < 2) {
+          return attempt(tryNum + 1);
+        }
+        throw err;
+      });
+    }
+    return attempt(0);
+  }
+
+  function resRank(it) {
+    if (!it || typeof it !== 'object') return [0, 0, 0];
+    var ts = it.updated_at ? Date.parse(String(it.updated_at)) : (it.created_at ? Date.parse(String(it.created_at)) : 0);
+    if (!Number.isFinite(ts)) ts = 0;
+    var hasAn = (it.analysis && !it.analysis.error) ? 1 : 0;
+    return [ts, Number(it.revision || 0), hasAn];
+  }
+
+  function mergeIntoResearchItems(snapshotItems, sharedDoc, localItems) {
+    var delSet = {};
+    ((sharedDoc && sharedDoc.deleted_ids) || []).forEach(function (id) {
+      if (id) delSet[String(id)] = true;
+    });
+    var byId = {};
+    var order = [];
+    function consider(it, isLocalFallback) {
+      if (!it || !it.id) return;
+      var iid = String(it.id);
+      if (!isLocalFallback && delSet[iid]) return;
+      if (!byId[iid]) {
+        byId[iid] = it;
+        order.push(iid);
+      } else if (rankGt(resRank(it), resRank(byId[iid]))) {
+        var prev = byId[iid];
+        var next = Object.assign({}, it);
+        if (!next.analysis && prev.analysis && next.file_name === prev.file_name) next.analysis = prev.analysis;
+        if (!next.no && prev.no) next.no = prev.no;
+        byId[iid] = next;
+      }
+    }
+    ((sharedDoc && sharedDoc.items) || []).forEach(function (x) { consider(x, false); });
+    (snapshotItems || []).forEach(function (x) { consider(x, false); });
+    (localItems || []).forEach(function (x) { consider(x, true); });
+
+    var all = order.map(function (id) { return byId[id]; });
+    var maxNo = all.reduce(function (m, x) { return Math.max(m, Number(x.no || 0)); }, 0);
+    var needNo = all.filter(function (x) { return !Number(x.no || 0); });
+    needNo.sort(function (a, b) {
+      return (Date.parse(String(a.created_at || a.date || '')) || 0) - (Date.parse(String(b.created_at || b.date || '')) || 0);
+    });
+    needNo.forEach(function (x) {
+      maxNo += 1;
+      x.no = maxNo;
+    });
+    all.sort(function (a, b) {
+      var dn = Number(b.no || 0) - Number(a.no || 0);
+      if (dn !== 0) return dn;
+      return (Date.parse(String(b.created_at || b.date || '')) || 0) - (Date.parse(String(a.created_at || a.date || '')) || 0);
+    });
+    return all;
+  }
+
+  function getLocalPendingResearchCount() {
+    try {
+      var arr = JSON.parse(localStorage.getItem(LOCAL_RES_KEY) || '[]');
+      return Array.isArray(arr) ? arr.length : 0;
+    } catch (e) {
+      return 0;
+    }
   }
 
   window.fitdSharedSync = {
@@ -366,12 +681,20 @@
         lastRemoteAt: memDoc ? (memDoc.updated_at || '') : '',
         lastRemoteOpen: memDoc ? (memDoc.positions || []).filter(function (p) { return p && p.status === 'OPEN'; }).length : 0,
         lastErr: lastErr,
-        localPendingCount: getLocalPendingCount()
+        localPendingCount: getLocalPendingCount(),
+        localPendingResearchCount: getLocalPendingResearchCount(),
+        researchLastErr: resLastErr
       };
     },
+    nowKstIso: nowKstIso,
+    nowKstReceived: nowKstReceived,
     fetchSharedLedger: fetchSharedLedger,
     runWithRetry: runWithRetry,
     mergeIntoStatePositions: mergeIntoStatePositions,
+    fetchSharedResearch: fetchSharedResearch,
+    uploadResearchFile: uploadResearchFile,
+    runResearchMutation: runResearchMutation,
+    mergeIntoResearchItems: mergeIntoResearchItems,
     buildShareInviteFromBrowser: buildShareInviteFromBrowser,
     connectWithInput: function (rawInput, deviceLabel) {
       var parsed = extractSyncKeyFromInput(rawInput);

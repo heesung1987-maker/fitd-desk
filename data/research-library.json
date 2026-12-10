@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-08T17:52:08.118389+09:00",
+  "updated_at": "2026-12-10T15:22:09+09:00",
   "items": [
     {
       "id": "res_9e53fbc833",
@@ -34,7 +34,12 @@
       "pinned": false,
       "builtin": false,
       "created_at": "2026-12-08T17:49:40.702926+09:00",
-      "updated_at": "2026-12-08T17:52:08.118389+09:00"
+      "updated_at": "2026-12-08T17:52:08.118389+09:00",
+      "no": 5,
+      "house": "FITD Desk",
+      "sub_category": "Preview",
+      "received_at": "2026-12-08 17:49",
+      "revision": 1
     },
     {
       "id": "outlook_2027_ust",
@@ -67,7 +72,12 @@
       "pinned": true,
       "builtin": true,
       "created_at": "2026-11-25T12:59:54+09:00",
-      "updated_at": "2026-11-25T12:59:54+09:00"
+      "updated_at": "2026-11-25T12:59:54+09:00",
+      "no": 4,
+      "house": "FITD Desk",
+      "sub_category": "Outlook",
+      "received_at": "2026-11-25 12:59",
+      "revision": 1
     },
     {
       "id": "outlook_2027_krw",
@@ -100,7 +110,12 @@
       "pinned": true,
       "builtin": true,
       "created_at": "2026-11-25T12:59:54+09:00",
-      "updated_at": "2026-11-25T12:59:54+09:00"
+      "updated_at": "2026-11-25T12:59:54+09:00",
+      "no": 3,
+      "house": "FITD Desk",
+      "sub_category": "Outlook",
+      "received_at": "2026-11-25 12:59",
+      "revision": 1
     },
     {
       "id": "outlook_2027_global",
@@ -134,7 +149,12 @@
       "pinned": true,
       "builtin": true,
       "created_at": "2026-11-25T12:59:54+09:00",
-      "updated_at": "2026-11-25T12:59:54+09:00"
+      "updated_at": "2026-11-25T12:59:54+09:00",
+      "no": 2,
+      "house": "FITD Desk",
+      "sub_category": "Outlook",
+      "received_at": "2026-11-25 12:59",
+      "revision": 1
     },
     {
       "id": "outlook_2027_credit",
@@ -167,7 +187,13 @@
       "pinned": true,
       "builtin": true,
       "created_at": "2026-11-25T12:59:54+09:00",
-      "updated_at": "2026-11-25T12:59:54+09:00"
+      "updated_at": "2026-11-25T12:59:54+09:00",
+      "no": 1,
+      "house": "FITD Desk",
+      "sub_category": "Outlook",
+      "received_at": "2026-11-25 12:59",
+      "revision": 1
     }
-  ]
+  ],
+  "next_no": 7
 }
