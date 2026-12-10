@@ -272,9 +272,11 @@
   }
 
   function posRank(p) {
-    if (!p || typeof p !== 'object') return ['', 0, 0, 0];
+    if (!p || typeof p !== 'object') return [0, 0, 0, 0];
+    var ts = p.updated_at ? Date.parse(String(p.updated_at)) : 0;
+    if (!Number.isFinite(ts)) ts = 0;
     return [
-      String(p.updated_at || ''),
+      ts,
       Number(p.revision || 0),
       p.status === 'CLOSED' ? 1 : 0,
       Array.isArray(p.events) ? p.events.length : 0
