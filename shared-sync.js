@@ -144,6 +144,51 @@
 
   ingestSyncKeyFromLocation();
 
+  // Auto-bootstrap Team Sync Key seamlessly when opened on GitHub Pages from the owner's desk PC
+  var bootstrapDone = false;
+  function autoBootstrapFromLocalDesk() {
+    if (isLocalServer || bootstrapDone) return Promise.resolve(false);
+    bootstrapDone = true;
+    var cfg = loadCfg();
+    if (cfg.token) return Promise.resolve(true);
+    try {
+      var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 900) : null;
+      return origFetch('http://localhost:8090/api/shared-sync-invite', {
+        cache: 'no-store',
+        signal: ctrl ? ctrl.signal : undefined
+      }).then(function (r) {
+        if (timer) clearTimeout(timer);
+        if (!r.ok) return false;
+        return r.json().then(function (j) {
+          if (j && j.ok && j.sync_code) {
+            var parsed = extractSyncKeyFromInput(j.sync_code);
+            if (parsed && parsed.token) {
+              saveCfg({
+                owner: parsed.owner || DEFAULT_CFG.owner,
+                repo: parsed.repo || DEFAULT_CFG.repo,
+                branch: parsed.branch || DEFAULT_CFG.branch,
+                path: parsed.path || DEFAULT_CFG.path,
+                token: String(parsed.token).trim(),
+                device_label: 'FITD Desk (GitHub)'
+              });
+              memFetchedAt = 0;
+              resFetchedAt = 0;
+              return true;
+            }
+          }
+          return false;
+        });
+      }).catch(function () {
+        if (timer) clearTimeout(timer);
+        return false;
+      });
+    } catch (e) {
+      return Promise.resolve(false);
+    }
+  }
+  autoBootstrapFromLocalDesk();
+
   function ghHeaders(token) {
     var h = {
       Accept: 'application/vnd.github+json',
@@ -696,6 +741,65 @@
     runResearchMutation: runResearchMutation,
     mergeIntoResearchItems: mergeIntoResearchItems,
     buildShareInviteFromBrowser: buildShareInviteFromBrowser,
+    autoBootstrapFromLocalDesk: autoBootstrapFromLocalDesk,
+    clearLocalResearch: function () {
+      try { localStorage.removeItem(LOCAL_RES_KEY); } catch (e) {}
+      return { ok: true };
+    },
+    uploadLocalResearch: function () {
+      var cfg = loadCfg();
+      if (!cfg.token) return Promise.reject(new Error('먼저 팀 공유 업로드 키를 연결해 주세요.'));
+      var loc = [];
+      try { loc = JSON.parse(localStorage.getItem(LOCAL_RES_KEY) || '[]'); } catch (e) { loc = []; }
+      if (!Array.isArray(loc) || !loc.length) return Promise.resolve({ ok: true, uploaded: 0 });
+
+      var seq = Promise.resolve([]);
+      loc.forEach(function (it) {
+        seq = seq.then(function (acc) {
+          var newId = 'res_' + Math.random().toString(16).slice(2, 12);
+          var hasDataFile = it && it.file_url && String(it.file_url).indexOf('data:') === 0 && it.file_name;
+          var upProm = hasDataFile
+            ? uploadResearchFile(newId, it.file_name, it.file_url, 'migrate local research ' + newId)
+            : Promise.resolve(null);
+          return upProm.then(function (fmeta) {
+            var clean = JSON.parse(JSON.stringify(it));
+            delete clean._browser_local;
+            clean.id = newId;
+            clean.no = 0;
+            clean.revision = 1;
+            clean.updated_at = nowKstIso();
+            if (fmeta) {
+              clean.file_url = fmeta.file_url;
+              clean.remote_file_path = fmeta.remote_file_path;
+              clean.remote_file_url = fmeta.remote_file_url;
+              clean.file_name = fmeta.file_name;
+              clean.file_type = fmeta.file_type;
+              clean.file_size = fmeta.file_size;
+            } else if (clean.file_url && String(clean.file_url).indexOf('data:') === 0) {
+              clean.file_url = '';
+            }
+            acc.push(clean);
+            return acc;
+          });
+        });
+      });
+
+      return seq.then(function (prepared) {
+        return runResearchMutation(function (doc) {
+          var maxNo = (doc.items || []).reduce(function (m, x) { return Math.max(m, Number((x && x.no) || 0)); }, 0);
+          var nextNo = Math.max(Number(doc.next_no || 0), maxNo + 1);
+          prepared.forEach(function (it) {
+            it.no = nextNo++;
+            doc.items.unshift(it);
+          });
+          doc.next_no = nextNo;
+          return { ok: true, uploaded: prepared.length };
+        }, 'migrate ' + prepared.length + ' browser-local research items');
+      }).then(function (res) {
+        try { localStorage.removeItem(LOCAL_RES_KEY); } catch (e) {}
+        return res;
+      });
+    },
     connectWithInput: function (rawInput, deviceLabel) {
       var parsed = extractSyncKeyFromInput(rawInput);
       if (!parsed || !parsed.token) {

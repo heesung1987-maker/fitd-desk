@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="FITD 기반 글로벌 금리, 통계적 차익거래(RV), 포지션 및 모멘텀·CTA 연구 대시보드">
   <title>FITD · Trading Desk</title>
-  <script src="./shared-sync.js?v=3"></script>
+  <script src="./shared-sync.js?v=4"></script>
   <script>
     (function() {
       try {
@@ -170,12 +170,23 @@
           return origFetch(LOCAL_API_BASE + urlStr, opts).then(function(r) {
             if (timer) clearTimeout(timer);
             if (!r.ok) throw new Error('HTTP ' + r.status);
-            useLocalBridgeUntil = Date.now() + 90000;
             return r;
           }, function(err) {
             if (timer) clearTimeout(timer);
             throw err;
           });
+        }
+        function pingBackgroundWorker(path, payload) {
+          try {
+            var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            if (ctrl) setTimeout(function() { ctrl.abort(); }, 2500);
+            origFetch(LOCAL_API_BASE + path, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload || {}),
+              signal: ctrl ? ctrl.signal : undefined
+            }).catch(function() {});
+          } catch (e) {}
         }
         function applyPositionMutationToList(arr, body, deletedIds, isShared) {
           var act = body && body.action;
@@ -499,6 +510,7 @@
                   var locArr = loadLocalPositions().filter(function(p) { return p && String(p.id) !== String(reqBody.id); });
                   saveLocalPositions(locArr);
                 }
+                pingBackgroundWorker('/api/shared-ledger-sync', { push_local: false });
                 return makeJsonResp(out, 200);
               }, function(err) {
                 return makeJsonResp({ error: err.message || '공유 원장 저장 실패' }, err.status || 500);
@@ -511,12 +523,48 @@
           if (urlStr.indexOf('/api/research') === 0 && method === 'POST') {
             var resBody = {};
             try { resBody = init && init.body ? JSON.parse(init.body) : {}; } catch (e) {}
+            var actR = String(resBody.action || 'create').toLowerCase();
+            var targetIdR = actR === 'create' ? ('res_' + Math.random().toString(16).slice(2, 12)) : String(resBody.id || '');
+
+            // Handle legacy browser-local ghost items (`loc_res_...`) cleanly even when cloud sync is connected
+            if (targetIdR.indexOf('loc_res_') === 0 && actR !== 'create') {
+              var kLoc = 'fitd-local-research';
+              var locArrR = [];
+              try { locArrR = JSON.parse(localStorage.getItem(kLoc) || '[]'); } catch (e) {}
+              if (!Array.isArray(locArrR)) locArrR = [];
+              var lIdx = locArrR.findIndex(function(x) { return x && String(x.id) === targetIdR; });
+              if (lIdx !== -1) {
+                if (actR === 'delete') locArrR.splice(lIdx, 1);
+                else if (actR === 'toggle_pin') locArrR[lIdx].pinned = !locArrR[lIdx].pinned;
+                else if (actR === 'update') Object.assign(locArrR[lIdx], resBody, { updated_at: new Date().toISOString() });
+                try { localStorage.setItem(kLoc, JSON.stringify(locArrR)); } catch (e) {}
+                return Promise.resolve(makeJsonResp({ ok: true, item: locArrR[lIdx] || null, deleted: actR === 'delete' ? targetIdR : undefined }, 200));
+              }
+            }
+
+            // On-demand PDF/PPTX auto-analysis via background headless worker (when available)
+            if (actR === 'analyze') {
+              return tryLocalBridge('/api/shared-research-sync', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ push_local: false, analyze_new: true })
+              }, 35000).then(function() {
+                if (window.fitdSharedSync && window.fitdSharedSync.fetchSharedResearch) {
+                  return window.fitdSharedSync.fetchSharedResearch(true).then(function(r) {
+                    var found = ((r && r.doc && r.doc.items) || []).find(function(x) { return x && x.id === targetIdR; });
+                    return makeJsonResp({ ok: true, item: found || null }, 200);
+                  });
+                }
+                return makeJsonResp({ ok: true }, 200);
+              }, function() {
+                return makeJsonResp({ error: '자동 분석은 메인 데스크 PC가 켜져 있을 때 백그라운드로 자동 수행됩니다.' }, 503);
+              });
+            }
+
             var syncApiR = window.fitdSharedSync;
             if (syncApiR && syncApiR.getStatus().hasWriteKey) {
-              var actR = String(resBody.action || 'create').toLowerCase();
               var nowIsoR = syncApiR.nowKstIso();
               var nowRecvR = syncApiR.nowKstReceived();
-              var targetIdR = actR === 'create' ? ('res_' + Math.random().toString(16).slice(2, 12)) : String(resBody.id || '');
               var fileUploadProm = (resBody.file_b64 && resBody.file_name && (actR === 'create' || actR === 'update'))
                 ? syncApiR.uploadResearchFile(targetIdR, resBody.file_name, resBody.file_b64, 'upload ' + targetIdR)
                 : Promise.resolve(null);
@@ -607,71 +655,20 @@
                   return { error: '클라우드 모드에서 지원하지 않는 작업입니다: ' + actR, status: 400 };
                 }, 'team research ' + actR + ' ' + targetIdR);
               }).then(function(out) {
+                pingBackgroundWorker('/api/shared-research-sync', { push_local: false, analyze_new: true });
                 return makeJsonResp(out, 200);
               }, function(err) {
                 return makeJsonResp({ error: err.message || '팀 공유 리서치 저장 실패' }, err.status || 500);
               });
             }
 
-            return tryLocalBridge(urlStr, init, 30000).catch(function() {
-              // Browser-local fallback when opened on GitHub Pages without Team Sync Key or local server
-              var k = 'fitd-local-research';
-              var loc = [];
-              try { loc = JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) {}
-              if (!Array.isArray(loc)) loc = [];
-              var actR = String(resBody.action || 'create').toLowerCase();
-              var nowR = new Date().toISOString();
-              if (actR === 'create') {
-                var catL = String(resBody.category || 'DAILY').toUpperCase();
-                var newIt = {
-                  id: 'loc_res_' + Math.random().toString(16).slice(2, 10),
-                  category: catL,
-                  sub_category: resBody.sub_category || (catL === 'DAILY' ? 'Daily' : 'Note'),
-                  event_type: resBody.event_type || 'ETC',
-                  title: resBody.title || '제목 없음',
-                  date: resBody.date || nowR.slice(0, 10),
-                  received_at: window.fitdSharedSync ? window.fitdSharedSync.nowKstReceived() : (nowR.slice(0, 10) + ' ' + nowR.slice(11, 16)),
-                  event_date: resBody.event_date || '',
-                  house: resBody.house || resBody.author || 'FITD Desk',
-                  author: resBody.author || 'FITD Desk',
-                  stance: resBody.stance || 'NEUTRAL',
-                  tags: Array.isArray(resBody.tags) ? resBody.tags : String(resBody.tags || '').split(/[,#\s]+/).filter(Boolean),
-                  summary: resBody.summary || '',
-                  consensus: resBody.consensus || '',
-                  house_view: resBody.house_view || '',
-                  scenarios: resBody.scenarios || { hawkish: '', base: '', dovish: '' },
-                  body_md: resBody.body_md || '',
-                  file_url: resBody.file_b64 && String(resBody.file_b64).length < 1500000 ? resBody.file_b64 : '',
-                  file_name: resBody.file_name || '',
-                  file_type: resBody.file_name ? (resBody.file_name.split('.').pop() || 'file').toLowerCase() : 'note',
-                  pinned: Boolean(resBody.pinned),
-                  builtin: false,
-                  _browser_local: true,
-                  revision: 1,
-                  created_at: nowR,
-                  updated_at: nowR
-                };
-                loc.unshift(newIt);
-                try { localStorage.setItem(k, JSON.stringify(loc)); } catch (e) {}
-                return makeJsonResp({ ok: true, item: newIt, local_only: true }, 200);
-              }
-              var ri = loc.findIndex(function(x) { return x && x.id === resBody.id; });
-              if (ri === -1) return makeJsonResp({ error: '팀 공유 업로드를 연결("팀 공유 업로드 연결" 버튼)하면 어느 PC에서나 수정·즐겨찾기·삭제가 가능합니다.' }, 400);
-              if (actR === 'delete') {
-                loc.splice(ri, 1);
-              } else if (actR === 'toggle_pin') {
-                loc[ri].pinned = !loc[ri].pinned;
-              } else if (actR === 'update') {
-                Object.assign(loc[ri], resBody, { updated_at: nowR });
-              }
-              try { localStorage.setItem(k, JSON.stringify(loc)); } catch (e) {}
-              return makeJsonResp({ ok: true, item: loc[ri] || null, local_only: true }, 200);
-            });
+            return Promise.resolve(makeJsonResp({
+              error: '팀 공유 업로드가 연결되지 않았습니다. 우측 상단 "팀 공유 업로드 연결"에서 1회 연결 후 업로드해 주세요.'
+            }, 401));
           }
           if (urlStr.indexOf('/api/settings') === 0 && method === 'POST') {
-            return tryLocalBridge(urlStr, init, 4000).catch(function() {
-              return makeJsonResp({ ok: true, local_only: true });
-            });
+            pingBackgroundWorker(urlStr, init && init.body ? JSON.parse(init.body) : {});
+            return Promise.resolve(makeJsonResp({ ok: true, cloud_mode: true }));
           }
           if (urlStr.indexOf('/api/refresh') === 0) {
             cloudBust = Date.now();
@@ -679,15 +676,8 @@
               window.fitdSharedSync.fetchSharedLedger(true);
               if (window.fitdSharedSync.fetchSharedResearch) window.fitdSharedSync.fetchSharedResearch(true);
             }
-            return tryLocalBridge(urlStr, init, 4000).catch(function() {
-              return origFetch('./data/cloud-status.json?t=' + cloudBust, { cache: 'no-store' });
-            });
-          }
-          if (urlStr.indexOf('/api/') === 0 && Date.now() < useLocalBridgeUntil) {
-            return tryLocalBridge(urlStr, init, 3000).catch(function() {
-              useLocalBridgeUntil = 0;
-              return window.fetch(input, init);
-            });
+            pingBackgroundWorker('/api/refresh', {});
+            return origFetch('./data/cloud-status.json?t=' + cloudBust, { cache: 'no-store' });
           }
 
           var ts = 't=' + cloudBust;
@@ -868,6 +858,6 @@
   <div id="toast" role="status"></div>
   <dialog id="position-dialog" aria-label="포지션 입력"></dialog>
 
-  <script type="module" src="./app.js?v=49"></script>
+  <script type="module" src="./app.js?v=50"></script>
 </body>
 </html>

@@ -1311,7 +1311,7 @@ function renderReader(item) {
       </div>
       <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
         ${furl ? `<button type="button" class="btn quiet res-dl-btn" data-url="${esc(furl)}" data-fname="${esc(item.file_name || 'document')}" style="padding:4px 9px;font-size:11.5px;">↓ 다운로드</button>` : ''}
-        ${isLocal && (ftype === 'pptx' || ftype === 'pdf') && !item._browser_local ? `<button type="button" class="btn quiet" id="res-analyze-btn" data-id="${esc(item.id)}" style="padding:4px 9px;font-size:11.5px;border-color:rgba(13,148,136,0.45);color:#0f766e;">${item.analysis ? '자동 재분석' : '핵심·차트 자동분석'}</button>` : ''}
+        ${(ftype === 'pptx' || ftype === 'pdf') && !item._browser_local ? `<button type="button" class="btn quiet" id="res-analyze-btn" data-id="${esc(item.id)}" style="padding:4px 9px;font-size:11.5px;border-color:rgba(13,148,136,0.45);color:#0f766e;">${item.analysis ? '자동 재분석' : '핵심·차트 자동분석'}</button>` : ''}
         <button type="button" class="btn quiet" id="res-pin-btn" data-id="${esc(item.id)}" style="padding:4px 9px;font-size:11.5px;">${item.pinned ? '★ 즐겨찾기 해제' : '☆ 즐겨찾기'}</button>
         <button type="button" class="btn quiet" id="res-edit-btn" data-id="${esc(item.id)}" style="padding:4px 9px;font-size:11.5px;">수정</button>
         ${!item.builtin ? `<button type="button" class="btn quiet" id="res-del-btn" data-id="${esc(item.id)}" style="padding:4px 9px;font-size:11.5px;color:#dc2626;">삭제</button>` : ''}
@@ -1531,13 +1531,25 @@ export async function renderResearch(target, forceReload = false) {
   const curItem = allItems.find((x) => x.id === selectedId) || filtered[0] || null;
 
   const syncSt = window.fitdSharedSync ? window.fitdSharedSync.getStatus() : { isLocalServer: true, hasWriteKey: false };
+  const localGhostCount = allItems.filter((x) => x && x._browser_local).length;
   const teamBtnHtml = syncSt.isLocalServer
     ? `<button type="button" class="btn quiet" id="res-team-sync-btn" style="padding:5px 10px;font-size:11.8px;border-color:rgba(13,148,136,0.45);color:#0f766e;">팀원 업로드 초대 링크</button>`
     : syncSt.hasWriteKey
-    ? `<button type="button" class="btn quiet" id="res-team-sync-btn" style="padding:5px 10px;font-size:11.8px;border-color:rgba(13,148,136,0.45);color:#0f766e;">● 팀 공유 업로드 연결됨</button>`
+    ? `<button type="button" class="btn quiet" id="res-team-sync-btn" style="padding:5px 10px;font-size:11.8px;border-color:rgba(13,148,136,0.45);color:#0f766e;">● 팀 공유 · 초대 링크</button>`
     : `<button type="button" class="btn quiet" id="res-team-sync-btn" style="padding:5px 10px;font-size:11.8px;border-color:rgba(217,119,6,0.55);color:#b45309;">팀 공유 업로드 연결</button>`;
 
+  const localGhostBanner = localGhostCount > 0
+    ? `<div class="panel" style="padding:10px 14px;margin-bottom:12px;background:rgba(217,119,6,0.09);border-color:rgba(217,119,6,0.38);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:12.2px;">
+        <span style="color:#b45309;"><b>브라우저 임시 항목 ${localGhostCount}건 감지됨:</b> 이전 연결 전에 이 브라우저에만 저장된 자료(<code>로컬임시</code>)입니다. 팀 GitHub로 올리거나 비우면 모든 PC 화면이 100% 동일해집니다.</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          ${syncSt.hasWriteKey ? `<button type="button" id="res-migrate-local" class="btn primary" style="padding:4px 10px;font-size:11.5px;">GitHub 팀 공유로 올리기</button>` : ''}
+          <button type="button" id="res-clear-local" class="btn quiet" style="padding:4px 10px;font-size:11.5px;color:#dc2626;">임시 항목 비우기</button>
+        </div>
+      </div>`
+    : '';
+
   target.innerHTML = `
+    ${localGhostBanner}
     <!-- TOP COMMAND BAR -->
     <div class="panel" style="padding:11px 14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
       <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;">
@@ -1699,7 +1711,42 @@ export async function renderResearch(target, forceReload = false) {
   }
   const newBtn = target.querySelector('#res-new-btn');
   if (newBtn) {
-    newBtn.onclick = () => openResearchModal(null, null);
+    newBtn.onclick = () => {
+      const stNow = window.fitdSharedSync ? window.fitdSharedSync.getStatus() : { isLocalServer: true, hasWriteKey: true };
+      if (!stNow.isLocalServer && !stNow.hasWriteKey) {
+        openTeamResearchSyncDialog(() => openResearchModal(null, null));
+        return;
+      }
+      openResearchModal(null, null);
+    };
+  }
+  const migrateLocalBtn = target.querySelector('#res-migrate-local');
+  if (migrateLocalBtn) {
+    migrateLocalBtn.onclick = async () => {
+      migrateLocalBtn.disabled = true;
+      migrateLocalBtn.textContent = 'GitHub 업로드 중...';
+      try {
+        const r = await window.fitdSharedSync.uploadLocalResearch();
+        catalog = null;
+        ctx.toast(`임시 자료 ${r.uploaded}건을 GitHub 팀 공유로 이전 완료했습니다!`);
+        await renderResearch(target, true);
+      } catch (e) {
+        ctx.toast('이전 실패: ' + e.message);
+        migrateLocalBtn.disabled = false;
+        migrateLocalBtn.textContent = 'GitHub 팀 공유로 올리기';
+      }
+    };
+  }
+  const clearLocalBtn = target.querySelector('#res-clear-local');
+  if (clearLocalBtn) {
+    clearLocalBtn.onclick = async () => {
+      if (!confirm('이 브라우저에만 남아있는 로컬임시 리서치 항목을 비울까요? (GitHub 공유 자료에는 영향 없음)')) return;
+      window.fitdSharedSync?.clearLocalResearch?.();
+      selectedId = null;
+      catalog = null;
+      ctx.toast('브라우저 임시 항목을 정리했습니다. 이제 GitHub와 100% 동일합니다.');
+      await renderResearch(target, true);
+    };
   }
   target.querySelectorAll('.res-dl-btn').forEach((b) => {
     b.onclick = () => triggerBlobDownload(b.dataset.url, b.dataset.fname);
