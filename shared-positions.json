@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-10T07:52:00+09:00",
+  "updated_at": "2026-12-10T10:00:40+09:00",
   "updated_by": "desk-server",
   "positions": [
     {
@@ -27,7 +27,7 @@
       "monitor_flags": [
         {
           "code": "HOLD",
-          "reason": "모멘텀 전략 UXYH27 25계약 보유 · 평균가 107.188 → 현재가 107.438"
+          "reason": "모멘텀 전략 UXYH27 25계약 보유 · 평균가 107.188 → 현재가 108.000"
         }
       ],
       "leg1_size": 2200.0,
@@ -39,9 +39,9 @@
       "entry_quote2": null,
       "average_entry_quote1": 5.034,
       "average_entry_quote2": null,
-      "pnl": -6250.0,
+      "pnl": -20312.5,
       "realized_pnl": 0,
-      "unrealized_pnl": -6250.0,
+      "unrealized_pnl": -20312.5,
       "fixed_z": 0.0,
       "entry_fixed_z": 0,
       "current_oos_z": 0,
@@ -107,6 +107,19 @@
           "leg1_size": 2200.0,
           "leg2_size": 0.0,
           "source": "DAILY_CLOSE"
+        },
+        {
+          "date": "2026-12-09",
+          "realized": 0.0,
+          "unrealized": -20312.5,
+          "pnl": -20312.5,
+          "currency": "USD",
+          "fixed_z": 0.0,
+          "current_oos_z": 0,
+          "current_refit_z": 0,
+          "leg1_size": 2200.0,
+          "leg2_size": 0.0,
+          "source": "DAILY_CLOSE"
         }
       ],
       "_orig_payload": {
@@ -137,7 +150,7 @@
         "peak_contracts": 25,
         "entry_futures_px": 107.1875,
         "initial_futures_px": 107.1875,
-        "current_futures_px": 107.4375,
+        "current_futures_px": 108.0,
         "dv01_per_contract_usd": 88.0,
         "stop_futures_px": 110.7785,
         "stage": "STAGE_2_MAIN",
@@ -158,19 +171,19 @@
           "contracts": 25,
           "entry_futures_px": 107.1875,
           "remaining_fraction": 1.0,
-          "unrealized_pnl": -6250.0,
+          "unrealized_pnl": -20312.5,
           "entry_y": 503.4,
           "entry_x": 0.0,
           "current_leg1_size": 2200.0,
           "current_leg2_size": 0.0
         }
       ],
-      "management_pnl": -6250.0,
-      "marked_as_of": "2026-12-08",
+      "management_pnl": -20312.5,
+      "marked_as_of": "2026-12-09",
       "previous_fixed_z": 0.0,
       "model_monitor": {
-        "as_of": "2026-12-08",
-        "previous_date": "2026-12-07",
+        "as_of": "2026-12-09",
+        "previous_date": "2026-12-08",
         "model": {
           "alpha": 0.0,
           "beta": 1.0,
@@ -196,11 +209,11 @@
         },
         "exit_z_signed": 0.5,
         "stop_z_signed": 3.7,
-        "current_quote1": 4.9935,
+        "current_quote1": 4.9513,
         "conditional_quote2": null,
-        "fair_quote1": 4.9935,
-        "exit_quote1": 4.9985,
-        "stop_quote1": 5.0305,
+        "fair_quote1": 4.9513,
+        "exit_quote1": 4.9563,
+        "stop_quote1": 4.9883,
         "flags": []
       }
     },
@@ -228,7 +241,7 @@
       "monitor_flags": [
         {
           "code": "HOLD",
-          "reason": "모멘텀 전략 RXH27 16계약 보유 · 평균가 123.310 → 현재가 124.020"
+          "reason": "모멘텀 전략 RXH27 16계약 보유 · 평균가 123.310 → 현재가 123.900"
         }
       ],
       "leg1_size": 1840.0,
@@ -240,9 +253,9 @@
       "entry_quote2": null,
       "average_entry_quote1": 3.227,
       "average_entry_quote2": null,
-      "pnl": -12343.77599999989,
+      "pnl": -10282.992000000058,
       "realized_pnl": 0,
-      "unrealized_pnl": -12343.77599999989,
+      "unrealized_pnl": -10282.992000000058,
       "fixed_z": 0.0,
       "entry_fixed_z": 0,
       "current_oos_z": 0,
@@ -286,8 +299,8 @@
         {
           "date": "2026-12-07",
           "realized": 0.0,
-          "unrealized": -3824.8319999999803,
-          "pnl": -3824.8319999999803,
+          "unrealized": -3834.33599999998,
+          "pnl": -3834.33599999998,
           "currency": "USD",
           "fixed_z": 0.0,
           "current_oos_z": 0,
@@ -299,8 +312,21 @@
         {
           "date": "2026-12-08",
           "realized": 0.0,
-          "unrealized": -12343.77599999989,
-          "pnl": -12343.77599999989,
+          "unrealized": -12374.447999999891,
+          "pnl": -12374.447999999891,
+          "currency": "USD",
+          "fixed_z": 0.0,
+          "current_oos_z": 0,
+          "current_refit_z": 0,
+          "leg1_size": 1840.0,
+          "leg2_size": 0.0,
+          "source": "DAILY_CLOSE"
+        },
+        {
+          "date": "2026-12-09",
+          "realized": 0.0,
+          "unrealized": -10282.992000000058,
+          "pnl": -10282.992000000058,
           "currency": "USD",
           "fixed_z": 0.0,
           "current_oos_z": 0,
@@ -338,14 +364,14 @@
         "peak_contracts": 16,
         "entry_futures_px": 123.31,
         "initial_futures_px": 123.31,
-        "current_futures_px": 124.02,
+        "current_futures_px": 123.9,
         "dv01_per_contract_usd": 115.0,
         "stop_futures_px": 125.969,
         "stage": "STAGE_2_MAIN",
         "stage_label": "보유 16계약 (RXH27)",
         "pricing_mode": "FUTURES",
         "point_value": 1000.0,
-        "fx_rate": 1.0866
+        "fx_rate": 1.0893
       },
       "entry_y": 322.7,
       "lot_marks": [
@@ -359,19 +385,19 @@
           "contracts": 16,
           "entry_futures_px": 123.31,
           "remaining_fraction": 1.0,
-          "unrealized_pnl": -12343.77599999989,
+          "unrealized_pnl": -10282.992000000058,
           "entry_y": 322.7,
           "entry_x": 0.0,
           "current_leg1_size": 1840.0,
           "current_leg2_size": 0.0
         }
       ],
-      "management_pnl": -12343.77599999989,
-      "marked_as_of": "2026-12-08",
+      "management_pnl": -10282.992000000058,
+      "marked_as_of": "2026-12-09",
       "previous_fixed_z": 0.0,
       "model_monitor": {
-        "as_of": "2026-12-08",
-        "previous_date": "2026-12-07",
+        "as_of": "2026-12-09",
+        "previous_date": "2026-12-08",
         "model": {
           "alpha": 0.0,
           "beta": 1.0,
@@ -397,11 +423,11 @@
         },
         "exit_z_signed": 0.5,
         "stop_z_signed": 3.7,
-        "current_quote1": 3.222,
+        "current_quote1": 3.172,
         "conditional_quote2": null,
-        "fair_quote1": 3.222,
-        "exit_quote1": 3.227,
-        "stop_quote1": 3.259,
+        "fair_quote1": 3.1719999999999997,
+        "exit_quote1": 3.177,
+        "stop_quote1": 3.2089999999999996,
         "flags": []
       }
     },
@@ -429,7 +455,7 @@
       "monitor_flags": [
         {
           "code": "HOLD",
-          "reason": "모멘텀 전략 FVH27 57계약 보유 · 평균가 104.188 → 현재가 104.273"
+          "reason": "모멘텀 전략 FVH27 57계약 보유 · 평균가 104.188 → 현재가 104.578"
         }
       ],
       "leg1_size": 2622.0,
@@ -441,9 +467,9 @@
       "entry_quote2": null,
       "average_entry_quote1": 4.868,
       "average_entry_quote2": null,
-      "pnl": -4898.57999999964,
+      "pnl": -22265.33999999991,
       "realized_pnl": 0,
-      "unrealized_pnl": -4898.57999999964,
+      "unrealized_pnl": -22265.33999999991,
       "fixed_z": 0.0,
       "entry_fixed_z": 0,
       "current_oos_z": 0,
@@ -509,6 +535,19 @@
           "leg1_size": 2622.0,
           "leg2_size": 0.0,
           "source": "DAILY_CLOSE"
+        },
+        {
+          "date": "2026-12-09",
+          "realized": 0.0,
+          "unrealized": -22265.33999999991,
+          "pnl": -22265.33999999991,
+          "currency": "USD",
+          "fixed_z": 0.0,
+          "current_oos_z": 0,
+          "current_refit_z": 0,
+          "leg1_size": 2622.0,
+          "leg2_size": 0.0,
+          "source": "DAILY_CLOSE"
         }
       ],
       "_orig_payload": {
@@ -539,7 +578,7 @@
         "peak_contracts": 57,
         "entry_futures_px": 104.1875,
         "initial_futures_px": 104.1875,
-        "current_futures_px": 104.27344,
+        "current_futures_px": 104.57812,
         "dv01_per_contract_usd": 46.0,
         "stop_futures_px": 106.1125,
         "stage": "STAGE_2_MAIN",
@@ -560,19 +599,19 @@
           "contracts": 57,
           "entry_futures_px": 104.1875,
           "remaining_fraction": 1.0,
-          "unrealized_pnl": -4898.57999999964,
+          "unrealized_pnl": -22265.33999999991,
           "entry_y": 486.8,
           "entry_x": 0.0,
           "current_leg1_size": 2622.0,
           "current_leg2_size": 0.0
         }
       ],
-      "management_pnl": -4898.57999999964,
-      "marked_as_of": "2026-12-08",
+      "management_pnl": -22265.33999999991,
+      "marked_as_of": "2026-12-09",
       "previous_fixed_z": 0.0,
       "model_monitor": {
-        "as_of": "2026-12-08",
-        "previous_date": "2026-12-07",
+        "as_of": "2026-12-09",
+        "previous_date": "2026-12-08",
         "model": {
           "alpha": 0.0,
           "beta": 1.0,
@@ -598,11 +637,11 @@
         },
         "exit_z_signed": 0.5,
         "stop_z_signed": 3.7,
-        "current_quote1": 4.8264,
+        "current_quote1": 4.7978,
         "conditional_quote2": null,
-        "fair_quote1": 4.8264,
-        "exit_quote1": 4.8313999999999995,
-        "stop_quote1": 4.8633999999999995,
+        "fair_quote1": 4.7978,
+        "exit_quote1": 4.8027999999999995,
+        "stop_quote1": 4.8347999999999995,
         "flags": []
       }
     },
@@ -640,9 +679,9 @@
       "entry_quote2": null,
       "average_entry_quote1": 4.77,
       "average_entry_quote2": null,
-      "pnl": 3987.7200000000366,
+      "pnl": 4048.1400000000963,
       "realized_pnl": 0,
-      "unrealized_pnl": 3987.7200000000366,
+      "unrealized_pnl": 4048.1400000000963,
       "fixed_z": 0.0,
       "entry_fixed_z": 0,
       "current_oos_z": 0,
@@ -758,6 +797,19 @@
           "leg1_size": 2014.0,
           "leg2_size": 0.0,
           "source": "DAILY_CLOSE"
+        },
+        {
+          "date": "2026-12-09",
+          "realized": 0.0,
+          "unrealized": 4048.1400000000963,
+          "pnl": 4048.1400000000963,
+          "currency": "USD",
+          "fixed_z": 0.0,
+          "current_oos_z": 0,
+          "current_refit_z": 0,
+          "leg1_size": 2014.0,
+          "leg2_size": 0.0,
+          "source": "DAILY_CLOSE"
         }
       ],
       "updated_at": "2026-12-10T07:51:24.232482+09:00",
@@ -773,19 +825,19 @@
           "contracts": 53,
           "entry_futures_px": null,
           "remaining_fraction": 1.0,
-          "unrealized_pnl": 3987.7200000000366,
+          "unrealized_pnl": 4048.1400000000963,
           "entry_y": 476.99999999999994,
           "entry_x": 0.0,
           "current_leg1_size": 2014.0,
           "current_leg2_size": 0.0
         }
       ],
-      "management_pnl": 3987.7200000000366,
-      "marked_as_of": "2026-12-08",
+      "management_pnl": 4048.1400000000963,
+      "marked_as_of": "2026-12-09",
       "previous_fixed_z": 0.0,
       "model_monitor": {
-        "as_of": "2026-12-08",
-        "previous_date": "2026-12-07",
+        "as_of": "2026-12-09",
+        "previous_date": "2026-12-08",
         "model": {
           "alpha": 0.0,
           "beta": 1.0,
@@ -811,11 +863,11 @@
         },
         "exit_z_signed": 0.5,
         "stop_z_signed": 3.7,
-        "current_quote1": 4.7898,
+        "current_quote1": 4.7901,
         "conditional_quote2": null,
-        "fair_quote1": 4.7898,
-        "exit_quote1": 4.7947999999999995,
-        "stop_quote1": 4.8267999999999995,
+        "fair_quote1": 4.7901,
+        "exit_quote1": 4.7951,
+        "stop_quote1": 4.8271,
         "flags": []
       },
       "momentum_meta": {
@@ -852,7 +904,7 @@
       "monitor_flags": [
         {
           "code": "HOLD",
-          "reason": "모멘텀 전략 DUH27 53계약 보유 · 평균가 105.035 → 현재가 105.145"
+          "reason": "모멘텀 전략 DUH27 53계약 보유 · 평균가 105.035 → 현재가 105.110"
         }
       ],
       "leg1_size": 1113.0,
@@ -864,9 +916,9 @@
       "entry_quote2": null,
       "average_entry_quote1": 3.052,
       "average_entry_quote2": null,
-      "pnl": -6334.877999999968,
+      "pnl": -4329.967500000163,
       "realized_pnl": 0,
-      "unrealized_pnl": -6334.877999999968,
+      "unrealized_pnl": -4329.967500000163,
       "fixed_z": 0.0,
       "entry_fixed_z": 0,
       "current_oos_z": 0,
@@ -921,8 +973,8 @@
         {
           "date": "2026-12-01",
           "realized": 0.0,
-          "unrealized": 8638.469999999508,
-          "pnl": 8638.469999999508,
+          "unrealized": 8659.934999999507,
+          "pnl": 8659.934999999507,
           "currency": "USD",
           "fixed_z": 0.0,
           "current_oos_z": 0,
@@ -934,8 +986,8 @@
         {
           "date": "2026-12-02",
           "realized": 0.0,
-          "unrealized": 7198.725,
-          "pnl": 7198.725,
+          "unrealized": 7216.612499999999,
+          "pnl": 7216.612499999999,
           "currency": "USD",
           "fixed_z": 0.0,
           "current_oos_z": 0,
@@ -947,8 +999,8 @@
         {
           "date": "2026-12-03",
           "realized": 0.0,
-          "unrealized": 4895.132999999641,
-          "pnl": 4895.132999999641,
+          "unrealized": 4907.296499999639,
+          "pnl": 4907.296499999639,
           "currency": "USD",
           "fixed_z": 0.0,
           "current_oos_z": 0,
@@ -960,8 +1012,8 @@
         {
           "date": "2026-12-04",
           "realized": 0.0,
-          "unrealized": -2015.6429999998036,
-          "pnl": -2015.6429999998036,
+          "unrealized": -2020.651499999803,
+          "pnl": -2020.651499999803,
           "currency": "USD",
           "fixed_z": 0.0,
           "current_oos_z": 0,
@@ -973,8 +1025,8 @@
         {
           "date": "2026-12-07",
           "realized": 0.0,
-          "unrealized": -1439.7450000003273,
-          "pnl": -1439.7450000003273,
+          "unrealized": -1443.322500000328,
+          "pnl": -1443.322500000328,
           "currency": "USD",
           "fixed_z": 0.0,
           "current_oos_z": 0,
@@ -986,8 +1038,21 @@
         {
           "date": "2026-12-08",
           "realized": 0.0,
-          "unrealized": -6334.877999999968,
-          "pnl": -6334.877999999968,
+          "unrealized": -6350.618999999967,
+          "pnl": -6350.618999999967,
+          "currency": "USD",
+          "fixed_z": 0.0,
+          "current_oos_z": 0,
+          "current_refit_z": 0,
+          "leg1_size": 1113.0,
+          "leg2_size": 0.0,
+          "source": "DAILY_CLOSE"
+        },
+        {
+          "date": "2026-12-09",
+          "realized": 0.0,
+          "unrealized": -4329.967500000163,
+          "pnl": -4329.967500000163,
           "currency": "USD",
           "fixed_z": 0.0,
           "current_oos_z": 0,
@@ -1007,8 +1072,8 @@
         "stage_label": "보유 53계약 (DUH27)",
         "pricing_mode": "FUTURES",
         "point_value": 1000.0,
-        "fx_rate": 1.0866,
-        "current_futures_px": 105.145
+        "fx_rate": 1.0893,
+        "current_futures_px": 105.11
       },
       "updated_at": "2026-12-10T07:51:24.232482+09:00",
       "entry_y": 305.2,
@@ -1023,19 +1088,19 @@
           "contracts": 53,
           "entry_futures_px": 105.035,
           "remaining_fraction": 1.0,
-          "unrealized_pnl": -6334.877999999968,
+          "unrealized_pnl": -4329.967500000163,
           "entry_y": 305.2,
           "entry_x": 0.0,
           "current_leg1_size": 1113.0,
           "current_leg2_size": 0.0
         }
       ],
-      "management_pnl": -6334.877999999968,
-      "marked_as_of": "2026-12-08",
+      "management_pnl": -4329.967500000163,
+      "marked_as_of": "2026-12-09",
       "previous_fixed_z": 0.0,
       "model_monitor": {
-        "as_of": "2026-12-08",
-        "previous_date": "2026-12-07",
+        "as_of": "2026-12-09",
+        "previous_date": "2026-12-08",
         "model": {
           "alpha": 0.0,
           "beta": 1.0,
@@ -1061,11 +1126,11 @@
         },
         "exit_z_signed": 0.5,
         "stop_z_signed": 3.7,
-        "current_quote1": 3.038,
+        "current_quote1": 3.001,
         "conditional_quote2": null,
-        "fair_quote1": 3.0379999999999994,
-        "exit_quote1": 3.0429999999999997,
-        "stop_quote1": 3.0749999999999993,
+        "fair_quote1": 3.0009999999999994,
+        "exit_quote1": 3.006,
+        "stop_quote1": 3.0379999999999994,
         "flags": []
       }
     },
@@ -1103,9 +1168,9 @@
       "entry_quote2": null,
       "average_entry_quote1": 1.4261274401473296,
       "average_entry_quote2": null,
-      "pnl": -2389.2480132698265,
+      "pnl": 12446.307118744451,
       "realized_pnl": 0,
-      "unrealized_pnl": -2389.2480132698265,
+      "unrealized_pnl": 12446.307118744451,
       "fixed_z": 0.0,
       "entry_fixed_z": 0,
       "current_oos_z": 0,
@@ -1246,6 +1311,19 @@
           "leg1_size": 5430000.0,
           "leg2_size": 0.0,
           "source": "DAILY_CLOSE"
+        },
+        {
+          "date": "2026-12-09",
+          "realized": 0.0,
+          "unrealized": 12446.307118744451,
+          "pnl": 12446.307118744451,
+          "currency": "USD",
+          "fixed_z": 0.0,
+          "current_oos_z": 0,
+          "current_refit_z": 0,
+          "leg1_size": 5430000.0,
+          "leg2_size": 0.0,
+          "source": "DAILY_CLOSE"
         }
       ],
       "updated_at": "2026-12-09T07:40:01.568Z",
@@ -1259,7 +1337,7 @@
           "leg1_size": 3950000,
           "leg2_size": 0,
           "remaining_fraction": 1,
-          "unrealized_pnl": -2493.074875005225,
+          "unrealized_pnl": 8298.903535944286,
           "entry_y": -35.51537875667935,
           "entry_x": 0.0,
           "current_leg1_size": 3950000.0,
@@ -1275,19 +1353,19 @@
           "contracts": null,
           "entry_futures_px": null,
           "remaining_fraction": 1,
-          "unrealized_pnl": 103.82686173539824,
+          "unrealized_pnl": 4147.403582800165,
           "entry_y": -35.44524760856333,
           "entry_x": 0.0,
           "current_leg1_size": 1480000.0,
           "current_leg2_size": 0.0
         }
       ],
-      "management_pnl": -2389.2480132698265,
-      "marked_as_of": "2026-12-08",
+      "management_pnl": 12446.307118744451,
+      "marked_as_of": "2026-12-09",
       "previous_fixed_z": 0.0,
       "model_monitor": {
-        "as_of": "2026-12-08",
-        "previous_date": "2026-12-07",
+        "as_of": "2026-12-09",
+        "previous_date": "2026-12-08",
         "model": {
           "alpha": 0.0,
           "beta": 1.0,
@@ -1313,11 +1391,11 @@
         },
         "exit_z_signed": 0.5,
         "stop_z_signed": 3.7,
-        "current_quote1": 1.4255,
+        "current_quote1": 1.4294,
         "conditional_quote2": null,
-        "fair_quote1": 1.4255,
-        "exit_quote1": 1.4183902890891686,
-        "stop_quote1": 1.3737203309400756,
+        "fair_quote1": 1.4294,
+        "exit_quote1": 1.4222708377580202,
+        "stop_quote1": 1.377478667867937,
         "flags": []
       }
     },
@@ -1355,9 +1433,9 @@
       "entry_quote2": null,
       "average_entry_quote1": 1.3043917127071822,
       "average_entry_quote2": null,
-      "pnl": -20812.36555027337,
+      "pnl": 2538.9221649981664,
       "realized_pnl": 0,
-      "unrealized_pnl": -20812.36555027337,
+      "unrealized_pnl": 2538.9221649981664,
       "fixed_z": 0.0,
       "entry_fixed_z": 0,
       "current_oos_z": 0,
@@ -1498,6 +1576,19 @@
           "leg1_size": 5430000.0,
           "leg2_size": 0.0,
           "source": "DAILY_CLOSE"
+        },
+        {
+          "date": "2026-12-09",
+          "realized": 0.0,
+          "unrealized": 2538.9221649981664,
+          "pnl": 2538.9221649981664,
+          "currency": "USD",
+          "fixed_z": 0.0,
+          "current_oos_z": 0,
+          "current_refit_z": 0,
+          "leg1_size": 5430000.0,
+          "leg2_size": 0.0,
+          "source": "DAILY_CLOSE"
         }
       ],
       "updated_at": "2026-12-09T07:39:54.846Z",
@@ -1511,7 +1602,7 @@
           "leg1_size": 3950000,
           "leg2_size": 0,
           "remaining_fraction": 1,
-          "unrealized_pnl": -19104.870071871108,
+          "unrealized_pnl": -2118.205895936934,
           "entry_y": 26.673929543185594,
           "entry_x": 0.0,
           "current_leg1_size": 3950000.0,
@@ -1527,19 +1618,19 @@
           "contracts": null,
           "entry_futures_px": null,
           "remaining_fraction": 1,
-          "unrealized_pnl": -1707.4954784022634,
+          "unrealized_pnl": 4657.128060935101,
           "entry_y": 26.305633262537626,
           "entry_x": 0.0,
           "current_leg1_size": 1480000.0,
           "current_leg2_size": 0.0
         }
       ],
-      "management_pnl": -20812.36555027337,
-      "marked_as_of": "2026-12-08",
+      "management_pnl": 2538.9221649981664,
+      "marked_as_of": "2026-12-09",
       "previous_fixed_z": 0.0,
       "model_monitor": {
-        "as_of": "2026-12-08",
-        "previous_date": "2026-12-07",
+        "as_of": "2026-12-09",
+        "previous_date": "2026-12-08",
         "model": {
           "alpha": 0.0,
           "beta": 1.0,
@@ -1565,11 +1656,11 @@
         },
         "exit_z_signed": 0.5,
         "stop_z_signed": 3.7,
-        "current_quote1": 1.2994,
+        "current_quote1": 1.305,
         "conditional_quote2": null,
-        "fair_quote1": 1.2994,
-        "exit_quote1": 1.3059132696047058,
-        "stop_quote1": 1.3483783112771013,
+        "fair_quote1": 1.305,
+        "exit_quote1": 1.3115413397215183,
+        "stop_quote1": 1.3541893921937949,
         "flags": []
       }
     },
@@ -1602,10 +1693,10 @@
       "pnl": -27841.93488407148,
       "realized_pnl": -27841.93488407148,
       "unrealized_pnl": 0.0,
-      "fixed_z": -4.583690636005304,
+      "fixed_z": -4.688095547136453,
       "entry_fixed_z": -2.5238914082309916,
-      "current_oos_z": -0.6543169603991393,
-      "current_refit_z": -0.5360852574618703,
+      "current_oos_z": -1.251984518928533,
+      "current_refit_z": -1.171263523186718,
       "hardcap": 0,
       "notes": "",
       "lots": [
@@ -1930,6 +2021,19 @@
           "leg1_size": 0,
           "leg2_size": 0,
           "source": "DAILY_CLOSE"
+        },
+        {
+          "date": "2026-12-09",
+          "realized": -27841.93488407148,
+          "unrealized": 0.0,
+          "pnl": -27841.93488407148,
+          "currency": "USD",
+          "fixed_z": -4.688095547136453,
+          "current_oos_z": -1.251984518928533,
+          "current_refit_z": -1.171263523186718,
+          "leg1_size": 0,
+          "leg2_size": 0,
+          "source": "DAILY_CLOSE"
         }
       ],
       "entry_quote1": 0.6768,
@@ -1956,11 +2060,11 @@
         }
       ],
       "management_pnl": -27841.93488407148,
-      "marked_as_of": "2026-12-08",
-      "previous_fixed_z": -4.590300991820601,
+      "marked_as_of": "2026-12-09",
+      "previous_fixed_z": -4.583690636005304,
       "model_monitor": {
-        "as_of": "2026-12-08",
-        "previous_date": "2026-12-07",
+        "as_of": "2026-12-09",
+        "previous_date": "2026-12-08",
         "model": {
           "alpha": -4.57746378133908,
           "beta": 0.546940814766363,
@@ -1970,10 +2074,10 @@
           "fit_end": null
         },
         "entry_sign": -1,
-        "current_beta": 1.1659509390142675,
-        "gap_abs": 3.929373675606165,
+        "current_beta": 1.1905660519730032,
+        "gap_abs": 3.43611102820792,
         "gap_change": 0.0,
-        "fixed_abs_change": -0.006610355815296565,
+        "fixed_abs_change": 0.10440491113114891,
         "management": {
           "exit_z": 0.5,
           "stop_z": 3.7,
@@ -1986,11 +2090,11 @@
         },
         "exit_z_signed": -0.5,
         "stop_z_signed": -3.7,
-        "current_quote1": 0.658,
-        "conditional_quote2": 0.5395,
-        "fair_quote1": 0.6816093074665949,
-        "exit_quote1": 0.678993320722369,
-        "stop_quote1": 0.6624871182485765,
+        "current_quote1": 0.6602,
+        "conditional_quote2": 0.5436,
+        "fair_quote1": 0.6844375893853973,
+        "exit_quote1": 0.6818107478187277,
+        "stop_quote1": 0.6652360542115349,
         "flags": []
       },
       "exit_date": "2026-11-20",
@@ -2025,10 +2129,10 @@
       "pnl": -48221.96229871328,
       "realized_pnl": -48221.96229871328,
       "unrealized_pnl": 0.0,
-      "fixed_z": -6.615985016309139,
+      "fixed_z": -5.747763576771036,
       "entry_fixed_z": -2.080837323460981,
-      "current_oos_z": -2.143724911754872,
-      "current_refit_z": -2.025677256514142,
+      "current_oos_z": -1.4710773785703333,
+      "current_refit_z": -1.4011285275500267,
       "hardcap": 0,
       "notes": "",
       "lots": [
@@ -2369,6 +2473,19 @@
           "leg1_size": 0,
           "leg2_size": 0,
           "source": "DAILY_CLOSE"
+        },
+        {
+          "date": "2026-12-09",
+          "realized": -48221.96229871328,
+          "unrealized": 0.0,
+          "pnl": -48221.96229871328,
+          "currency": "USD",
+          "fixed_z": -5.747763576771036,
+          "current_oos_z": -1.4710773785703333,
+          "current_refit_z": -1.4011285275500267,
+          "leg1_size": 0,
+          "leg2_size": 0,
+          "source": "DAILY_CLOSE"
         }
       ],
       "entry_quote1": 0.6768,
@@ -2395,11 +2512,11 @@
         }
       ],
       "management_pnl": -48221.96229871328,
-      "marked_as_of": "2026-12-08",
-      "previous_fixed_z": -6.619525897946361,
+      "marked_as_of": "2026-12-09",
+      "previous_fixed_z": -6.615985016309139,
       "model_monitor": {
-        "as_of": "2026-12-08",
-        "previous_date": "2026-12-07",
+        "as_of": "2026-12-09",
+        "previous_date": "2026-12-08",
         "model": {
           "alpha": 3.679502793537374,
           "beta": 1.1453823929161895,
@@ -2409,10 +2526,10 @@
           "fit_end": null
         },
         "entry_sign": -1,
-        "current_beta": 2.0014518924189417,
-        "gap_abs": 4.472260104554268,
+        "current_beta": 2.046802771004203,
+        "gap_abs": 4.276686198200703,
         "gap_change": 0.0,
-        "fixed_abs_change": -0.003540881637221993,
+        "fixed_abs_change": -0.8682214395381029,
         "management": {
           "exit_z": 0.5,
           "stop_z": 3.7,
@@ -2425,11 +2542,11 @@
         },
         "exit_z_signed": -0.5,
         "stop_z_signed": -3.7,
-        "current_quote1": 0.658,
-        "conditional_quote2": 1.4255,
-        "fair_quote1": 0.69123947684232,
-        "exit_quote1": 0.6886697997829733,
-        "stop_quote1": 0.6724485682998228,
+        "current_quote1": 0.6602,
+        "conditional_quote2": 1.4294,
+        "fair_quote1": 0.68907972598637,
+        "exit_quote1": 0.686518077783034,
+        "stop_quote1": 0.6703475289066413,
         "flags": []
       },
       "exit_date": "2026-11-20",
@@ -2464,10 +2581,10 @@
       "pnl": 0.0,
       "realized_pnl": 0,
       "unrealized_pnl": 0.0,
-      "fixed_z": -0.14258414534183947,
+      "fixed_z": 0.10714847090198776,
       "entry_fixed_z": -2.9347327322853642,
-      "current_oos_z": 0.2068962307585902,
-      "current_refit_z": 0.18765544652656072,
+      "current_oos_z": 0.384365804428818,
+      "current_refit_z": 0.3606414871758775,
       "hardcap": 0,
       "notes": "",
       "lots": [
@@ -2795,6 +2912,19 @@
           "leg1_size": 0,
           "leg2_size": 0,
           "source": "DAILY_CLOSE"
+        },
+        {
+          "date": "2026-12-09",
+          "realized": 0.0,
+          "unrealized": 0.0,
+          "pnl": 0.0,
+          "currency": "USD",
+          "fixed_z": 0.10714847090198776,
+          "current_oos_z": 0.384365804428818,
+          "current_refit_z": 0.3606414871758775,
+          "leg1_size": 0,
+          "leg2_size": 0,
+          "source": "DAILY_CLOSE"
         }
       ],
       "entry_quote1": 1.10345,
@@ -2821,11 +2951,11 @@
         }
       ],
       "management_pnl": 0.0,
-      "marked_as_of": "2026-12-08",
-      "previous_fixed_z": -0.07299454337695241,
+      "marked_as_of": "2026-12-09",
+      "previous_fixed_z": -0.14258414534183947,
       "model_monitor": {
-        "as_of": "2026-12-08",
-        "previous_date": "2026-12-07",
+        "as_of": "2026-12-09",
+        "previous_date": "2026-12-08",
         "model": {
           "alpha": 131.78901134577242,
           "beta": 0.41312306490074013,
@@ -2835,10 +2965,10 @@
           "fit_end": null
         },
         "entry_sign": -1,
-        "current_beta": 0.4131901286770749,
-        "gap_abs": 0.3494803761004297,
+        "current_beta": 0.4115239736517766,
+        "gap_abs": 0.27721733352683026,
         "gap_change": 0.0,
-        "fixed_abs_change": 0.06958960196488706,
+        "fixed_abs_change": -0.03543567443985171,
         "management": {
           "exit_z": 0.5,
           "stop_z": 3.7,
@@ -2851,11 +2981,11 @@
         },
         "exit_z_signed": -0.5,
         "stop_z_signed": -3.7,
-        "current_quote1": 1.0866,
-        "conditional_quote2": 0.05041847332862761,
-        "fair_quote1": 1.0873322787834678,
-        "exit_quote1": 1.084766562642957,
-        "stop_quote1": 1.0684887348596093,
+        "current_quote1": 1.0893,
+        "conditional_quote2": 0.05057759614801028,
+        "fair_quote1": 1.0887486685483951,
+        "exit_quote1": 1.0861796102335077,
+        "stop_quote1": 1.0698805784915197,
         "flags": []
       },
       "exit_date": "2026-11-18",
@@ -3288,6 +3418,19 @@
           "leg1_size": 0,
           "leg2_size": 0,
           "source": "DAILY_CLOSE"
+        },
+        {
+          "date": "2026-12-09",
+          "realized": 0.0,
+          "unrealized": 0.0,
+          "pnl": 0.0,
+          "currency": "KRW",
+          "fixed_z": 4.278379432554389,
+          "current_oos_z": 0.6365156901477257,
+          "current_refit_z": 0.5694057446960056,
+          "leg1_size": 0,
+          "leg2_size": 0,
+          "source": "DAILY_CLOSE"
         }
       ],
       "events": [
@@ -3350,13 +3493,13 @@
       "current_leg2_size": 0,
       "average_entry_quote1": 3.131,
       "average_entry_quote2": 3.399,
-      "fixed_z": 3.841534812064547,
+      "fixed_z": 4.278379432554389,
       "entry_fixed_z": 1.4956339803292125,
       "previous_fixed_z": 3.841534812064547,
-      "current_oos_z": 0.7771839085688201,
-      "current_refit_z": 0.7042883923607397,
+      "current_oos_z": 0.6365156901477257,
+      "current_refit_z": 0.5694057446960056,
       "model_monitor": {
-        "as_of": "2026-12-08",
+        "as_of": "2026-12-09",
         "model": {
           "alpha": -86.60960228104159,
           "beta": 1.155058489329621,
@@ -3366,11 +3509,11 @@
           "fit_end": null
         },
         "entry_sign": 1,
-        "current_beta": 0.6637210372131365,
-        "gap_abs": 3.064350903495727,
+        "current_beta": 0.6523689013877985,
+        "gap_abs": 3.641863742406663,
         "gap_change": 0.0,
-        "fixed_abs_change": 0.0,
-        "previous_date": "2026-12-07",
+        "fixed_abs_change": 0.43684462048984196,
+        "previous_date": "2026-12-08",
         "management": {
           "exit_z": 0.5,
           "stop_z": 3.7,
@@ -3383,11 +3526,11 @@
         },
         "exit_z_signed": 0.5,
         "stop_z_signed": 3.7,
-        "current_quote1": 3.038,
-        "fair_quote1": 2.8555024298096225,
-        "exit_quote1": 2.8792556403255385,
-        "stop_quote1": 3.0312761876274,
-        "conditional_quote2": 3.222,
+        "current_quote1": 3.001,
+        "fair_quote1": 2.7977495053431416,
+        "exit_quote1": 2.821502715859057,
+        "stop_quote1": 2.973523263160919,
+        "conditional_quote2": 3.172,
         "flags": []
       },
       "lots": [
@@ -3428,7 +3571,7 @@
       "loss_headroom": null,
       "profit_remaining": null,
       "monitor": "CLOSED",
-      "marked_as_of": "2026-12-08",
+      "marked_as_of": "2026-12-09",
       "revision": 4,
       "strategy": "MANUAL",
       "exit_date": "2026-11-16",
@@ -3839,6 +3982,19 @@
           "leg1_size": 0,
           "leg2_size": 0,
           "source": "DAILY_CLOSE"
+        },
+        {
+          "date": "2026-12-09",
+          "realized": 55457.17401724959,
+          "unrealized": 0.0,
+          "pnl": 55457.17401724959,
+          "currency": "USD",
+          "fixed_z": 1.21927081634289,
+          "current_oos_z": 0.102136888126484,
+          "current_refit_z": 0.08311095457110335,
+          "leg1_size": 0,
+          "leg2_size": 0,
+          "source": "DAILY_CLOSE"
         }
       ],
       "events": [
@@ -3909,13 +4065,13 @@
       "pnl": 55457.17401724959,
       "unrealized_pnl": 0.0,
       "monitor": "CLOSED",
-      "fixed_z": 1.9153744922841716,
+      "fixed_z": 1.21927081634289,
       "entry_fixed_z": 2.7397620914171235,
-      "previous_fixed_z": 1.9427185451150062,
-      "current_oos_z": 0.7240650358643604,
-      "current_refit_z": 0.6829355394102582,
+      "previous_fixed_z": 1.9153744922841716,
+      "current_oos_z": 0.102136888126484,
+      "current_refit_z": 0.08311095457110335,
       "model_monitor": {
-        "as_of": "2026-12-08",
+        "as_of": "2026-12-09",
         "model": {
           "alpha": -41.26085690172235,
           "beta": 0.5626059286900442,
@@ -3925,11 +4081,11 @@
           "fit_end": null
         },
         "entry_sign": 1,
-        "current_beta": 0.4464158419434598,
-        "gap_abs": 1.1913094564198112,
+        "current_beta": 0.4395763912846962,
+        "gap_abs": 1.1171339282164061,
         "gap_change": 0.0,
-        "fixed_abs_change": -0.02734405283083463,
-        "previous_date": "2026-12-07",
+        "fixed_abs_change": -0.6961036759412815,
+        "previous_date": "2026-12-08",
         "management": {
           "exit_z": 0.5,
           "stop_z": 3.7,
@@ -3942,11 +4098,11 @@
         },
         "exit_z_signed": 0.5,
         "stop_z_signed": 3.7,
-        "current_quote1": 1.4255,
-        "fair_quote1": 1.441785313194942,
-        "exit_quote1": 1.437516245769435,
-        "stop_quote1": 1.4104919519481338,
-        "conditional_quote2": 1.0866,
+        "current_quote1": 1.4294,
+        "fair_quote1": 1.4397736429217411,
+        "exit_quote1": 1.4355105319697503,
+        "stop_quote1": 1.408523944156436,
+        "conditional_quote2": 1.0893,
         "flags": [
           {
             "code": "EXIT_ALERT",
@@ -3972,7 +4128,7 @@
         }
       ],
       "management_pnl": 55457.17401724959,
-      "marked_as_of": "2026-12-08",
+      "marked_as_of": "2026-12-09",
       "updated_at": "2026-12-02T13:47:23+09:00"
     },
     {
@@ -4354,6 +4510,19 @@
           "leg1_size": 0,
           "leg2_size": 0,
           "source": "DAILY_CLOSE"
+        },
+        {
+          "date": "2026-12-09",
+          "realized": -38921.416887550346,
+          "unrealized": 0.0,
+          "pnl": -38921.416887550346,
+          "currency": "USD",
+          "fixed_z": -0.43363959893375553,
+          "current_oos_z": -0.4334118903211772,
+          "current_refit_z": -0.397215296346745,
+          "leg1_size": 0,
+          "leg2_size": 0,
+          "source": "DAILY_CLOSE"
         }
       ],
       "events": [
@@ -4424,13 +4593,13 @@
       "pnl": -38921.416887550346,
       "unrealized_pnl": 0.0,
       "monitor": "CLOSED",
-      "fixed_z": -0.7130889098560863,
+      "fixed_z": -0.43363959893375553,
       "entry_fixed_z": 2.845193538637065,
-      "previous_fixed_z": -0.7365120853810668,
-      "current_oos_z": -0.6550862832140102,
-      "current_refit_z": -0.5823095973497482,
+      "previous_fixed_z": -0.7130889098560863,
+      "current_oos_z": -0.4334118903211772,
+      "current_refit_z": -0.397215296346745,
       "model_monitor": {
-        "as_of": "2026-12-08",
+        "as_of": "2026-12-09",
         "model": {
           "alpha": 52.87937960826858,
           "beta": 0.42810365042846293,
@@ -4440,11 +4609,11 @@
           "fit_end": null
         },
         "entry_sign": 1,
-        "current_beta": 0.4693732737499634,
-        "gap_abs": 0.058002626642076116,
+        "current_beta": 0.47607151395051805,
+        "gap_abs": 0.00022770861257831454,
         "gap_change": 0.0,
-        "fixed_abs_change": -0.023423175524980522,
-        "previous_date": "2026-12-07",
+        "fixed_abs_change": -0.2794493109223308,
+        "previous_date": "2026-12-08",
         "management": {
           "exit_z": 0.5,
           "stop_z": 3.7,
@@ -4457,11 +4626,11 @@
         },
         "exit_z_signed": 0.5,
         "stop_z_signed": 3.7,
-        "current_quote1": 1.2994,
-        "fair_quote1": 1.3029171141312053,
-        "exit_quote1": 1.305388902266612,
-        "stop_quote1": 1.3213197683441746,
-        "conditional_quote2": 0.5395,
+        "current_quote1": 1.305,
+        "fair_quote1": 1.3071468873490524,
+        "exit_quote1": 1.309626699865398,
+        "stop_quote1": 1.3256092836999394,
+        "conditional_quote2": 0.5436,
         "flags": [
           {
             "code": "STOP_ALERT",
@@ -4487,7 +4656,7 @@
         }
       ],
       "management_pnl": -38921.416887550346,
-      "marked_as_of": "2026-12-08",
+      "marked_as_of": "2026-12-09",
       "updated_at": "2026-12-02T13:47:23+09:00"
     }
   ],
