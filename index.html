@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="FITD 기반 글로벌 금리, 통계적 차익거래(RV), 포지션 및 모멘텀·CTA 연구 대시보드">
   <title>FITD · Trading Desk</title>
-  <script src="./shared-sync.js?v=4"></script>
+  <script src="./shared-sync.js?v=5"></script>
   <script>
     (function() {
       try {
@@ -576,7 +576,7 @@
                     var maxNo = items.reduce(function(m, x) { return Math.max(m, Number((x && x.no) || 0)); }, 0);
                     var nextNo = Math.max(Number(doc.next_no || 0), maxNo + 1);
                     var catU = String(resBody.category || 'DAILY').toUpperCase();
-                    var defSub = { DAILY: 'Daily', PREVIEW: 'Preview', REVIEW: 'Review', OUTLOOK: 'Outlook', NOTE: 'Note' };
+                    var defSub = { DAILY: 'Daily', WEEKLY: 'Weekly', PREVIEW: 'Preview', REVIEW: 'Review', OUTLOOK: 'Outlook', NOTE: 'Note' };
                     var authU = String(resBody.author || 'FITD Desk').trim();
                     var houseU = String(resBody.house || authU || 'FITD Desk').trim();
                     var newIt = {
@@ -779,12 +779,12 @@
 
     <div class="nav-label">WORKSPACE</div>
     <nav aria-label="주 메뉴">
+      <button data-tab="research" class="nav"><span>◧</span> 리서치 <i>RES</i></button>
       <button data-tab="treasury" class="nav"><span>⌁</span> 글로벌 금리 <i>GLOBAL</i></button>
       <button data-tab="rv" class="nav active"><span>◫</span> 통계적 차익거래 <i>RV</i></button>
       <button data-tab="mom_strategy" class="nav"><span>△</span> 모멘텀 전략 <i>MOM</i></button>
-      <button data-tab="book" class="nav"><span>▤</span> 포지션 모니터</button>
+      <button data-tab="book" id="nav-book" class="nav" hidden><span>▤</span> 포지션 모니터 <i>ME</i></button>
       <button data-tab="momentum" class="nav"><span>↗</span> 모멘텀 모니터 <i>LAB</i></button>
-      <button data-tab="research" class="nav"><span>◧</span> 리서치 <i>RES</i></button>
       <button data-tab="events" class="nav"><span>▦</span> 이벤트 캘린더</button>
       <button data-tab="data" class="nav"><span>◉</span> 데이터 상태</button>
       <button data-tab="settings" class="nav"><span></span> 모델 설정</button>
@@ -858,6 +858,6 @@
   <div id="toast" role="status"></div>
   <dialog id="position-dialog" aria-label="포지션 입력"></dialog>
 
-  <script type="module" src="./app.js?v=51"></script>
+  <script type="module" src="./app.js?v=52"></script>
 </body>
 </html>

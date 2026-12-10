@@ -1736,7 +1736,7 @@ function renderCockpit(data, s, scaleMul) {
           ${localOnlyCnt ? `<button type="button" class="btn primary" id="a4-sync-local-to-server" style="padding:5px 10px;font-size:11.5px;">${window.fitdSharedSync?.getStatus()?.hasWriteKey ? `공용 원장에 올리기 (${localOnlyCnt})` : `팀 공유 연결 후 올리기 (${localOnlyCnt})`}</button>` : ''}
           <button type="button" class="btn quiet" id="a4-team-sync-inline" style="padding:5px 10px;font-size:11.5px;">팀 공유 설정</button>
           <button type="button" class="btn quiet" id="a4-ledger-csv" style="padding:5px 10px;font-size:11.5px;">성과 백데이터 CSV</button>
-          <button type="button" class="btn quiet" id="a4-goto-book">포지션 모니터(#book) 전체 보기</button>
+          ${!window.fitdSharedSync || window.fitdSharedSync.isOwner() ? `<button type="button" class="btn quiet" id="a4-goto-book">포지션 모니터(#book) 전체 보기</button>` : ''}
         </div>
       </div>
       ${

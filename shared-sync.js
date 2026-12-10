@@ -5,6 +5,7 @@
 (function () {
   var CFG_KEY = 'fitd-shared-sync-cfg';
   var LOCAL_POS_KEY = 'fitd-cloud-local-positions';
+  var OWNER_KEY = 'fitd-owner-verified';
   var DEFAULT_CFG = {
     owner: 'heesung1987-maker',
     repo: 'fitd-desk',
@@ -143,6 +144,46 @@
   }
 
   ingestSyncKeyFromLocation();
+
+  // Owner verification (only true on owner's own PC where localhost:8090 desk worker runs — NEVER granted by team sync_key)
+  var ownerFlag = isLocalServer;
+  try {
+    if (!ownerFlag && localStorage.getItem(OWNER_KEY) === '1') ownerFlag = true;
+  } catch (e) {}
+
+  function notifyOwnerVerified() {
+    ownerFlag = true;
+    try { localStorage.setItem(OWNER_KEY, '1'); } catch (e) {}
+    try { window.dispatchEvent(new CustomEvent('fitd-owner-verified', { detail: { owner: true } })); } catch (e) {}
+  }
+
+  function verifyOwnerFromLocalDesk() {
+    if (isLocalServer) return Promise.resolve(true);
+    try {
+      var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 900) : null;
+      return origFetch('http://localhost:8090/api/owner-check', {
+        cache: 'no-store',
+        signal: ctrl ? ctrl.signal : undefined
+      }).then(function (r) {
+        if (timer) clearTimeout(timer);
+        if (!r.ok) return ownerFlag;
+        return r.json().then(function (j) {
+          if (j && j.owner) {
+            notifyOwnerVerified();
+            return true;
+          }
+          return ownerFlag;
+        });
+      }).catch(function () {
+        if (timer) clearTimeout(timer);
+        return ownerFlag;
+      });
+    } catch (e) {
+      return Promise.resolve(ownerFlag);
+    }
+  }
+  verifyOwnerFromLocalDesk();
 
   // Auto-bootstrap Team Sync Key seamlessly when opened on GitHub Pages from the owner's desk PC
   var bootstrapDone = false;
@@ -708,6 +749,15 @@
 
   window.fitdSharedSync = {
     isLocalServer: isLocalServer,
+    isOwner: function () {
+      return Boolean(isLocalServer || ownerFlag);
+    },
+    verifyOwnerFromLocalDesk: verifyOwnerFromLocalDesk,
+    revokeOwner: function () {
+      ownerFlag = false;
+      try { localStorage.removeItem(OWNER_KEY); } catch (e) {}
+      try { window.dispatchEvent(new CustomEvent('fitd-owner-verified', { detail: { owner: false } })); } catch (e) {}
+    },
     consumeJustConnected: function () {
       var v = justConnected;
       justConnected = false;

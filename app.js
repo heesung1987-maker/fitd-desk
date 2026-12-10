@@ -2,8 +2,8 @@ import { PAIR_SORTS, sortPairs } from './pair-sort.js';
 import { configureTreasury, renderTreasury } from './treasury.js?v=17';
 import { configureMomentum, renderMomentum as renderMomentumView } from './momentum.js?v=22';
 import { configureHoldings, renderHoldings, openHoldingDialog } from './holdings.js?v=16';
-import { configureMomentumStrategy, renderMomentumStrategy } from './momentum-strategy.js?v=43';
-import { configureResearch, renderResearch } from './research.js?v=7';
+import { configureMomentumStrategy, renderMomentumStrategy } from './momentum-strategy.js?v=44';
+import { configureResearch, renderResearch } from './research.js?v=8';
 import {
   renderRangeControls,
   bindRangeControls,
@@ -402,9 +402,9 @@ const titles = {
     'Momentum',
   ],
   research: [
-    'FITD RESEARCH HUB · DAILY · OUTLOOK · PREVIEW · REVIEW',
+    'FITD RESEARCH HUB · DAILY · WEEKLY · OUTLOOK · PREVIEW · REVIEW',
     '리서치 (Research)',
-    '데일리 리포트, 2027 연간전망, 주요 이벤트(CPI · NFP · FOMC) 프리뷰·리뷰 자료를 팀 전체가 함께 업로드하고 열람합니다.',
+    '데일리·위클리 리포트, 2027 연간전망, 주요 이벤트(CPI · NFP · FOMC) 프리뷰·리뷰 자료를 팀 전체가 함께 업로드하고 열람합니다.',
     'Research',
   ],
   events: [
@@ -1173,7 +1173,35 @@ function renderDetail() {
   $('#record').onclick = () => openHoldingDialog(r);
 }
 
+function isOwnerUser() {
+  return Boolean(!window.fitdSharedSync || window.fitdSharedSync.isOwner());
+}
+
+function syncOwnerNavVisibility() {
+  const navBook = $('#nav-book');
+  if (navBook) navBook.hidden = !isOwnerUser();
+}
+
+window.addEventListener('fitd-owner-verified', () => {
+  syncOwnerNavVisibility();
+  if (tab === 'book' && state) render();
+});
+
 function renderBook() {
+  if (!isOwnerUser()) {
+    $('#view').innerHTML = `<div class="panel" style="padding:44px 24px;text-align:center;max-width:560px;margin:28px auto;">
+      <div style="font-size:28px;margin-bottom:8px;">🔒</div>
+      <h2 style="margin:0 0 8px;font-size:18px;">관리자 전용 메뉴입니다</h2>
+      <p class="muted" style="font-size:13px;line-height:1.65;margin:0 0 18px;">
+        <b>포지션 모니터</b>는 메인 데스크 오너 전용으로 제한되어 있습니다.<br>
+        리서치·글로벌 금리·통계적 차익거래·모멘텀 전략 메뉴를 이용해 주세요.
+      </p>
+      <button type="button" id="book-go-research" class="btn primary" style="padding:7px 16px;font-size:12.5px;">리서치 탭으로 이동</button>
+    </div>`;
+    const btn = $('#book-go-research');
+    if (btn) btn.onclick = () => setTab('research');
+    return;
+  }
   renderHoldings($('#view'));
   enhanceInteractiveCharts($('#view'));
 }
@@ -1508,6 +1536,7 @@ configureMomentum({ getState: () => state, api, toast, onChange: load });
 configureResearch({ getState: () => state, api, toast, onChange: load, setTab });
 configureTreasury({ getState: () => state, setTab, api, onChange: load, toast });
 
+syncOwnerNavVisibility();
 setTab(tab);
 api('/api/data-mode', { mode: dataMode }).catch(() => {});
 await load(true);
