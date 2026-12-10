@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updated_at": "2026-12-10T16:21:26+09:00",
-  "updated_by": "desk-server",
+  "updated_at": "2026-12-10T16:22:48+09:00",
+  "updated_by": "team-browser",
   "next_no": 10,
   "items": [
     {
@@ -1677,19 +1677,21 @@
         "dovish": "고용 둔화 우려 · 추가 완화 시사 → US2Y -10~15bp, 2s10s 불스티프, 달러 약세"
       },
       "body_md": "## 1. 핵심 체크포인트\n- **성명서 문구 변화:** 인플레이션 진전 및 고용 리스크 균형 표현\n- **SEP / 점도표:** 2027년 말 중간값 및 장기 중립금리(r*) 상향 여부\n- **기자회견:** 관세·재정·노동시장 관련 Q&A 톤\n\n## 2. 데스크 포지션 대응\n- 기존 A2 국채 숏 / FX4 포지션 리스크 버퍼 점검\n",
-      "file_url": "",
-      "file_name": "",
-      "file_type": "note",
-      "file_size": 0,
+      "file_url": "https://raw.githubusercontent.com/heesung1987-maker/fitd-desk/research/files/res_9e53fbc833.pptx",
+      "file_name": "2601209_FOMC 회의자료_F.pptx",
+      "file_type": "pptx",
+      "file_size": 97206,
       "pinned": false,
       "builtin": false,
       "created_at": "2026-12-08T17:49:40.702926+09:00",
-      "updated_at": "2026-12-08T17:52:08.118389+09:00",
+      "updated_at": "2026-12-10T16:22:45+09:00",
       "no": 5,
       "house": "FITD Desk",
       "sub_category": "Preview",
       "received_at": "2026-12-08 17:49",
-      "revision": 1
+      "revision": 2,
+      "remote_file_path": "files/res_9e53fbc833.pptx",
+      "remote_file_url": "https://raw.githubusercontent.com/heesung1987-maker/fitd-desk/research/files/res_9e53fbc833.pptx"
     },
     {
       "id": "outlook_2027_ust",
