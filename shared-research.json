@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updated_at": "2026-12-10T15:33:11+09:00",
-  "updated_by": "team-browser",
+  "updated_at": "2026-12-10T15:33:53+09:00",
+  "updated_by": "desk-server",
   "next_no": 8,
   "items": [
     {
@@ -18,7 +18,7 @@
       "author": "FITD Desk",
       "stance": "NEUTRAL",
       "tags": [],
-      "summary": "",
+      "summary": "[유럽 채권시장 데일리 브리핑] Rates · Sovereign Spreads · Credit — 유럽장 마감 리뷰 / [발행시장 · 크레딧 이슈] XO 290.93 (-3.5bp) · Main 58.73 (-0.8bp) · XO-Main 232.2 (-2.7bp)",
       "consensus": "",
       "house_view": "",
       "scenarios": {
@@ -35,9 +35,317 @@
       "file_size": 348813,
       "pinned": false,
       "builtin": false,
-      "revision": 1,
+      "revision": 2,
       "created_at": "2026-12-10T15:33:08+09:00",
-      "updated_at": "2026-12-10T15:33:08+09:00"
+      "updated_at": "2026-12-10T15:33:53+09:00",
+      "analysis": {
+        "source_type": "pdf",
+        "total_pages": 2,
+        "analyzed_pages": 2,
+        "chart_count": 2,
+        "table_count": 2,
+        "key_takeaways": [
+          "[유럽 채권시장 데일리 브리핑] Rates · Sovereign Spreads · Credit — 유럽장 마감 리뷰",
+          "[발행시장 · 크레딧 이슈] XO 290.93 (-3.5bp) · Main 58.73 (-0.8bp) · XO-Main 232.2 (-2.7bp)"
+        ],
+        "auto_summary": "[유럽 채권시장 데일리 브리핑] Rates · Sovereign Spreads · Credit — 유럽장 마감 리뷰 / [발행시장 · 크레딧 이슈] XO 290.93 (-3.5bp) · Main 58.73 (-0.8bp) · XO-Main 232.2 (-2.7bp)",
+        "consensus_hint": "",
+        "house_view_hint": "",
+        "scenarios_hint": {
+          "hawkish": "",
+          "base": "",
+          "dovish": ""
+        },
+        "charts": [
+          {
+            "slide": 1,
+            "kind": "pdf_page_visual",
+            "title": "P.1 · 유럽 채권시장 데일리 브리핑",
+            "url": "https://raw.githubusercontent.com/heesung1987-maker/fitd-desk/research/files/res_a3b5c1b681_assets/p01_snapshot.png",
+            "w": 1034,
+            "h": 1462
+          },
+          {
+            "slide": 2,
+            "kind": "pdf_page_visual",
+            "title": "P.2 · 발행시장 · 크레딧 이슈",
+            "url": "https://raw.githubusercontent.com/heesung1987-maker/fitd-desk/research/files/res_a3b5c1b681_assets/p02_snapshot.png",
+            "w": 1034,
+            "h": 1462
+          }
+        ],
+        "sections": [
+          {
+            "index": 1,
+            "title": "유럽 채권시장 데일리 브리핑",
+            "bullets": [
+              "Rates · Sovereign Spreads · Credit — 유럽장 마감 리뷰",
+              "2026.12.10 (Thu)",
+              "12.09 유럽장 마감 기준",
+              "한 줄 요약 — Fed가 12-0 만장일치로 25bp 인상(4.00~4.25%)하고 도트플롯에서 2027년 말 4.6%(추가 2회 인상)를 시사했으나 시장은",
+              "이미 반영한 터라 美 10년이 4.95%(−7.0bp)로 하락하고 S&P500·나스닥은 장중 −1.4~1.5%에서 낙폭을 전부 만회해 보합 마감 — 엔비디",
+              "아는 10-Q를 기한 내 제출하며 +2.3%. 유럽은 STOXX600 +0.4%·DAX +0.84% 상승했으나 프랑스는 르코르뉘가 사회보장예산에 49.3조",
+              "를 발동하고 좌파가 불신임안 2건을 제출해 OAT-분트가 131.3bp(+3.9)로 확대, UST-분트 10년은 178.2bp(−6.0)로 축소. 브렌트는 美 원",
+              "유·휘발유 재고 증가로 90.15(−0.6%)",
+              "레벨은 종가, 변동은 bp / 주가는 %",
+              "독일 2Y (Schatz)",
+              "-0.1bp",
+              "-12.0bp"
+            ],
+            "tables": [
+              [
+                [
+                  "주요 금리",
+                  "",
+                  "",
+                  "",
+                  ""
+                ],
+                [
+                  "지표",
+                  "레벨",
+                  "1D",
+                  "1W",
+                  "1M"
+                ],
+                [
+                  "독일 2Y (Schatz)",
+                  "3.00%",
+                  "-0.1bp",
+                  "-12.0bp",
+                  "-9.8bp"
+                ],
+                [
+                  "독일 10Y (Bund)",
+                  "3.17%",
+                  "-0.7bp",
+                  "-13.9bp",
+                  "-14.6bp"
+                ],
+                [
+                  "독일 30Y (Buxl)",
+                  "3.59%",
+                  "+0.2bp",
+                  "-12.2bp",
+                  "-7.2bp"
+                ],
+                [
+                  "영국 2Y",
+                  "4.84%",
+                  "-2.7bp",
+                  "-8.9bp",
+                  "-3.4bp"
+                ],
+                [
+                  "영국 10Y (Gilt)",
+                  "5.12%",
+                  "-1.2bp",
+                  "-11.4bp",
+                  "-10.7bp"
+                ],
+                [
+                  "영국 30Y",
+                  "5.57%",
+                  "-0.7bp",
+                  "-11.5bp",
+                  "-9.4bp"
+                ],
+                [
+                  "프랑스 10Y (OAT)",
+                  "4.49%",
+                  "+3.2bp",
+                  "-10.1bp",
+                  "-31.7bp"
+                ],
+                [
+                  "이탈리아 10Y (BTP)",
+                  "4.16%",
+                  "-0.1bp",
+                  "-12.9bp",
+                  "-20.9bp"
+                ],
+                [
+                  "스페인 10Y (Bono)",
+                  "3.71%",
+                  "-0.5bp",
+                  "-11.1bp",
+                  "-18.0bp"
+                ],
+                [
+                  "미국 2Y (참고)",
+                  "4.79%",
+                  "-3.9bp",
+                  "-6.8bp",
+                  "+5.2bp"
+                ]
+              ],
+              [
+                [
+                  "커브",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  ""
+                ],
+                [
+                  "지표",
+                  "레벨",
+                  "",
+                  "1D",
+                  "",
+                  "1W",
+                  "",
+                  "1M"
+                ],
+                [
+                  "독일 2s10s",
+                  "17.3bp",
+                  "",
+                  "-0.6bp",
+                  "",
+                  "-1.9bp",
+                  "",
+                  "-4.8bp"
+                ],
+                [
+                  "독일 10s30s",
+                  "42.1bp",
+                  "",
+                  "+0.9bp",
+                  "",
+                  "+1.7bp",
+                  "",
+                  "+7.4bp"
+                ],
+                [
+                  "영국 2s10s",
+                  "27.3bp",
+                  "",
+                  "+1.5bp",
+                  "",
+                  "-2.5bp",
+                  "",
+                  "-7.3bp"
+                ],
+                [
+                  "영국 10s30s",
+                  "44.9bp",
+                  "",
+                  "+0.5bp",
+                  "",
+                  "-0.1bp",
+                  "",
+                  "+1.3bp"
+                ],
+                [
+                  "국가별 스프레드 (vs 분트 10Y)",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  ""
+                ],
+                [
+                  "지표",
+                  "레벨",
+                  "",
+                  "1D",
+                  "",
+                  "1W",
+                  "",
+                  "1M"
+                ],
+                [
+                  "OAT-분트 10Y",
+                  "131.3bp",
+                  "",
+                  "+3.9bp",
+                  "",
+                  "+3.8bp",
+                  "",
+                  "-17.1bp"
+                ],
+                [
+                  "BTP-분트 10Y",
+                  "99.2bp",
+                  "",
+                  "+0.6bp",
+                  "",
+                  "+1.0bp",
+                  "",
+                  "-6.3bp"
+                ],
+                [
+                  "Bono-분트 10Y",
+                  "53.8bp",
+                  "",
+                  "+0.2bp",
+                  "",
+                  "+2.8bp",
+                  "",
+                  "-3.4bp"
+                ],
+                [
+                  "OAT-BTP 10Y",
+                  "32.1bp",
+                  "",
+                  "+3.3bp",
+                  "",
+                  "+2.8bp",
+                  "",
+                  "-10.8bp"
+                ]
+              ]
+            ],
+            "charts": [
+              {
+                "slide": 1,
+                "kind": "pdf_page_visual",
+                "title": "P.1 · 유럽 채권시장 데일리 브리핑",
+                "url": "https://raw.githubusercontent.com/heesung1987-maker/fitd-desk/research/files/res_a3b5c1b681_assets/p01_snapshot.png",
+                "w": 1034,
+                "h": 1462
+              }
+            ],
+            "notes": ""
+          },
+          {
+            "index": 2,
+            "title": "발행시장 · 크레딧 이슈",
+            "bullets": [
+              "XO 290.93 (-3.5bp) · Main 58.73 (-0.8bp) · XO-Main 232.2 (-2.7bp)",
+              "IG OAS 82.04 (-0.5bp) · HY OAS 346.55 (-5.0bp)",
+              "※ 전일 확대분(HY +7.1)의 약 70%를 되돌렸고 HY 5일 +14.7bp로 3M 고점권이다.",
+              "③주요 뉴스",
+              "★ Fed 12월 25bp 인상 — 만장일치, 2027년 추가 2회 시사",
+              "연방준비제도는 기준금리를 4.00~4.25%로 25bp 올렸고 12명 전원이 찬성했다(올해",
+              "두 번째 인상, 워시 의장 체제). 중간값 도트는 2027년 말 4.6%로 9월(4.1%)보다 높아져 추가 인상 2회를 시사했고, 성명은 '시기적절한 인플레 복",
+              "귀'에 기여할 것이라고 밝혔다. 트럼프 측의 '대폭 인하' 요구는 반영되지 않았다. 美 10년은 4.954%(−7.0bp)·2년은 4.792%(−3.9bp)로 내려 단말 종",
+              "가 기준 UST-분트 10년은 178.2bp(−6.0)로 축소됐다. 시장은 이미 인상을 95% 반영하고 있었고 1월 추가 인상 확률이 소폭 올랐다.",
+              "✔ CNBC·Fortune·Al Jazeera·Yahoo Finance·Reuters(WTVB)·Eurasia 일치 / △ 1월 인상 확률 상승은 TheStreet 1곳, 금리 종가는 단말값(Kiplinger 장후 2년",
+              "4.788%와 근접)",
+              "★ 美 증시 — 장중 −1.5%에서 보합 마감, 엔비디아 10-Q 제출"
+            ],
+            "tables": [],
+            "charts": [
+              {
+                "slide": 2,
+                "kind": "pdf_page_visual",
+                "title": "P.2 · 발행시장 · 크레딧 이슈",
+                "url": "https://raw.githubusercontent.com/heesung1987-maker/fitd-desk/research/files/res_a3b5c1b681_assets/p02_snapshot.png",
+                "w": 1034,
+                "h": 1462
+              }
+            ],
+            "notes": ""
+          }
+        ]
+      }
     },
     {
       "id": "res_27df8d2ba3",
