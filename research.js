@@ -12,7 +12,10 @@ let tableCollapsed = false;
 let sortCol = 'no';        // 'no' | 'received_at' | 'date' | 'house' | 'sub_category'
 let sortDir = 'desc';      // 'desc' | 'asc'
 
-const blobUrlCache = new Map();
+const pdfBytesCache = new Map();
+const htmlTextCache = new Map();
+let pdfJsLoadPromise = null;
+let pdfScale = 1.35;
 const AUTHOR_STORAGE_KEY = 'fitd-research-author';
 
 const $ = (s) => document.querySelector(s);
@@ -1056,27 +1059,144 @@ function renderAutoAnalysisView(item) {
   </div>`;
 }
 
+function loadPdfJs() {
+  if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  if (pdfJsLoadPromise) return pdfJsLoadPromise;
+  pdfJsLoadPromise = new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = './vendor/pdf.min.js';
+    s.onload = () => {
+      if (window.pdfjsLib) {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = './vendor/pdf.worker.min.js';
+        resolve(window.pdfjsLib);
+      } else {
+        reject(new Error('PDF.js 로드 실패'));
+      }
+    };
+    s.onerror = () => reject(new Error('PDF.js 스크립트 로드 실패'));
+    document.head.appendChild(s);
+  });
+  return pdfJsLoadPromise;
+}
+
+async function loadPdfBytesOnce(url) {
+  if (pdfBytesCache.has(url)) return pdfBytesCache.get(url);
+  let bytes;
+  if (url.startsWith('data:')) {
+    const commaIdx = url.indexOf(',');
+    const b64 = commaIdx !== -1 ? url.slice(commaIdx + 1) : '';
+    const bin = atob(b64.replace(/\s+/g, ''));
+    bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  } else {
+    const resp = await fetch(url, { cache: 'force-cache' });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    bytes = new Uint8Array(await resp.arrayBuffer());
+  }
+  pdfBytesCache.set(url, bytes);
+  return bytes;
+}
+
 function hydrateRemoteInlineFrames(container) {
-  container.querySelectorAll('[data-remote-frame]').forEach(async (holder) => {
-    const rawUrl = holder.dataset.remoteFrame;
-    const mime = holder.dataset.remoteMime || 'application/pdf';
-    const height = holder.dataset.frameHeight || '760px';
-    const title = holder.dataset.frameTitle || 'Document';
+  // 1) Render PDFs via self-hosted PDF.js <canvas> — NEVER creates blob:...pdf iframe so corporate DLP/RBI never triggers download popups!
+  container.querySelectorAll('[data-pdf-canvas-url]').forEach(async (holder) => {
+    const url = holder.dataset.pdfCanvasUrl;
+    if (!url) return;
+    const renderToken = String(Date.now()) + '_' + Math.random();
+    holder.dataset.renderToken = renderToken;
+
+    try {
+      const [pdfjsLib, rawBytes] = await Promise.all([loadPdfJs(), loadPdfBytesOnce(url)]);
+      if (holder.dataset.renderToken !== renderToken) return;
+      const pdfDoc = await pdfjsLib.getDocument({ data: rawBytes.slice(0) }).promise;
+      if (holder.dataset.renderToken !== renderToken) return;
+
+      const totalPages = pdfDoc.numPages;
+      const pageCountEl = container.querySelector('#res-pdf-page-info');
+      if (pageCountEl) pageCountEl.textContent = `총 ${totalPages}페이지 · ${Math.round(pdfScale * 100)}%`;
+
+      holder.innerHTML = '';
+      const pagesWrap = document.createElement('div');
+      pagesWrap.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:12px;padding:14px;';
+      holder.appendChild(pagesWrap);
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const BATCH = 12;
+      let renderedUpTo = 0;
+
+      const renderNextBatch = async () => {
+        const start = renderedUpTo + 1;
+        const end = Math.min(totalPages, renderedUpTo + BATCH);
+        const moreBtnOld = holder.querySelector('#res-pdf-more-btn');
+        if (moreBtnOld) moreBtnOld.remove();
+
+        for (let p = start; p <= end; p++) {
+          if (holder.dataset.renderToken !== renderToken) return;
+          const page = await pdfDoc.getPage(p);
+          const viewport = page.getViewport({ scale: pdfScale });
+          const card = document.createElement('div');
+          card.style.cssText = 'background:#fff;border-radius:6px;box-shadow:0 2px 10px rgba(0,0,0,0.12);overflow:hidden;max-width:100%;';
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.floor(viewport.width * dpr);
+          canvas.height = Math.floor(viewport.height * dpr);
+          canvas.style.cssText = `display:block;width:${Math.floor(viewport.width)}px;max-width:100%;height:auto;`;
+          const cctx = canvas.getContext('2d');
+          cctx.scale(dpr, dpr);
+          await page.render({ canvasContext: cctx, viewport }).promise;
+          const cap = document.createElement('div');
+          cap.style.cssText = 'text-align:right;font-size:10.5px;color:#64748b;padding:3px 10px;background:#f8fafc;border-top:1px solid #e2e8f0;font-family:monospace;';
+          cap.textContent = `${p} / ${totalPages}`;
+          card.appendChild(canvas);
+          card.appendChild(cap);
+          pagesWrap.appendChild(card);
+        }
+        renderedUpTo = end;
+        if (renderedUpTo < totalPages) {
+          const btn = document.createElement('button');
+          btn.id = 'res-pdf-more-btn';
+          btn.type = 'button';
+          btn.className = 'btn primary';
+          btn.style.cssText = 'margin:6px auto 14px;display:block;padding:7px 16px;font-size:12px;';
+          btn.textContent = `다음 페이지 더 보기 (${renderedUpTo + 1} ~ ${Math.min(totalPages, renderedUpTo + BATCH)} / 총 ${totalPages}p)`;
+          btn.onclick = renderNextBatch;
+          holder.appendChild(btn);
+        }
+      };
+
+      await renderNextBatch();
+    } catch (e) {
+      if (holder.dataset.renderToken !== renderToken) return;
+      const msg = String(e?.message || e || '');
+      const isDrm = /invalid pdf|password|encrypt|safer/i.test(msg);
+      holder.innerHTML = `<div style="padding:26px 18px;text-align:center;font-size:12.5px;color:var(--muted);line-height:1.6;">
+        ${isDrm ? '<b>사내 보안(DRM) 암호화 PDF 또는 보호된 문서입니다.</b><br>브라우저 직접 렌더링이 제한되므로 상단 <b>다운로드</b> 버튼으로 로컬 뷰어에서 열어주세요.' : `PDF 미리보기를 표시하지 못했습니다 (${esc(msg)}). 상단 <b>다운로드</b> 버튼으로 열어주세요.`}
+      </div>`;
+    }
+  });
+
+  // 2) Render remote HTML via iframe srcdoc (zero blob: download trigger)
+  container.querySelectorAll('[data-remote-html]').forEach(async (holder) => {
+    const rawUrl = holder.dataset.remoteHtml;
+    const height = holder.dataset.frameHeight || '740px';
+    const title = holder.dataset.frameTitle || 'HTML Report';
     if (!rawUrl) return;
     try {
-      let blobUrl = blobUrlCache.get(rawUrl);
-      if (!blobUrl) {
-        const resp = await fetch(rawUrl, { cache: 'no-store' });
+      let htmlTxt = htmlTextCache.get(rawUrl);
+      if (htmlTxt === undefined) {
+        const resp = await fetch(rawUrl, { cache: 'force-cache' });
         if (!resp.ok) throw new Error('HTTP ' + resp.status);
-        const buf = await resp.arrayBuffer();
-        const blob = new Blob([buf], { type: mime });
-        blobUrl = URL.createObjectURL(blob);
-        blobUrlCache.set(rawUrl, blobUrl);
+        htmlTxt = await resp.text();
+        htmlTextCache.set(rawUrl, htmlTxt);
       }
-      holder.innerHTML = `<iframe src="${blobUrl}${mime === 'application/pdf' ? '#view=FitH' : ''}" title="${esc(title)}" style="width:100%;height:${height};border:0;display:block;background:#fff;"></iframe>`;
+      const ifr = document.createElement('iframe');
+      ifr.title = title;
+      ifr.style.cssText = `width:100%;height:${height};border:0;display:block;background:#fff;`;
+      ifr.srcdoc = htmlTxt;
+      holder.innerHTML = '';
+      holder.appendChild(ifr);
     } catch (e) {
       holder.innerHTML = `<div style="padding:20px;text-align:center;font-size:12.5px;color:var(--muted);">
-        인라인 미리보기를 불러오지 못했습니다 (${esc(e.message)}). 상단 <b>다운로드</b> 버튼으로 파일을 열어주세요.
+        HTML 리포트를 불러오지 못했습니다 (${esc(e.message)}).
       </div>`;
     }
   });
@@ -1132,23 +1252,23 @@ function renderReader(item) {
         </div>
         ${
           isRemoteRaw
-            ? `<div data-remote-frame="${esc(furl)}" data-remote-mime="text/html; charset=utf-8" data-frame-height="${tableCollapsed ? '840px' : '740px'}" data-frame-title="${esc(item.title)}" style="padding:28px;text-align:center;color:var(--muted);font-size:12px;">HTML 리포트를 불러오는 중...</div>`
+            ? `<div data-remote-html="${esc(furl)}" data-frame-height="${tableCollapsed ? '840px' : '740px'}" data-frame-title="${esc(item.title)}" style="padding:28px;text-align:center;color:var(--muted);font-size:12px;">HTML 리포트를 불러오는 중...</div>`
             : `<iframe src="${esc(furl)}" title="${esc(item.title)}" style="width:100%;height:${tableCollapsed ? '840px' : '740px'};border:0;display:block;background:#fff;"></iframe>`
         }
       </div>`;
     } else if (ftype === 'pdf') {
       fileViewerHtml = `<div style="border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel2);">
         <div style="padding:7px 12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;font-size:11.5px;flex-wrap:wrap;gap:6px;">
-          <span><b>PDF 리포트 뷰어</b> · <code>${esc(item.file_name)}</code> ${fmtSize(item.file_size)}</span>
-          <div style="display:flex;gap:6px;">
-            <button type="button" class="btn quiet res-dl-btn" data-url="${esc(furl)}" data-fname="${esc(item.file_name || 'report.pdf')}" style="padding:3px 9px;font-size:11px;">다운로드</button>
+          <span><b>PDF 인라인 뷰어</b> · <code>${esc(item.file_name)}</code> ${fmtSize(item.file_size)} <span id="res-pdf-page-info" class="muted" style="margin-left:6px;"></span></span>
+          <div style="display:flex;gap:5px;align-items:center;">
+            <button type="button" class="btn quiet res-pdf-zoom" data-delta="-0.2" style="padding:2px 8px;font-size:12px;" title="축소">−</button>
+            <button type="button" class="btn quiet res-pdf-zoom" data-delta="0.2" style="padding:2px 8px;font-size:12px;" title="확대">+</button>
+            <button type="button" class="btn quiet res-dl-btn" data-url="${esc(furl)}" data-fname="${esc(item.file_name || 'report.pdf')}" style="padding:3px 9px;font-size:11px;">↓ 파일 다운로드</button>
           </div>
         </div>
-        ${
-          isRemoteRaw
-            ? `<div data-remote-frame="${esc(furl)}" data-remote-mime="application/pdf" data-frame-height="${tableCollapsed ? '840px' : '760px'}" data-frame-title="${esc(item.title)}" style="padding:28px;text-align:center;color:var(--muted);font-size:12px;">PDF 리포트를 불러오는 중...</div>`
-            : `<iframe src="${esc(furl)}#view=FitH" title="${esc(item.title)}" style="width:100%;height:${tableCollapsed ? '840px' : '760px'};border:0;display:block;"></iframe>`
-        }
+        <div data-pdf-canvas-url="${esc(furl)}" style="max-height:${tableCollapsed ? '880px' : '780px'};overflow:auto;background:rgba(15,23,42,0.06);min-height:220px;">
+          <div style="padding:32px;text-align:center;color:var(--muted);font-size:12px;">PDF 페이지를 화면에 그리는 중...</div>
+        </div>
       </div>`;
     } else if (ftype === 'image') {
       fileViewerHtml = `<div style="border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--panel2);text-align:center;">
@@ -1583,6 +1703,13 @@ export async function renderResearch(target, forceReload = false) {
   }
   target.querySelectorAll('.res-dl-btn').forEach((b) => {
     b.onclick = () => triggerBlobDownload(b.dataset.url, b.dataset.fname);
+  });
+  target.querySelectorAll('.res-pdf-zoom').forEach((b) => {
+    b.onclick = () => {
+      const d = Number(b.dataset.delta || 0);
+      pdfScale = Math.max(0.75, Math.min(2.4, Math.round((pdfScale + d) * 100) / 100));
+      hydrateRemoteInlineFrames(target);
+    };
   });
   const pinBtn = target.querySelector('#res-pin-btn');
   if (pinBtn) {

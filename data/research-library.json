@@ -1,7 +1,687 @@
 {
-  "schema_version": 1,
-  "updated_at": "2026-12-10T15:22:09+09:00",
+  "schema_version": 2,
+  "updated_at": "2026-12-10T15:33:53+09:00",
+  "next_no": 8,
   "items": [
+    {
+      "id": "res_a3b5c1b681",
+      "no": 7,
+      "category": "DAILY",
+      "sub_category": "Daily",
+      "event_type": "DAILY",
+      "title": "eu briefing 20261210",
+      "date": "2026-12-10",
+      "received_at": "2026-12-10 15:33",
+      "event_date": "",
+      "house": "FITD Desk",
+      "author": "FITD Desk",
+      "stance": "NEUTRAL",
+      "tags": [],
+      "summary": "[유럽 채권시장 데일리 브리핑] Rates · Sovereign Spreads · Credit — 유럽장 마감 리뷰 / [발행시장 · 크레딧 이슈] XO 290.93 (-3.5bp) · Main 58.73 (-0.8bp) · XO-Main 232.2 (-2.7bp)",
+      "consensus": "",
+      "house_view": "",
+      "scenarios": {
+        "hawkish": "",
+        "base": "",
+        "dovish": ""
+      },
+      "body_md": "",
+      "file_url": "https://raw.githubusercontent.com/heesung1987-maker/fitd-desk/research/files/res_a3b5c1b681.pdf",
+      "remote_file_path": "files/res_a3b5c1b681.pdf",
+      "remote_file_url": "https://raw.githubusercontent.com/heesung1987-maker/fitd-desk/research/files/res_a3b5c1b681.pdf",
+      "file_name": "eu_briefing_20261210.pdf",
+      "file_type": "pdf",
+      "file_size": 348813,
+      "pinned": false,
+      "builtin": false,
+      "revision": 2,
+      "created_at": "2026-12-10T15:33:08+09:00",
+      "updated_at": "2026-12-10T15:33:53+09:00",
+      "analysis": {
+        "source_type": "pdf",
+        "total_pages": 2,
+        "analyzed_pages": 2,
+        "chart_count": 2,
+        "table_count": 2,
+        "key_takeaways": [
+          "[유럽 채권시장 데일리 브리핑] Rates · Sovereign Spreads · Credit — 유럽장 마감 리뷰",
+          "[발행시장 · 크레딧 이슈] XO 290.93 (-3.5bp) · Main 58.73 (-0.8bp) · XO-Main 232.2 (-2.7bp)"
+        ],
+        "auto_summary": "[유럽 채권시장 데일리 브리핑] Rates · Sovereign Spreads · Credit — 유럽장 마감 리뷰 / [발행시장 · 크레딧 이슈] XO 290.93 (-3.5bp) · Main 58.73 (-0.8bp) · XO-Main 232.2 (-2.7bp)",
+        "consensus_hint": "",
+        "house_view_hint": "",
+        "scenarios_hint": {
+          "hawkish": "",
+          "base": "",
+          "dovish": ""
+        },
+        "charts": [
+          {
+            "slide": 1,
+            "kind": "pdf_page_visual",
+            "title": "P.1 · 유럽 채권시장 데일리 브리핑",
+            "url": "https://raw.githubusercontent.com/heesung1987-maker/fitd-desk/research/files/res_a3b5c1b681_assets/p01_snapshot.png",
+            "w": 1034,
+            "h": 1462
+          },
+          {
+            "slide": 2,
+            "kind": "pdf_page_visual",
+            "title": "P.2 · 발행시장 · 크레딧 이슈",
+            "url": "https://raw.githubusercontent.com/heesung1987-maker/fitd-desk/research/files/res_a3b5c1b681_assets/p02_snapshot.png",
+            "w": 1034,
+            "h": 1462
+          }
+        ],
+        "sections": [
+          {
+            "index": 1,
+            "title": "유럽 채권시장 데일리 브리핑",
+            "bullets": [
+              "Rates · Sovereign Spreads · Credit — 유럽장 마감 리뷰",
+              "2026.12.10 (Thu)",
+              "12.09 유럽장 마감 기준",
+              "한 줄 요약 — Fed가 12-0 만장일치로 25bp 인상(4.00~4.25%)하고 도트플롯에서 2027년 말 4.6%(추가 2회 인상)를 시사했으나 시장은",
+              "이미 반영한 터라 美 10년이 4.95%(−7.0bp)로 하락하고 S&P500·나스닥은 장중 −1.4~1.5%에서 낙폭을 전부 만회해 보합 마감 — 엔비디",
+              "아는 10-Q를 기한 내 제출하며 +2.3%. 유럽은 STOXX600 +0.4%·DAX +0.84% 상승했으나 프랑스는 르코르뉘가 사회보장예산에 49.3조",
+              "를 발동하고 좌파가 불신임안 2건을 제출해 OAT-분트가 131.3bp(+3.9)로 확대, UST-분트 10년은 178.2bp(−6.0)로 축소. 브렌트는 美 원",
+              "유·휘발유 재고 증가로 90.15(−0.6%)",
+              "레벨은 종가, 변동은 bp / 주가는 %",
+              "독일 2Y (Schatz)",
+              "-0.1bp",
+              "-12.0bp"
+            ],
+            "tables": [
+              [
+                [
+                  "주요 금리",
+                  "",
+                  "",
+                  "",
+                  ""
+                ],
+                [
+                  "지표",
+                  "레벨",
+                  "1D",
+                  "1W",
+                  "1M"
+                ],
+                [
+                  "독일 2Y (Schatz)",
+                  "3.00%",
+                  "-0.1bp",
+                  "-12.0bp",
+                  "-9.8bp"
+                ],
+                [
+                  "독일 10Y (Bund)",
+                  "3.17%",
+                  "-0.7bp",
+                  "-13.9bp",
+                  "-14.6bp"
+                ],
+                [
+                  "독일 30Y (Buxl)",
+                  "3.59%",
+                  "+0.2bp",
+                  "-12.2bp",
+                  "-7.2bp"
+                ],
+                [
+                  "영국 2Y",
+                  "4.84%",
+                  "-2.7bp",
+                  "-8.9bp",
+                  "-3.4bp"
+                ],
+                [
+                  "영국 10Y (Gilt)",
+                  "5.12%",
+                  "-1.2bp",
+                  "-11.4bp",
+                  "-10.7bp"
+                ],
+                [
+                  "영국 30Y",
+                  "5.57%",
+                  "-0.7bp",
+                  "-11.5bp",
+                  "-9.4bp"
+                ],
+                [
+                  "프랑스 10Y (OAT)",
+                  "4.49%",
+                  "+3.2bp",
+                  "-10.1bp",
+                  "-31.7bp"
+                ],
+                [
+                  "이탈리아 10Y (BTP)",
+                  "4.16%",
+                  "-0.1bp",
+                  "-12.9bp",
+                  "-20.9bp"
+                ],
+                [
+                  "스페인 10Y (Bono)",
+                  "3.71%",
+                  "-0.5bp",
+                  "-11.1bp",
+                  "-18.0bp"
+                ],
+                [
+                  "미국 2Y (참고)",
+                  "4.79%",
+                  "-3.9bp",
+                  "-6.8bp",
+                  "+5.2bp"
+                ]
+              ],
+              [
+                [
+                  "커브",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  ""
+                ],
+                [
+                  "지표",
+                  "레벨",
+                  "",
+                  "1D",
+                  "",
+                  "1W",
+                  "",
+                  "1M"
+                ],
+                [
+                  "독일 2s10s",
+                  "17.3bp",
+                  "",
+                  "-0.6bp",
+                  "",
+                  "-1.9bp",
+                  "",
+                  "-4.8bp"
+                ],
+                [
+                  "독일 10s30s",
+                  "42.1bp",
+                  "",
+                  "+0.9bp",
+                  "",
+                  "+1.7bp",
+                  "",
+                  "+7.4bp"
+                ],
+                [
+                  "영국 2s10s",
+                  "27.3bp",
+                  "",
+                  "+1.5bp",
+                  "",
+                  "-2.5bp",
+                  "",
+                  "-7.3bp"
+                ],
+                [
+                  "영국 10s30s",
+                  "44.9bp",
+                  "",
+                  "+0.5bp",
+                  "",
+                  "-0.1bp",
+                  "",
+                  "+1.3bp"
+                ],
+                [
+                  "국가별 스프레드 (vs 분트 10Y)",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  ""
+                ],
+                [
+                  "지표",
+                  "레벨",
+                  "",
+                  "1D",
+                  "",
+                  "1W",
+                  "",
+                  "1M"
+                ],
+                [
+                  "OAT-분트 10Y",
+                  "131.3bp",
+                  "",
+                  "+3.9bp",
+                  "",
+                  "+3.8bp",
+                  "",
+                  "-17.1bp"
+                ],
+                [
+                  "BTP-분트 10Y",
+                  "99.2bp",
+                  "",
+                  "+0.6bp",
+                  "",
+                  "+1.0bp",
+                  "",
+                  "-6.3bp"
+                ],
+                [
+                  "Bono-분트 10Y",
+                  "53.8bp",
+                  "",
+                  "+0.2bp",
+                  "",
+                  "+2.8bp",
+                  "",
+                  "-3.4bp"
+                ],
+                [
+                  "OAT-BTP 10Y",
+                  "32.1bp",
+                  "",
+                  "+3.3bp",
+                  "",
+                  "+2.8bp",
+                  "",
+                  "-10.8bp"
+                ]
+              ]
+            ],
+            "charts": [
+              {
+                "slide": 1,
+                "kind": "pdf_page_visual",
+                "title": "P.1 · 유럽 채권시장 데일리 브리핑",
+                "url": "https://raw.githubusercontent.com/heesung1987-maker/fitd-desk/research/files/res_a3b5c1b681_assets/p01_snapshot.png",
+                "w": 1034,
+                "h": 1462
+              }
+            ],
+            "notes": ""
+          },
+          {
+            "index": 2,
+            "title": "발행시장 · 크레딧 이슈",
+            "bullets": [
+              "XO 290.93 (-3.5bp) · Main 58.73 (-0.8bp) · XO-Main 232.2 (-2.7bp)",
+              "IG OAS 82.04 (-0.5bp) · HY OAS 346.55 (-5.0bp)",
+              "※ 전일 확대분(HY +7.1)의 약 70%를 되돌렸고 HY 5일 +14.7bp로 3M 고점권이다.",
+              "③주요 뉴스",
+              "★ Fed 12월 25bp 인상 — 만장일치, 2027년 추가 2회 시사",
+              "연방준비제도는 기준금리를 4.00~4.25%로 25bp 올렸고 12명 전원이 찬성했다(올해",
+              "두 번째 인상, 워시 의장 체제). 중간값 도트는 2027년 말 4.6%로 9월(4.1%)보다 높아져 추가 인상 2회를 시사했고, 성명은 '시기적절한 인플레 복",
+              "귀'에 기여할 것이라고 밝혔다. 트럼프 측의 '대폭 인하' 요구는 반영되지 않았다. 美 10년은 4.954%(−7.0bp)·2년은 4.792%(−3.9bp)로 내려 단말 종",
+              "가 기준 UST-분트 10년은 178.2bp(−6.0)로 축소됐다. 시장은 이미 인상을 95% 반영하고 있었고 1월 추가 인상 확률이 소폭 올랐다.",
+              "✔ CNBC·Fortune·Al Jazeera·Yahoo Finance·Reuters(WTVB)·Eurasia 일치 / △ 1월 인상 확률 상승은 TheStreet 1곳, 금리 종가는 단말값(Kiplinger 장후 2년",
+              "4.788%와 근접)",
+              "★ 美 증시 — 장중 −1.5%에서 보합 마감, 엔비디아 10-Q 제출"
+            ],
+            "tables": [],
+            "charts": [
+              {
+                "slide": 2,
+                "kind": "pdf_page_visual",
+                "title": "P.2 · 발행시장 · 크레딧 이슈",
+                "url": "https://raw.githubusercontent.com/heesung1987-maker/fitd-desk/research/files/res_a3b5c1b681_assets/p02_snapshot.png",
+                "w": 1034,
+                "h": 1462
+              }
+            ],
+            "notes": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": "res_27df8d2ba3",
+      "no": 6,
+      "category": "DAILY",
+      "sub_category": "Daily",
+      "event_type": "DAILY",
+      "title": "US Bond Daily 20261210",
+      "date": "2026-12-10",
+      "received_at": "2026-12-10 15:26",
+      "event_date": "",
+      "house": "FITD Desk",
+      "author": "FITD Desk",
+      "stance": "NEUTRAL",
+      "tags": [],
+      "summary": "[미국 채권시장 데일리] 2026년 12월 9일 (수요일) / 12.09 뉴욕장 마감 기준 / [미국 채권시장 데일리] FOMC - 25bp 인상, 점도표는 2027년 2회 추가 인상 / [미국 채권시장 데일리] 04  기술적 분석 및 유의사항",
+      "consensus": "월 CPI(근원 컨센서스 +0.3%)가 판단 기준. 1차분(10년 5.068%)은 +11.7bp 평가익, 11/23 집행분은 약 -4bp. 5s30s 스티프너는 진입가 대비",
+      "house_view": "로 9월(4.1%)보다 크게 높아져 2회 추가 인상을 시사했고, 장기 중립금리 추정치도 3.2%에서 3.4%로 올라감. 물가 전망은 상향됐고 목표 복",
+      "scenarios": {
+        "hawkish": "",
+        "base": "",
+        "dovish": ""
+      },
+      "body_md": "",
+      "file_url": "https://raw.githubusercontent.com/heesung1987-maker/fitd-desk/research/files/res_27df8d2ba3.pdf",
+      "remote_file_path": "files/res_27df8d2ba3.pdf",
+      "remote_file_url": "https://raw.githubusercontent.com/heesung1987-maker/fitd-desk/research/files/res_27df8d2ba3.pdf",
+      "file_name": "US_Bond_Daily_20261210.pdf",
+      "file_type": "pdf",
+      "file_size": 399573,
+      "pinned": false,
+      "builtin": false,
+      "revision": 2,
+      "created_at": "2026-12-10T15:26:53+09:00",
+      "updated_at": "2026-12-10T15:27:39+09:00",
+      "analysis": {
+        "source_type": "pdf",
+        "total_pages": 4,
+        "analyzed_pages": 4,
+        "chart_count": 4,
+        "table_count": 2,
+        "key_takeaways": [
+          "[미국 채권시장 데일리] 2026년 12월 9일 (수요일) / 12.09 뉴욕장 마감 기준",
+          "[미국 채권시장 데일리] FOMC - 25bp 인상, 점도표는 2027년 2회 추가 인상",
+          "[미국 채권시장 데일리] 04  기술적 분석 및 유의사항",
+          "[미국 채권시장 데일리] 05  향후 전망 및 추천 전략"
+        ],
+        "auto_summary": "[미국 채권시장 데일리] 2026년 12월 9일 (수요일) / 12.09 뉴욕장 마감 기준 / [미국 채권시장 데일리] FOMC - 25bp 인상, 점도표는 2027년 2회 추가 인상 / [미국 채권시장 데일리] 04  기술적 분석 및 유의사항",
+        "consensus_hint": "월 CPI(근원 컨센서스 +0.3%)가 판단 기준. 1차분(10년 5.068%)은 +11.7bp 평가익, 11/23 집행분은 약 -4bp. 5s30s 스티프너는 진입가 대비",
+        "house_view_hint": "로 9월(4.1%)보다 크게 높아져 2회 추가 인상을 시사했고, 장기 중립금리 추정치도 3.2%에서 3.4%로 올라감. 물가 전망은 상향됐고 목표 복",
+        "scenarios_hint": {
+          "hawkish": "연준은 기준금리를 25bp 올려 4.00~4.25%로 정했고(12-0 만장일치), 점도표 중간값은 2027년 2회 추가 인상을 가리켰음. 결정 직후 매파적",
+          "base": "로 9월(4.1%)보다 크게 높아져 2회 추가 인상을 시사했고, 장기 중립금리 추정치도 3.2%에서 3.4%로 올라감. 물가 전망은 상향됐고 목표 복",
+          "dovish": "FOMC가 '점도표 매파, 의장 비둘기'로 엇갈려 3차 매수 조건(2027년 인상 1회 이하 또는 CPI 둔화) 중 점도표 쪽은 충족되지 않음. 오늘 밤 11"
+        },
+        "charts": [
+          {
+            "slide": 1,
+            "kind": "pdf_page_visual",
+            "title": "P.1 · 미국 채권시장 데일리",
+            "url": "https://raw.githubusercontent.com/heesung1987-maker/fitd-desk/research/files/res_27df8d2ba3_assets/p01_snapshot.png",
+            "w": 1033,
+            "h": 1462
+          },
+          {
+            "slide": 2,
+            "kind": "pdf_page_visual",
+            "title": "P.2 · 미국 채권시장 데일리",
+            "url": "https://raw.githubusercontent.com/heesung1987-maker/fitd-desk/research/files/res_27df8d2ba3_assets/p02_snapshot.png",
+            "w": 1033,
+            "h": 1462
+          },
+          {
+            "slide": 3,
+            "kind": "pdf_page_visual",
+            "title": "P.3 · 미국 채권시장 데일리",
+            "url": "https://raw.githubusercontent.com/heesung1987-maker/fitd-desk/research/files/res_27df8d2ba3_assets/p03_snapshot.png",
+            "w": 1033,
+            "h": 1462
+          },
+          {
+            "slide": 4,
+            "kind": "pdf_page_visual",
+            "title": "P.4 · 미국 채권시장 데일리",
+            "url": "https://raw.githubusercontent.com/heesung1987-maker/fitd-desk/research/files/res_27df8d2ba3_assets/p04_snapshot.png",
+            "w": 1033,
+            "h": 1462
+          }
+        ],
+        "sections": [
+          {
+            "index": 1,
+            "title": "미국 채권시장 데일리",
+            "bullets": [
+              "2026년 12월 9일 (수요일) / 12.09 뉴욕장 마감 기준",
+              "01  Market Executive Summary",
+              "연준은 기준금리를 25bp 올려 4.00~4.25%로 정했고(12-0 만장일치), 점도표 중간값은 2027년 2회 추가 인상을 가리켰음. 결정 직후 매파적",
+              "으로 반응했으나 Warsh 의장이 금융여건 긴축과 달러 강세의 물가 억제 효과를 강조하자 반전돼 미국채는 강세 마감. 2년 -3.8bp, 5년 -6.8bp,",
+              "10년 -7.1bp, 30년 -6.4bp로 10년물은 4.951%로 다시 5% 아래.",
+              "5·10년 구간이 가장 강해 2s10s는 16.1bp로 3.3bp 축소, 2-5-10 Fly는 -14.5bp(-2.7)로 최근 -10~-13bp 범위를 아래로 벗어났음. 5s30s는",
+              "52.5bp(+0.4). 증시는 S&P 500이 장중 1.4% 하락 후 보합(7,258.07)으로 회복했고, 금은 약 2% 올라 3주 고점.",
+              "FOMC가 '점도표 매파, 의장 비둘기'로 엇갈려 3차 매수 조건(2027년 인상 1회 이하 또는 CPI 둔화) 중 점도표 쪽은 충족되지 않음. 오늘 밤 11",
+              "월 CPI(근원 컨센서스 +0.3%)가 판단 기준. 1차분(10년 5.068%)은 +11.7bp 평가익, 11/23 집행분은 약 -4bp. 5s30s 스티프너는 진입가 대비",
+              "+0.7bp.",
+              "02  주요 금리 및 스프레드 (Rates & Spreads)",
+              "금리 Level: % / 스프레드 Level 및 변동: bp"
+            ],
+            "tables": [
+              [
+                [
+                  "FOMC·지표",
+                  "이번",
+                  "이전/예상",
+                  "",
+                  "시장 (12/9)",
+                  "Level",
+                  "1D"
+                ],
+                [
+                  "정책금리 (상단)",
+                  "4.25%",
+                  "4.00%",
+                  "",
+                  "S&P 500",
+                  "7,258.07",
+                  "+0.01%"
+                ],
+                [
+                  "점도표 2027년 중간값 4.6% 9월 4.1%",
+                  "",
+                  "",
+                  "",
+                  "나스닥 / 다우 24,063.38 / 50,735.17 +0.16% / -0.01%",
+                  "",
+                  ""
+                ],
+                [
+                  "점도표 장기 중립금리",
+                  "3.4%",
+                  "9월 3.2%",
+                  "",
+                  "Russell 2000",
+                  "2,734.86",
+                  "+0.68%"
+                ],
+                [
+                  "표결 12-0 -",
+                  "",
+                  "",
+                  "",
+                  "금 ($/oz) 약 3,840~3,865 약 +2%",
+                  "",
+                  ""
+                ],
+                [
+                  "11월 CPI 컨센 (12/10)",
+                  "-",
+                  "헤드 -0.1% / 근원 +0.3%",
+                  "",
+                  "VIX",
+                  "20.57",
+                  "-1.26"
+                ]
+              ],
+              [
+                [
+                  "Key Yields",
+                  "Level",
+                  "1D",
+                  "1W",
+                  "1M",
+                  "",
+                  "Spreads",
+                  "Level",
+                  "1D",
+                  "1W",
+                  "1M"
+                ],
+                [
+                  "미국 2Y",
+                  "4.790",
+                  "-3.8",
+                  "-6.8",
+                  "+22.6",
+                  "",
+                  "미국 2s10s",
+                  "16.1",
+                  "-3.3",
+                  "-4.3",
+                  "-15.9"
+                ],
+                [
+                  "미국 5Y",
+                  "4.798",
+                  "-6.8",
+                  "-11.1",
+                  "+12.0",
+                  "",
+                  "미국 5s30s",
+                  "52.5",
+                  "+0.4",
+                  "+3.0",
+                  "-7.7"
+                ],
+                [
+                  "미국 10Y",
+                  "4.951",
+                  "-7.1",
+                  "-11.1",
+                  "+6.7",
+                  "",
+                  "미국 10s30s",
+                  "37.2",
+                  "+0.7",
+                  "+3.0",
+                  "-2.4"
+                ],
+                [
+                  "미국 30Y",
+                  "5.323",
+                  "-6.4",
+                  "-8.1",
+                  "+4.3",
+                  "",
+                  "2-5-10 Fly",
+                  "-14.5",
+                  "-2.7",
+                  "-4.2",
+                  "-5.3"
+                ]
+              ]
+            ],
+            "charts": [
+              {
+                "slide": 1,
+                "kind": "pdf_page_visual",
+                "title": "P.1 · 미국 채권시장 데일리",
+                "url": "https://raw.githubusercontent.com/heesung1987-maker/fitd-desk/research/files/res_27df8d2ba3_assets/p01_snapshot.png",
+                "w": 1033,
+                "h": 1462
+              }
+            ],
+            "notes": ""
+          },
+          {
+            "index": 2,
+            "title": "미국 채권시장 데일리",
+            "bullets": [
+              "2026년 12월 9일 (수요일) / 12.09 뉴욕장 마감 기준",
+              "03  주요 뉴스",
+              "FOMC - 25bp 인상, 점도표는 2027년 2회 추가 인상",
+              "연준은 기준금리를 4.00~4.25%로 25bp 올렸음. 9월에 이은 올해 두 번째 인상이며 표결은 12-0 만장일치. 점도표 중간값은 2027년 말 4.6%",
+              "로 9월(4.1%)보다 크게 높아져 2회 추가 인상을 시사했고, 장기 중립금리 추정치도 3.2%에서 3.4%로 올라감. 물가 전망은 상향됐고 목표 복",
+              "귀 시점은 2028년으로 제시. CNBC는 위원회가 3회 인상 신호까지 한 표 차이였다고 보도. Warsh 의장은 점도표를 제출하지 않았음.",
+              "Warsh 기자회견 - 추가 인상은 유지, 금융여건 긴축은 강조",
+              "Warsh 의장은 물가가 여전히 너무 높고 PCE 품목의 52%가 연율 3% 이상 오르고 있다며 물가의 광범위함을 지적. 4분기 성장이 강하고 긴축",
+              "이 과도한 위험 선호를 누를 것이라고도 언급. 동시에 9월 인상 이후 일부 기업·가계의 금융여건이 뚜렷이 긴축됐고 회사채 스프레드가 확대됐",
+              "으며, 달러가 5% 넘게 올라 그 자체로 물가 하방 압력이 된다고 설명. 장기 기대인플레이션도 안정적이라고 평가. 시장은 이를 비둘기파적으로",
+              "해석해 발표 직후 오른 달러가 상승분을 모두 반납하고 미국채 금리는 하락. Reuters는 2s10s가 13bp로 2024년 12월 이후 가장 평탄해졌다",
+              "증시 - 장중 1.4% 급락 후 보합 회복"
+            ],
+            "tables": [],
+            "charts": [
+              {
+                "slide": 2,
+                "kind": "pdf_page_visual",
+                "title": "P.2 · 미국 채권시장 데일리",
+                "url": "https://raw.githubusercontent.com/heesung1987-maker/fitd-desk/research/files/res_27df8d2ba3_assets/p02_snapshot.png",
+                "w": 1033,
+                "h": 1462
+              }
+            ],
+            "notes": ""
+          },
+          {
+            "index": 3,
+            "title": "미국 채권시장 데일리",
+            "bullets": [
+              "2026년 12월 9일 (수요일) / 12.09 뉴욕장 마감 기준",
+              "04  기술적 분석 및 유의사항",
+              "추세 - 10년물 5% 재이탈, 주간 하락폭 확대",
+              "2년 -3.8bp, 5년 -6.8bp, 10년 -7.1bp, 30년 -6.4bp. 10년물은 하루 만에 다시 5% 아래(4.951%)로 내려왔고 12/3 고점(5.089%)보다 13.8bp",
+              "낮음. 지난주 수요일(12/2) 대비로는 5·10년이 11bp씩 하락해 고용 쇼크 이후의 하락 흐름이 이어지는 모습. 한 달 전(11/9) 대비로는 2년",
+              "+22.6bp, 10년 +6.7bp로 단기물 중심의 상승은 여전함.",
+              "커브 - 불 플래트닝, 2s10s 16bp",
+              "2s10s 16.1bp(-3.3), 5s30s 52.5bp(+0.4), 10s30s 37.2bp(+0.7). 인상 사이클이 2027년까지 연장되는 점도표가 나오면서 단기물은 버티고 중",
+              "기물이 강해지는 플래트닝이 진행. 한 달간 2s10s는 15.9bp 축소. 반면 30년물은 상대적으로 덜 내려 10s30s·5s30s는 소폭 확대되는 등 커브",
+              "가 구간별로 다르게 움직이는 중.",
+              "버터플라이 - -14.5bp, 범위 하단 이탈",
+              "2-5-10 Fly는 -14.5bp로 2.7bp 하락. 12/4 -10.6bp, 12/7 -13.2bp, 12/8 -11.8bp에 이어 -10~-13bp 범위를 아래로 벗어나 5년물 강세가 다"
+            ],
+            "tables": [],
+            "charts": [
+              {
+                "slide": 3,
+                "kind": "pdf_page_visual",
+                "title": "P.3 · 미국 채권시장 데일리",
+                "url": "https://raw.githubusercontent.com/heesung1987-maker/fitd-desk/research/files/res_27df8d2ba3_assets/p03_snapshot.png",
+                "w": 1033,
+                "h": 1462
+              }
+            ],
+            "notes": ""
+          },
+          {
+            "index": 4,
+            "title": "미국 채권시장 데일리",
+            "bullets": [
+              "2026년 12월 9일 (수요일) / 12.09 뉴욕장 마감 기준",
+              "05  향후 전망 및 추천 전략",
+              "방향성 - 보유 유지, 3차 매수는 CPI로 결정",
+              "보유 듀레이션(1차분, 11/23 집행분, 11/27 집행분의 절반)은 유지. 1차분(10년 5.068%)은 +11.7bp 평가익, 11/23 집행분(5년 4.76%대)은",
+              "약 -4bp, 11/27 집행분(5년 4.743%)은 -5.5bp. 점도표가 2027년 2회 인상을 가리켜 3차 매수 조건 중 하나는 충족되지 않았음. 오늘 CPI 근원",
+              "이 +0.2% 이하로 둔화되면 5~7년 중심으로 3차 집행, 예상(+0.3%) 수준이면 보류, 예상을 웃돌면 듀레이션 일부 축소.",
+              "커브 - 5s30s 스티프너 유지",
+              "5s30s 스티프너(진입 51.8bp)는 52.5bp로 소폭 이익. 손절 48bp, 1차 목표 56bp 유지. 인상 사이클 연장은 2~5년보다 장기물에 불리하고 장",
+              "기 중립금리 상향(3.4%)도 장기물 텀프리미엄에 우호적. 다만 오늘 30년물 입찰이 3·10년물처럼 강하게 소화되면 확대 속도는 느려질 수 있",
+              "음. 2s10s는 16bp까지 좁혀졌으나 플래트닝 추세가 뚜렷해 반대 포지션은 두지 않음.",
+              "상대가치 - Fly는 따라가지 않음",
+              "Fly는 -14.5bp로 범위 하단을 이탈. 12/3 청산 이후 추가 진행분을 놓친 상태지만, FOMC 직후 급격한 움직임을 따라 들어가기보다 CPI 결과"
+            ],
+            "tables": [],
+            "charts": [
+              {
+                "slide": 4,
+                "kind": "pdf_page_visual",
+                "title": "P.4 · 미국 채권시장 데일리",
+                "url": "https://raw.githubusercontent.com/heesung1987-maker/fitd-desk/research/files/res_27df8d2ba3_assets/p04_snapshot.png",
+                "w": 1033,
+                "h": 1462
+              }
+            ],
+            "notes": ""
+          }
+        ]
+      }
+    },
     {
       "id": "res_9e53fbc833",
       "category": "PREVIEW",
@@ -194,6 +874,5 @@
       "received_at": "2026-11-25 12:59",
       "revision": 1
     }
-  ],
-  "next_no": 7
+  ]
 }

@@ -3,7 +3,7 @@ import { configureTreasury, renderTreasury } from './treasury.js?v=17';
 import { configureMomentum, renderMomentum as renderMomentumView } from './momentum.js?v=22';
 import { configureHoldings, renderHoldings, openHoldingDialog } from './holdings.js?v=16';
 import { configureMomentumStrategy, renderMomentumStrategy } from './momentum-strategy.js?v=43';
-import { configureResearch, renderResearch } from './research.js?v=4';
+import { configureResearch, renderResearch } from './research.js?v=5';
 import {
   renderRangeControls,
   bindRangeControls,
@@ -364,7 +364,7 @@ async function load(forceRepaint = false) {
     if (d.heartbeat?.error) warning.push(d.heartbeat.error);
     if (d.pending_config) warning.push('설정 변경 반영 대기 중입니다.');
     showNotice(warning.join(' · '));
-    if (repaint || forceRepaint) render();
+    if ((repaint && tab !== 'research') || forceRepaint) render();
   } catch (e) {
     showNotice('대시보드 연결 실패: ' + e.message);
   }
