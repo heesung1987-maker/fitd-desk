@@ -1234,8 +1234,10 @@ function renderReader(item) {
   const sm = STANCE_META[item.stance] || STANCE_META.NEUTRAL;
   const sc = item.scenarios || {};
   const hasScenarios = Boolean(sc.hawkish || sc.base || sc.dovish);
-  const hasExecBox = Boolean(item.summary || item.consensus || item.house_view || hasScenarios);
   const ftype = String(item.file_type || 'note').toLowerCase();
+  const isDailyPdf = item.category === 'DAILY' && ftype === 'pdf';
+  const showSummary = Boolean(item.summary) && !(isDailyPdf && item.analysis && item.summary === item.analysis.auto_summary);
+  const hasExecBox = Boolean(showSummary || item.consensus || item.house_view || hasScenarios);
   const furl = getEffectiveFileUrl(item);
   const isRemoteRaw = /^https:\/\/raw\.githubusercontent\.com\//i.test(furl);
   const isLocal = window.fitdSharedSync ? window.fitdSharedSync.isLocalServer : true;
@@ -1311,7 +1313,7 @@ function renderReader(item) {
       </div>
       <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
         ${furl ? `<button type="button" class="btn quiet res-dl-btn" data-url="${esc(furl)}" data-fname="${esc(item.file_name || 'document')}" style="padding:4px 9px;font-size:11.5px;">↓ 다운로드</button>` : ''}
-        ${(ftype === 'pptx' || ftype === 'pdf') && !item._browser_local ? `<button type="button" class="btn quiet" id="res-analyze-btn" data-id="${esc(item.id)}" style="padding:4px 9px;font-size:11.5px;border-color:rgba(13,148,136,0.45);color:#0f766e;">${item.analysis ? '자동 재분석' : '핵심·차트 자동분석'}</button>` : ''}
+        ${!isDailyPdf && (ftype === 'pptx' || ftype === 'pdf') && !item._browser_local ? `<button type="button" class="btn quiet" id="res-analyze-btn" data-id="${esc(item.id)}" style="padding:4px 9px;font-size:11.5px;border-color:rgba(13,148,136,0.45);color:#0f766e;">${item.analysis ? '자동 재분석' : '핵심·차트 자동분석'}</button>` : ''}
         <button type="button" class="btn quiet" id="res-pin-btn" data-id="${esc(item.id)}" style="padding:4px 9px;font-size:11.5px;">${item.pinned ? '★ 즐겨찾기 해제' : '☆ 즐겨찾기'}</button>
         <button type="button" class="btn quiet" id="res-edit-btn" data-id="${esc(item.id)}" style="padding:4px 9px;font-size:11.5px;">수정</button>
         ${!item.builtin ? `<button type="button" class="btn quiet" id="res-del-btn" data-id="${esc(item.id)}" style="padding:4px 9px;font-size:11.5px;color:#dc2626;">삭제</button>` : ''}
@@ -1323,7 +1325,7 @@ function renderReader(item) {
       hasExecBox
         ? `<div style="display:flex;flex-direction:column;gap:10px;">
             ${
-              item.summary
+              showSummary
                 ? `<div style="padding:11px 14px;border-radius:10px;background:var(--panel2);border-left:4px solid ${subStyle.fg};font-size:13px;line-height:1.6;">
                     <div style="font-size:11px;font-weight:800;color:${subStyle.fg};margin-bottom:3px;">EXECUTIVE SUMMARY</div>
                     ${esc(item.summary)}
@@ -1366,8 +1368,8 @@ function renderReader(item) {
         : ''
     }
 
-    <!-- AUTO-EXTRACTED PPTX / PDF ANALYSIS -->
-    ${renderAutoAnalysisView(item)}
+    <!-- AUTO-EXTRACTED PPTX / PDF ANALYSIS (disabled for Daily PDF so PDF displays directly) -->
+    ${isDailyPdf ? '' : renderAutoAnalysisView(item)}
 
     <!-- MARKDOWN BODY -->
     ${
@@ -1429,7 +1431,8 @@ function renderResearchTable(filtered, curItem) {
                           const subStyle = SUBCAT_STYLE[subLabel] || cm;
                           const isSel = it.id === curItem?.id;
                           const fmtTag = formatFileBadge(it);
-                          const hasAi = Boolean(it.analysis && !it.analysis.error);
+                          const isDailyPdfRow = it.category === 'DAILY' && String(it.file_type || '').toLowerCase() === 'pdf';
+                          const hasAi = !isDailyPdfRow && Boolean(it.analysis && !it.analysis.error);
                           return `<tr class="res-row" data-id="${esc(it.id)}"
                             style="cursor:pointer;border-bottom:1px solid var(--line);transition:background 0.1s;${isSel ? 'background:rgba(59,130,246,0.10);box-shadow:inset 3px 0 0 #3b82f6;' : ''}">
                             <td style="padding:11px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;font-weight:700;color:#3b82f6;white-space:nowrap;font-variant-numeric:tabular-nums;">${it.no || '—'}</td>
