@@ -185,13 +185,12 @@
   }
   verifyOwnerFromLocalDesk();
 
-  // Auto-bootstrap Team Sync Key seamlessly when opened on GitHub Pages from the owner's desk PC
+  // Auto-bootstrap & keep Team Sync Key fresh when opened on GitHub Pages from the owner's desk PC
   var bootstrapDone = false;
-  function autoBootstrapFromLocalDesk() {
-    if (isLocalServer || bootstrapDone) return Promise.resolve(false);
+  function autoBootstrapFromLocalDesk(force) {
+    if (isLocalServer || (bootstrapDone && !force)) return Promise.resolve(false);
     bootstrapDone = true;
     var cfg = loadCfg();
-    if (cfg.token) return Promise.resolve(true);
     try {
       var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
       var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 900) : null;
@@ -200,35 +199,37 @@
         signal: ctrl ? ctrl.signal : undefined
       }).then(function (r) {
         if (timer) clearTimeout(timer);
-        if (!r.ok) return false;
+        if (!r.ok) return Boolean(cfg.token);
         return r.json().then(function (j) {
           if (j && j.ok && j.sync_code) {
             var parsed = extractSyncKeyFromInput(j.sync_code);
-            if (parsed && parsed.token) {
+            if (parsed && parsed.token && String(parsed.token).trim() !== String(cfg.token || '').trim()) {
               saveCfg({
                 owner: parsed.owner || DEFAULT_CFG.owner,
                 repo: parsed.repo || DEFAULT_CFG.repo,
                 branch: parsed.branch || DEFAULT_CFG.branch,
                 path: parsed.path || DEFAULT_CFG.path,
                 token: String(parsed.token).trim(),
-                device_label: 'FITD Desk (GitHub)'
+                device_label: cfg.device_label || 'FITD Desk (GitHub)'
               });
               memFetchedAt = 0;
               resFetchedAt = 0;
+              lastErr = '';
+              resLastErr = '';
               return true;
             }
           }
-          return false;
+          return Boolean(cfg.token);
         });
       }).catch(function () {
         if (timer) clearTimeout(timer);
-        return false;
+        return Boolean(cfg.token);
       });
     } catch (e) {
-      return Promise.resolve(false);
+      return Promise.resolve(Boolean(cfg.token));
     }
   }
-  autoBootstrapFromLocalDesk();
+  autoBootstrapFromLocalDesk(false);
 
   function ghHeaders(token) {
     var h = {
