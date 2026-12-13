@@ -144,6 +144,16 @@
   }
 
   ingestSyncKeyFromLocation();
+  window.addEventListener('hashchange', function () {
+    if (String(location.href || '').indexOf('sync_key=') !== -1) {
+      ingestSyncKeyFromLocation();
+      memFetchedAt = 0;
+      resFetchedAt = 0;
+      lastErr = '';
+      resLastErr = '';
+      try { location.reload(); } catch (e) {}
+    }
+  });
 
   // Owner verification (only true on owner's own PC where localhost:8090 desk worker runs — NEVER granted by team sync_key)
   var ownerFlag = isLocalServer;
@@ -331,7 +341,10 @@
     }).then(function (resp) {
       return resp.json().catch(function () { return {}; }).then(function (j) {
         if (!resp.ok) {
-          var e = new Error((j && j.message) || ('GitHub PUT HTTP ' + resp.status));
+          var msgR = resp.status === 401
+            ? '저장된 인증 토큰이 구버전(만료)입니다. [● 팀 공유 · 초대 링크] → [연결 해제] 후 최신 초대 링크로 다시 연결해 주세요.'
+            : ((j && j.message) || ('GitHub PUT HTTP ' + resp.status));
+          var e = new Error(msgR);
           e.status = resp.status;
           throw e;
         }
@@ -571,7 +584,10 @@
     }).then(function (resp) {
       return resp.json().catch(function () { return {}; }).then(function (j) {
         if (!resp.ok) {
-          var e = new Error((j && j.message) || ('GitHub PUT HTTP ' + resp.status));
+          var msgR = resp.status === 401
+            ? '저장된 인증 토큰이 구버전(만료)입니다. [● 팀 공유 · 초대 링크] → [연결 해제] 후 최신 초대 링크로 다시 연결해 주세요.'
+            : ((j && j.message) || ('GitHub PUT HTTP ' + resp.status));
+          var e = new Error(msgR);
           e.status = resp.status;
           throw e;
         }
@@ -630,7 +646,10 @@
     }).then(function (resp) {
       return resp.json().catch(function () { return {}; }).then(function (j) {
         if (!resp.ok) {
-          throw new Error('파일 업로드 실패 (HTTP ' + resp.status + '): ' + ((j && j.message) || ''));
+          var msg401 = resp.status === 401
+            ? '저장된 인증 토큰이 구버전(만료)입니다. 우측 상단 [● 팀 공유 · 초대 링크] → [연결 해제] 후 최신 초대 링크 또는 새 토큰으로 다시 연결해 주세요.'
+            : ('파일 업로드 실패 (HTTP ' + resp.status + '): ' + ((j && j.message) || ''));
+          throw new Error(msg401);
         }
         var rawUrl =
           'https://raw.githubusercontent.com/' +
