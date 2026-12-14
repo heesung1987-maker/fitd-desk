@@ -388,7 +388,7 @@ function openTeamResearchSyncDialog(onConnectedCallback = null) {
     const syncCode = inviteInfo?.sync_code || '';
 
     if (st.isLocalServer) {
-      d.innerHTML = `<div style="max-width:640px;width:92vw;">
+      d.innerHTML = `<div style="width:100%;box-sizing:border-box;">
         <div class="eyebrow">TEAM CLOUD RESEARCH UPLOAD</div>
         <h2 style="margin:2px 0 8px;">팀원 PC 리서치 공유 업로드 초대 링크</h2>
         <p class="muted" style="font-size:12.5px;line-height:1.58;margin:0 0 12px;">
@@ -450,7 +450,7 @@ function openTeamResearchSyncDialog(onConnectedCallback = null) {
     // Cloud browser (GitHub Pages on teammate PC)
     const connected = Boolean(st.hasWriteKey);
     const browserInvite = connected && syncApi ? syncApi.buildShareInviteFromBrowser() : null;
-    d.innerHTML = `<form id="res-sync-connect-form" style="max-width:600px;width:92vw;">
+    d.innerHTML = `<form id="res-sync-connect-form" style="width:100%;box-sizing:border-box;">
       <div class="eyebrow">TEAM CLOUD RESEARCH UPLOAD</div>
       <h2 style="margin:2px 0 8px;">${connected ? '팀 공유 업로드 연결됨' : '팀 공유 리서치 업로드 연결'}</h2>
       ${
@@ -597,22 +597,37 @@ function openResearchModal(existingItem = null, presetKey = null) {
   const tagsStr = Array.isArray(init.tags) ? init.tags.join(', ') : (init.tags || '');
   const sc = init.scenarios || { hawkish: '', base: '', dovish: '' };
   const showEventDetailsOpen = init.category === 'PREVIEW' || init.category === 'REVIEW' || Boolean(init.consensus || init.house_view || sc.hawkish || sc.base || sc.dovish);
+  const showBodyOpen = Boolean(init.body_md) || Boolean(presetKey);
 
-  d.innerHTML = `<form id="res-upload-form" style="max-width:760px;width:93vw;">
-    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
-      <div>
-        <div class="eyebrow">FITD RESEARCH LIBRARY</div>
-        <h2 style="margin:2px 0 6px;">${isEdit ? '리서치 자료 수정' : '리서치 / 데일리 자료 업로드'}</h2>
+  d.innerHTML = `<form id="res-upload-form" style="width:100%;max-width:100%;box-sizing:border-box;">
+    <style>
+      #res-upload-form * { box-sizing: border-box; }
+      #res-upload-form label { margin: 0; font-size: 11.8px; font-weight: 700; color: var(--muted); }
+      #res-upload-form input[type="text"],
+      #res-upload-form input[type="date"],
+      #res-upload-form select,
+      #res-upload-form textarea { padding: 6px 9px; margin-top: 3px; font-size: 12.5px; }
+      #res-upload-form .dialog-actions { position: static; margin-top: 10px; padding: 6px 0 0; }
+    </style>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+      <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;">
+        <h2 style="margin:0;font-size:17px;">${isEdit ? '리서치 자료 수정' : '리서치 / 데일리 자료 업로드'}</h2>
+        ${
+          !isCloudReadOnly
+            ? `<span style="font-size:11px;font-weight:700;color:#0f766e;">● ${syncSt.isLocalServer ? '데스크 서버' : '팀 공유 클라우드'} 연결됨 (최대 ${syncSt.isLocalServer ? '40' : '25'}MB)</span>`
+            : ''
+        }
       </div>
       ${
         !isEdit
-          ? `<div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;">
-              <button type="button" class="btn quiet res-tpl-btn" data-tpl="DAILY_REPORT" style="padding:3px 8px;font-size:11px;">Daily 데일리</button>
-              <button type="button" class="btn quiet res-tpl-btn" data-tpl="FOMC_PREVIEW" style="padding:3px 8px;font-size:11px;">FOMC 프리뷰</button>
-              <button type="button" class="btn quiet res-tpl-btn" data-tpl="CPI_PREVIEW" style="padding:3px 8px;font-size:11px;">CPI 프리뷰</button>
-              <button type="button" class="btn quiet res-tpl-btn" data-tpl="NFP_PREVIEW" style="padding:3px 8px;font-size:11px;">NFP 프리뷰</button>
-              <button type="button" class="btn quiet res-tpl-btn" data-tpl="EVENT_REVIEW" style="padding:3px 8px;font-size:11px;">이벤트 리뷰</button>
-              <button type="button" class="btn quiet res-tpl-btn" data-tpl="OUTLOOK_NEW" style="padding:3px 8px;font-size:11px;">전망</button>
+          ? `<div style="display:flex;gap:4px;flex-wrap:wrap;">
+              <button type="button" class="btn quiet res-tpl-btn" data-tpl="DAILY_REPORT" style="padding:2px 7px;font-size:11px;">Daily</button>
+              <button type="button" class="btn quiet res-tpl-btn" data-tpl="FOMC_PREVIEW" style="padding:2px 7px;font-size:11px;">FOMC</button>
+              <button type="button" class="btn quiet res-tpl-btn" data-tpl="CPI_PREVIEW" style="padding:2px 7px;font-size:11px;">CPI</button>
+              <button type="button" class="btn quiet res-tpl-btn" data-tpl="NFP_PREVIEW" style="padding:2px 7px;font-size:11px;">NFP</button>
+              <button type="button" class="btn quiet res-tpl-btn" data-tpl="EVENT_REVIEW" style="padding:2px 7px;font-size:11px;">리뷰</button>
+              <button type="button" class="btn quiet res-tpl-btn" data-tpl="OUTLOOK_NEW" style="padding:2px 7px;font-size:11px;">전망</button>
             </div>`
           : ''
       }
@@ -620,33 +635,32 @@ function openResearchModal(existingItem = null, presetKey = null) {
 
     ${
       isCloudReadOnly
-        ? `<div style="padding:9px 12px;border-radius:9px;background:rgba(217,119,6,0.11);border:1px solid rgba(217,119,6,0.36);margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;">
-            <span style="color:#b45309;"><b>팀 공유 미연결 상태:</b> 지금 올리면 내 브라우저에만 임시 저장됩니다. <b>팀 초대 키</b>를 한 번 연결하면 팀원 전체에게 즉시 공유됩니다.</span>
-            <button type="button" id="res-modal-connect" class="btn primary" style="padding:4px 10px;font-size:11.5px;margin:0;">팀 공유 연결</button>
+        ? `<div style="padding:7px 10px;border-radius:8px;background:rgba(217,119,6,0.11);border:1px solid rgba(217,119,6,0.36);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px;">
+            <span style="color:#b45309;"><b>팀 공유 미연결:</b> 초대 키를 1회 연결하면 팀원 전체에 즉시 공유됩니다.</span>
+            <button type="button" id="res-modal-connect" class="btn primary" style="padding:3px 9px;font-size:11px;margin:0;">팀 공유 연결</button>
           </div>`
-        : `<div style="padding:7px 11px;border-radius:8px;background:rgba(13,148,136,0.08);border:1px solid rgba(13,148,136,0.30);margin-bottom:10px;font-size:11.8px;color:#0f766e;">
-            <b>● ${syncSt.isLocalServer ? '메인 데스크 서버 연결됨' : '팀 공유 클라우드 업로드 연결됨'}</b> — 등록 즉시 전 팀원 PC의 대시보드에 실시간 반영됩니다. (최대 ${syncSt.isLocalServer ? '40' : '25'}MB · PDF/PPTX/MD/HTML/이미지)
-          </div>`
+        : ''
     }
 
-    <!-- FILE DROP ZONE -->
-    <div id="res-dropzone" style="border:1.5px dashed var(--line);border-radius:10px;padding:12px 14px;background:var(--panel2);margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;cursor:pointer;">
-      <div style="font-size:12px;flex:1;min-width:220px;">
-        <b id="res-file-label">${existingItem?.file_name ? `현재 첨부: ${esc(existingItem.file_name)} (새 파일 선택 시 교체)` : '파일을 드래그하거나 클릭하여 첨부 (PDF · PPTX · MD · HTML · 이미지)'}</b>
-        <div id="res-file-sub" class="muted" style="font-size:11px;margin-top:2px;">파일을 올리면 제목이 자동 입력되며, MD/TXT는 본문으로 자동 변환됩니다.</div>
+    <!-- COMPACT FILE DROP ZONE -->
+    <div id="res-dropzone" style="border:1.5px dashed var(--line);border-radius:9px;padding:9px 12px;background:var(--panel2);margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;">
+      <div style="font-size:12px;flex:1;min-width:0;">
+        <div id="res-file-label" style="font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${existingItem?.file_name ? `현재 첨부: ${esc(existingItem.file_name)} (새 파일 선택 시 교체)` : '파일 드래그 또는 클릭하여 첨부 (PDF · PPTX · MD · HTML · 이미지)'}</div>
+        <div id="res-file-sub" class="muted" style="font-size:10.8px;margin-top:1px;">파일 첨부 시 제목 자동 입력 · 등록 즉시 전 팀원 실시간 반영</div>
       </div>
-      <button type="button" id="res-pick-btn" class="btn primary" style="padding:5px 11px;font-size:11.5px;margin:0;">파일 선택</button>
+      <button type="button" id="res-pick-btn" class="btn primary" style="padding:5px 11px;font-size:11.5px;margin:0;flex-shrink:0;">파일 선택</button>
       <input id="res-file-input" type="file" accept=".pdf,.pptx,.ppt,.md,.markdown,.html,.htm,.txt,.png,.jpg,.jpeg,.webp,.docx,.xlsx" style="display:none;">
     </div>
 
-    <div class="form-grid" style="grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;">
+    <!-- ROW 1: 4 METADATA COLUMNS -->
+    <div style="display:grid;grid-template-columns:1fr 0.95fr 1.15fr 1.1fr;gap:8px;">
       <label>구분 (탭)
         <select id="res-cat">
           <option value="DAILY" ${init.category === 'DAILY' ? 'selected' : ''}>Daily (데일리)</option>
           <option value="PREVIEW" ${init.category === 'PREVIEW' ? 'selected' : ''}>Preview (프리뷰)</option>
           <option value="REVIEW" ${init.category === 'REVIEW' ? 'selected' : ''}>Review (리뷰)</option>
           <option value="OUTLOOK" ${init.category === 'OUTLOOK' ? 'selected' : ''}>Outlook (전망)</option>
-          <option value="NOTE" ${init.category === 'NOTE' ? 'selected' : ''}>Note (메모·스페셜)</option>
+          <option value="NOTE" ${init.category === 'NOTE' ? 'selected' : ''}>Note (메모)</option>
         </select>
       </label>
       <label>Category (배지)
@@ -655,7 +669,7 @@ function openResearchModal(existingItem = null, presetKey = null) {
         </select>
       </label>
       <label>House (하우스·출처)
-        <input id="res-house" type="text" list="res-house-list" value="${esc(init.house || init.author || 'FITD Desk')}" placeholder="예: Morgan Stanley, FITD Desk">
+        <input id="res-house" type="text" list="res-house-list" value="${esc(init.house || init.author || 'FITD Desk')}" placeholder="Morgan Stanley, FITD Desk">
         <datalist id="res-house-list">
           ${HOUSE_SUGGESTIONS.map((h) => `<option value="${esc(h)}"></option>`).join('')}
         </datalist>
@@ -663,27 +677,37 @@ function openResearchModal(existingItem = null, presetKey = null) {
       <label>Published (발행일)
         <input id="res-date" type="date" value="${esc(init.date || todayKst())}" required>
       </label>
-      <label>업로더 / 작성자
-        <input id="res-author" type="text" value="${esc(init.author || savedAuth || 'FITD Desk')}" placeholder="팀원명 또는 FITD Desk">
-      </label>
     </div>
 
-    <div style="margin-top:10px;display:grid;grid-template-columns:2.2fr 1fr;gap:10px;">
+    <!-- ROW 2: TITLE + TAGS + AUTHOR -->
+    <div style="margin-top:8px;display:grid;grid-template-columns:2fr 1fr 0.9fr;gap:8px;">
       <label>Title (리포트 제목) *
-        <input id="res-title" type="text" value="${esc(init.title || '')}" placeholder="예: Global Macro Commentary / Dec 2026 FOMC Postmortem" required>
+        <input id="res-title" type="text" value="${esc(init.title || '')}" placeholder="예: Global Macro Commentary / signal daily" required>
       </label>
       <label>태그 (쉼표 구분)
-        <input id="res-tags" type="text" value="${esc(tagsStr)}" placeholder="예: UST, FOMC, Daily">
+        <input id="res-tags" type="text" value="${esc(tagsStr)}" placeholder="UST, FOMC, Daily">
+      </label>
+      <label>업로더 / 작성자
+        <input id="res-author" type="text" value="${esc(init.author || savedAuth || 'FITD Desk')}" placeholder="FITD Desk">
       </label>
     </div>
 
-    <label style="display:block;margin-top:10px;">핵심 요약 (선택 · 상단 브리프 박스에 표시)
-      <textarea id="res-summary" rows="2" placeholder="핵심 내용 1~2줄 요약 (비워두어도 됩니다)">${esc(init.summary || '')}</textarea>
-    </label>
+    <!-- ROW 3: COMPACT 1-LINE SUMMARY -->
+    <div style="margin-top:8px;">
+      <label>핵심 요약 (선택 · 비워두어도 됩니다)
+        <input id="res-summary" type="text" value="${esc(init.summary || '')}" placeholder="핵심 내용 1줄 요약 (PDF만 올릴 경우 비워두세요)">
+      </label>
+    </div>
 
-    <details ${showEventDetailsOpen ? 'open' : ''} style="margin-top:10px;border:1px solid var(--line);border-radius:9px;padding:8px 11px;background:var(--panel2);">
-      <summary style="cursor:pointer;font-size:12px;font-weight:800;color:var(--ink);">이벤트 프리뷰 · 리뷰 상세 항목 (컨센서스 · 당사뷰 · 시나리오 · 스탠스)</summary>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-top:10px;">
+    <!-- COLLAPSIBLE DETAILS: MARKDOWN BODY & PREVIEW/REVIEW SCENARIOS -->
+    <details id="res-body-details" ${showBodyOpen ? 'open' : ''} style="margin-top:8px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--panel2);">
+      <summary style="cursor:pointer;font-size:11.8px;font-weight:700;color:var(--ink);">본문 / Markdown 노트 작성 (선택 · PDF/HTML 파일만 올릴 경우 생략)</summary>
+      <textarea id="res-body" rows="4" style="font-family:monospace;font-size:12px;margin-top:6px;" placeholder="## 핵심 내용&#10;- 불릿 포인트&#10;**강조 텍스트**">${esc(init.body_md || '')}</textarea>
+    </details>
+
+    <details id="res-ev-details" ${showEventDetailsOpen ? 'open' : ''} style="margin-top:6px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--panel2);">
+      <summary style="cursor:pointer;font-size:11.8px;font-weight:700;color:var(--ink);">이벤트 프리뷰 · 리뷰 상세 항목 (컨센서스 · 당사뷰 · 시나리오 · 스탠스)</summary>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px;">
         <label>이벤트 / 테마
           <select id="res-ev">
             ${['DAILY', 'FOMC', 'CPI', 'NFP', 'PCE', 'ECB', 'BOJ', 'BOK', 'GDP', 'OUTLOOK', 'ETC']
@@ -704,7 +728,7 @@ function openResearchModal(existingItem = null, presetKey = null) {
           <input id="res-evdate" type="date" value="${esc(init.event_date || '')}">
         </label>
       </div>
-      <div style="margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <div style="margin-top:6px;display:grid;grid-template-columns:1fr 1fr;gap:8px;">
         <label>시장 컨센서스 / 기준치
           <input id="res-cons" type="text" value="${esc(init.consensus || '')}" placeholder="예: Core CPI +0.3% MoM">
         </label>
@@ -712,31 +736,28 @@ function openResearchModal(existingItem = null, presetKey = null) {
           <input id="res-view" type="text" value="${esc(init.house_view || '')}" placeholder="예: 주거비 둔화 지연 → 소폭 상방">
         </label>
       </div>
-      <div style="margin-top:8px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
-        <label style="font-size:11.5px;color:#b91c1c;">매파 서프라이즈
+      <div style="margin-top:6px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+        <label style="color:#b91c1c;">매파 서프라이즈
           <textarea id="res-sc-hawk" rows="2">${esc(sc.hawkish || '')}</textarea>
         </label>
-        <label style="font-size:11.5px;color:#1d4ed8;">컨센서스 부합 (Base)
+        <label style="color:#1d4ed8;">컨센서스 부합 (Base)
           <textarea id="res-sc-base" rows="2">${esc(sc.base || '')}</textarea>
         </label>
-        <label style="font-size:11.5px;color:#0f766e;">비둘기 서프라이즈
+        <label style="color:#0f766e;">비둘기 서프라이즈
           <textarea id="res-sc-dove" rows="2">${esc(sc.dovish || '')}</textarea>
         </label>
       </div>
     </details>
 
-    <label style="display:block;margin-top:10px;">본문 / Markdown 노트 (PDF·PPTX·HTML 파일만 올릴 경우 비워도 됩니다)
-      <textarea id="res-body" rows="5" style="font-family:monospace;font-size:12px;" placeholder="## 핵심 내용&#10;- 불릿 포인트&#10;**강조 텍스트**">${esc(init.body_md || '')}</textarea>
-    </label>
-
-    <label style="display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;font-weight:700;cursor:pointer;">
-      <input id="res-pin" type="checkbox" ${init.pinned ? 'checked' : ''}> ★ 중요 표시 (즐겨찾기)
-    </label>
-
     <div id="res-form-err" class="form-error" hidden style="margin-top:8px;"></div>
-    <div class="dialog-actions" style="margin-top:14px;">
-      <button type="button" id="res-cancel" class="btn">취소</button>
-      <button type="submit" id="res-submit" class="btn primary">${isEdit ? '수정 저장' : '리서치 등록 및 팀 공유'}</button>
+    <div class="dialog-actions" style="justify-content:space-between;align-items:center;">
+      <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--ink);cursor:pointer;">
+        <input id="res-pin" type="checkbox" style="width:auto;margin:0;" ${init.pinned ? 'checked' : ''}> ★ 중요 표시 (즐겨찾기)
+      </label>
+      <div style="display:flex;gap:8px;">
+        <button type="button" id="res-cancel" class="btn">취소</button>
+        <button type="submit" id="res-submit" class="btn primary">${isEdit ? '수정 저장' : '리서치 등록 및 팀 공유'}</button>
+      </div>
     </div>
   </form>`;
 
@@ -851,6 +872,8 @@ function openResearchModal(existingItem = null, presetKey = null) {
       $('#res-sc-base').value = t.scenarios.base;
       $('#res-sc-dove').value = t.scenarios.dovish;
       $('#res-body').value = t.body_md;
+      if (t.body_md && $('#res-body-details')) $('#res-body-details').open = true;
+      if ((t.category === 'PREVIEW' || t.category === 'REVIEW') && $('#res-ev-details')) $('#res-ev-details').open = true;
     };
   });
 
@@ -933,7 +956,7 @@ function openResearchModal(existingItem = null, presetKey = null) {
 function openChartLightbox(url, caption) {
   const d = $('#position-dialog');
   if (!d) return;
-  d.innerHTML = `<div style="max-width:960px;width:92vw;">
+  d.innerHTML = `<div style="width:100%;box-sizing:border-box;">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;">
       <b style="font-size:14px;">${esc(caption || '차트 확대 보기')}</b>
       <div style="display:flex;gap:6px;">
