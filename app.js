@@ -851,9 +851,12 @@ function renderTable() {
                 }</div>
                     <div class="pair-sub">${esc(r.asset_class)} · ${
                   r.asset_class === 'Rates'
-                    ? r.direction_sign > 0
-                      ? 'Leg1 채권 SHORT(금리↑) · Leg2 채권 LONG(금리↓)'
-                      : 'Leg1 채권 LONG(금리↓) · Leg2 채권 SHORT(금리↑)'
+                    ? (() => {
+                        const bSign = Number(r.lag_beta) < 0 ? -1 : 1;
+                        const s1 = -r.direction_sign > 0 ? '채권 LONG(금리↓)' : '채권 SHORT(금리↑)';
+                        const s2 = (r.direction_sign * bSign) > 0 ? '채권 LONG(금리↓)' : '채권 SHORT(금리↑)';
+                        return `Leg1 ${s1} · Leg2 ${s2}`;
+                      })()
                     : `${r.direction_sign > 0 ? 'LONG' : 'SHORT'} residual`
                 }</div>
                   </td>
@@ -1119,7 +1122,8 @@ function renderDetail() {
           let dispAct = rawAct;
           if (r.asset_class === 'Rates' && r.direction_sign) {
             const legName = rawAct.replace(/\s+(LONG|SHORT)$/i, '').trim() || (idx === 0 ? r.leg1 : r.leg2);
-            const bondSide = idx === 0 ? -r.direction_sign : r.direction_sign;
+            const bSign = Number(r.lag_beta) < 0 ? -1 : 1;
+            const bondSide = idx === 0 ? -r.direction_sign : (r.direction_sign * bSign);
             dispAct = bondSide > 0
               ? `${legName} 채권 LONG (금리 하락)`
               : `${legName} 채권 SHORT (금리 상승)`;
