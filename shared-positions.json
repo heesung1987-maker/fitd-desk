@@ -1,13 +1,13 @@
 {
   "version": 1,
-  "updated_at": "2026-12-17T00:52:28.566Z",
+  "updated_at": "2026-12-18T00:54:53.803Z",
   "updated_by": "cloud-browser",
   "positions": [
     {
       "id": "pos_ac5dd6db",
       "schema_version": 2,
-      "revision": 12,
-      "updated_at": "2026-12-17T00:52:28.566Z",
+      "revision": 13,
+      "updated_at": "2026-12-18T00:54:53.803Z",
       "pair_id": "EUREX_RX",
       "name": "DE10Y (RXH27 국채선물)",
       "asset_class": "Rates",
@@ -22,7 +22,7 @@
       "side2": 0,
       "signal_date": "2026-11-18",
       "entry_date": "2026-12-07",
-      "status": "OPEN",
+      "status": "CLOSED",
       "monitor": "HOLD",
       "monitor_flags": [
         {
@@ -32,9 +32,9 @@
       ],
       "leg1_size": 1840,
       "leg2_size": 0,
-      "current_leg1_size": 460,
+      "current_leg1_size": 0,
       "current_leg2_size": 0,
-      "remaining_fraction": 0.25,
+      "remaining_fraction": 0,
       "entry_quote1": 3.227,
       "entry_quote2": null,
       "average_entry_quote1": 3.227,
@@ -60,7 +60,7 @@
           "leg2_size": 0,
           "contracts": 16,
           "entry_futures_px": 123.31,
-          "remaining_fraction": 0.25,
+          "remaining_fraction": 0,
           "unrealized_pnl": 0,
           "entry_y": 322.7,
           "entry_x": 0
@@ -158,7 +158,7 @@
       "momentum_meta": {
         "core_id": "RX",
         "contract": "RXH27",
-        "contracts": 4,
+        "contracts": 0,
         "initial_contracts": 16,
         "peak_contracts": 16,
         "entry_futures_px": 123.31,
@@ -228,7 +228,8 @@
         "exit_quote1": 3.1430000000000002,
         "stop_quote1": 3.175,
         "flags": []
-      }
+      },
+      "exit_date": "2026-12-18"
     },
     {
       "id": "pos_22d7cb40",
