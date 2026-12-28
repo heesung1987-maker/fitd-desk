@@ -269,7 +269,7 @@ function renderBondSignalSvg(cid, rows) {
 function renderRatesSection(tm, bookMap = {}) {
   const dates = tm.dates || [];
   const ratesMap = tm.rates || {};
-  const cids = ['TU', 'FV', 'UXY', 'DU', 'RX'].filter((c) => ratesMap[c]);
+  const cids = ['TU', 'FV', 'UXY', 'DU', 'OE', 'RX'].filter((c) => ratesMap[c]);
   if (!cids.length) return '';
   if (!ratesMap[selectedBond]) selectedBond = cids[0];
 
@@ -327,7 +327,7 @@ function renderRatesSection(tm, bookMap = {}) {
   return `<div class="panel" style="margin-bottom:14px;">
     <div class="panel-head">
       <div>
-        <h2 style="margin:0;">① A2 국채 5종목 추세 · 시그널 모니터 (TU · FV · UXY · DU · RX)</h2>
+        <h2 style="margin:0;">① A2 국채 6종목 추세 · 시그널 모니터 (TU · FV · UXY · DU · OE · RX)</h2>
         <small>종목 카드를 클릭하면 롤조정 선물가 · MA20/60 · 진입가 · 8σ 손절선 · A2 추세(75%)+롤캐리(25%) 시그널 추이를 기간별로 확인합니다.</small>
       </div>
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
@@ -727,7 +727,7 @@ export function renderTrendsMonitorView(data, s, scaleMul, stateObj = null) {
   }
 
   // Extract actual #book open Rates entry prices per core_id so they can be overlaid on the 5 bond charts
-  const leg2cid = { CME_ZT: 'TU', CME_ZF: 'FV', CME_ZN: 'UXY', EUREX_DU: 'DU', EUREX_RX: 'RX' };
+  const leg2cid = { CME_ZT: 'TU', CME_ZF: 'FV', CME_ZN: 'UXY', EUREX_DU: 'DU', EUREX_OE: 'OE', EUREX_RX: 'RX' };
   const bookMap = {};
   const srcPos = Array.isArray(stateObj?.positions) && stateObj.positions.length
     ? stateObj.positions
@@ -750,7 +750,7 @@ export function renderTrendsMonitorView(data, s, scaleMul, stateObj = null) {
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
       <div class="segmented" role="group" aria-label="추세 섹션 보기 선택">
         <button type="button" data-trend-scope="ALL" class="${viewScope === 'ALL' ? 'on' : ''}">전체 보기 (국채 + FX4)</button>
-        <button type="button" data-trend-scope="RATES" class="${viewScope === 'RATES' ? 'on' : ''}">① 국채 5종목 추세</button>
+        <button type="button" data-trend-scope="RATES" class="${viewScope === 'RATES' ? 'on' : ''}">① 국채 6종목 추세</button>
         <button type="button" data-trend-scope="FX" class="${viewScope === 'FX' ? 'on' : ''}">② FX4 페어 Z-Score</button>
       </div>
       <span class="muted" style="font-size:11.5px;">최근 1년(${tm.dates.length}영업일 · ${esc(tm.dates[0])} ~ ${esc(tm.dates.at(-1))})${tm.live_appended ? ' · BBG 실시간 점 반영' : ''}</span>

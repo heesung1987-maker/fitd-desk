@@ -1,6 +1,6 @@
 import { getChartTheme } from './chart-utils.js?v=16';
-import { renderPositionAnalyticsView, bindPositionAnalyticsEvents } from './position-analytics.js?v=8';
-import { renderTrendsMonitorView, bindTrendsMonitorEvents } from './momentum-trends.js?v=3';
+import { renderPositionAnalyticsView, bindPositionAnalyticsEvents } from './position-analytics.js?v=9';
+import { renderTrendsMonitorView, bindTrendsMonitorEvents } from './momentum-trends.js?v=4';
 
 let ctx = null;
 let a4Data = null;
@@ -97,6 +97,7 @@ const LEG1_TO_FUT = {
   CME_ZF: 'FV', UST5: 'FV', USD5Y: 'FV', US5Y: 'FV', FV: 'FV',
   CME_ZN: 'UXY', UST10: 'UXY', USD10Y: 'UXY', US10Y: 'UXY', UXY: 'UXY', TY: 'UXY',
   EUREX_DU: 'DU', BUND2: 'DU', DE2Y: 'DU', DU: 'DU',
+  EUREX_OE: 'OE', BUND5: 'OE', DE5Y: 'OE', OE: 'OE',
   EUREX_RX: 'RX', BUND10: 'RX', DE10Y: 'RX', RX: 'RX',
 };
 
@@ -113,8 +114,8 @@ const LEG_TO_CCY = {
   CME_KRW: 'KRW',
 };
 
-const FUT_PV_USD = { TU: 2000, FV: 1000, UXY: 1000, DU: 1080, RX: 1080 };
-const FUT_DV01_DEF = { TU: 38, FV: 46, UXY: 88, DU: 21, RX: 115 };
+const FUT_PV_USD = { TU: 2000, FV: 1000, UXY: 1000, DU: 1080, OE: 1080, RX: 1080 };
+const FUT_DV01_DEF = { TU: 38, FV: 46, UXY: 88, DU: 21, OE: 60, RX: 115 };
 
 function getLiveKrwRate(lo) {
   const v = Number(lo?.live_usdkrw || lo?.fx_quotes?.KRW?.live_spot || 1350);
@@ -127,7 +128,7 @@ function getLiveEurUsd(lo) {
 
 function reconcileFromLiveState(statePositions, lo) {
   const futActual = {};
-  ['TU', 'FV', 'UXY', 'DU', 'RX'].forEach((c) => {
+  ['TU', 'FV', 'UXY', 'DU', 'OE', 'RX'].forEach((c) => {
     futActual[c] = { cid: c, actual_ct: 0, actual_dv01: 0, unrealized_usd: 0, pos_ids: [] };
   });
   const fxActual = {};
@@ -157,7 +158,7 @@ function reconcileFromLiveState(statePositions, lo) {
     if (cls === 'Rates' && cid1 && lo?.fut_quotes?.[cid1]) {
       const fq = lo.fut_quotes[cid1];
       const dvPerC = Number(fq.dv01_ct || FUT_DV01_DEF[cid1] || mmeta?.dv01_per_contract_usd || 40);
-      const pvUsd = Number(fq.pv_usd || (cid1 === 'DU' || cid1 === 'RX' ? 1000 * eurRate : FUT_PV_USD[cid1]) || 1000);
+      const pvUsd = Number(fq.pv_usd || (cid1 === 'DU' || cid1 === 'OE' || cid1 === 'RX' ? 1000 * eurRate : FUT_PV_USD[cid1]) || 1000);
       const ct = Number(mmeta?.contracts || Math.max(1, Math.round((pnlCcy === 'KRW' ? s1 / krwRate : s1) / dvPerC)));
       const rawEp = Number(mmeta?.entry_futures_px ?? p._orig_payload?.entry_futures_px ?? 0);
       const isSynth100 = rawEp === 100 && !(p._orig_payload && Number(p._orig_payload.entry_futures_px) === 100);
@@ -189,14 +190,16 @@ function reconcileFromLiveState(statePositions, lo) {
       const c2 = p.leg2 ? LEG_TO_CCY[p.leg2] : null;
       let fxPnl = 0;
       let hasQuote = false;
-      if (c1 && lo?.fx_quotes?.[c1] && Number(p.entry_quote1) > 0) {
+      const eq1Fx = Number(p.average_entry_quote1 ?? p.entry_quote1 ?? 0);
+      const eq2Fx = Number(p.average_entry_quote2 ?? p.entry_quote2 ?? 0);
+      if (c1 && lo?.fx_quotes?.[c1] && eq1Fx > 0) {
         const u1Now = toUsdUnit(c1, lo.fx_quotes[c1].fitd_quote || lo.fx_quotes[c1].live_spot);
-        const u1Ent = toUsdUnit(c1, p.entry_quote1);
+        const u1Ent = toUsdUnit(c1, eq1Fx);
         if (u1Now && u1Ent) { fxPnl += side1 * s1 * Math.log(u1Now / u1Ent); hasQuote = true; }
       }
-      if (c2 && lo?.fx_quotes?.[c2] && Number(p.entry_quote2) > 0) {
+      if (c2 && lo?.fx_quotes?.[c2] && eq2Fx > 0) {
         const u2Now = toUsdUnit(c2, lo.fx_quotes[c2].fitd_quote || lo.fx_quotes[c2].live_spot);
-        const u2Ent = toUsdUnit(c2, p.entry_quote2);
+        const u2Ent = toUsdUnit(c2, eq2Fx);
         if (u2Now && u2Ent) { fxPnl += side2 * s2 * Math.log(u2Now / u2Ent); hasQuote = true; }
       }
       if (hasQuote) pnlUsd = fxPnl;
@@ -713,7 +716,7 @@ function openFuturesOrderDialog(cid, suggestedSignedCt, engineTag = '2E-E1') {
       const side1 = Number($('#f-side').value);
       const eurNow = getLiveEurUsd(lo);
       const ptVal = cid === 'TU' ? 2000 : 1000;
-      const fxRate = cid === 'DU' || cid === 'RX' ? eurNow : 1.0;
+      const fxRate = cid === 'DU' || cid === 'OE' || cid === 'RX' ? eurNow : 1.0;
       const res = await ctx.api('/api/positions', {
         action: 'manual_open',
         shape: 'SINGLE',
@@ -1028,7 +1031,7 @@ function openRollFuturesDialog(pos) {
   const oldCt = Math.max(1, Math.round(pos.contracts || 1));
   const oldEp = Number(pos.entry_futures_px || fq?.live_px || 100);
   const newDefContract = fq?.contract || (cid ? cid + 'H27' : '');
-  const pvUsd = Number(fq?.pv_usd || (cid === 'DU' || cid === 'RX' ? 1000 * getLiveEurUsd(lo) : FUT_PV_USD[cid]) || 1000);
+  const pvUsd = Number(fq?.pv_usd || (cid === 'DU' || cid === 'OE' || cid === 'RX' ? 1000 * getLiveEurUsd(lo) : FUT_PV_USD[cid]) || 1000);
 
   const form = openDialogShell(
     'FUTURES QUARTERLY ROLLOVER',
@@ -1449,8 +1452,8 @@ function renderCockpit(data, s, scaleMul) {
       <div class="panel">
         <div class="panel-head">
           <div>
-            <h2 style="margin:0;">국채선물 실행 주문표 (${is2E ? 'A2 E1 5종목 HRP+롤캐리25%' : 'A2 E1 + E2 네팅'})</h2>
-            <small>5종목(TU·FV·UXY·DU·RX) 월간 HRP 분산 · 10% 신호/포지션 버퍼 · ±15% 집행 데드밴드</small>
+            <h2 style="margin:0;">국채선물 실행 주문표 (${is2E ? 'A2 E1 6종목 HRP+롤캐리25%' : 'A2 E1 + E2 네팅'})</h2>
+            <small>6종목(TU·FV·UXY·DU·OE·RX) 월간 HRP 분산 · 10% 신호/포지션 버퍼 · ±15% 집행 데드밴드</small>
           </div>
           <span style="font-size:11.5px;font-weight:700;color:var(--muted);">총 |DV01| $${fmtNum(targetAbsDv01, 0)}</span>
         </div>
@@ -1555,7 +1558,7 @@ function renderCockpit(data, s, scaleMul) {
       <div class="panel">
         <div class="panel-head">
           <div>
-            <h2 style="margin:0;">엔진 ① A2 국채 5종목 HRP + 롤캐리 25% (${is2E ? '50%' : '30%'} · 실효 ${fmtNum(eff1, 2)}x)</h2>
+            <h2 style="margin:0;">엔진 ① A2 국채 6종목 HRP + 롤캐리 25% (${is2E ? '50%' : '30%'} · 실효 ${fmtNum(eff1, 2)}x)</h2>
             <small>추세(75%) + 근월−차근월 롤캐리(25%) · 월간 HRP 자동 분산 · 10% 무거래 버퍼</small>
           </div>
         </div>
@@ -2109,7 +2112,7 @@ function renderPerfView(data, s) {
           </table>
         </div>
         ${(data.attribution?.e1_instruments || []).length ? `
-        <div class="panel-head" style="border-top:1px solid var(--line);margin-top:6px;"><h3 style="margin:0;font-size:13px;">A2 국채 5종목별 귀속 (11.1년 실선물)</h3></div>
+        <div class="panel-head" style="border-top:1px solid var(--line);margin-top:6px;"><h3 style="margin:0;font-size:13px;">A2 국채 6종목별 귀속 (11.1년 실선물)</h3></div>
         <div class="table-scroll">
           <table class="wide-table" style="font-size:11.5px;">
             <thead><tr><th>종목</th><th class="number">평균 HRP</th><th class="number">11Y 손익 (1x)</th><th class="number">11Y SR</th><th class="number">방향 전환</th><th class="number">PF</th></tr></thead>
@@ -2142,9 +2145,9 @@ function renderRulesView(data) {
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;padding:14px;">
         <div style="border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--panel2);">
-          <div style="font-weight:900;font-size:13.5px;margin-bottom:6px;">엔진 ① A2 US/DE 국채 5종목 HRP + 롤캐리 25% (50%)</div>
+          <div style="font-weight:900;font-size:13.5px;margin-bottom:6px;">엔진 ① A2 US/DE 국채 6종목 HRP + 롤캐리 25% (50%)</div>
           <ul style="margin:0;padding-left:16px;font-size:12px;line-height:1.7;color:var(--muted);">
-            <li><b>유니버스</b>: TU, FV, UXY, DU, RX (독일 5Y OE 제외 · 5개 전 만기에 자동 분산 투자)</li>
+            <li><b>유니버스</b>: TU, FV, UXY (미국 3종) + DU, OE, RX (독일 3종) — 6개 전 만기 대칭 자동 분산 투자</li>
             <li><b>복합 신호 (75:25 고정)</b>: 6주기 다중 추세 EWMA(반감기 5 vs 21~126일, 과열감쇠) <b>75%</b> + 근월−차근월 선물 롤 캐리(21D 평활, 0중심 tanh) <b>25%</b></li>
             <li><b>비중 & 버퍼</b>: 매월 1회 126D 축소 상관행렬 기반 <b>HRP(계층적 리스크 패리티)</b> 자동 분산 · 신호 0.10 밴드 & 10% 무거래 버퍼 · 국가 40%/전체 65% 위험 상한</li>
             <li><b>역할</b>: 추세장(핸들 75%) 수익 + 횡보장 롤 이자 방어(무게추 25%)로 26년 장기 효율 및 2× 비용 내구성 극대화</li>

@@ -95,6 +95,7 @@ const LEG1_TO_FUT = {
   CME_ZF: 'FV', UST5: 'FV', USD5Y: 'FV', US5Y: 'FV', FV: 'FV',
   CME_ZN: 'UXY', UST10: 'UXY', USD10Y: 'UXY', US10Y: 'UXY', UXY: 'UXY', TY: 'UXY',
   EUREX_DU: 'DU', BUND2: 'DU', DE2Y: 'DU', DU: 'DU',
+  EUREX_OE: 'OE', BUND5: 'OE', DE5Y: 'OE', OE: 'OE',
   EUREX_RX: 'RX', BUND10: 'RX', DE10Y: 'RX', RX: 'RX',
 };
 const LEG_TO_CCY = {
@@ -102,8 +103,8 @@ const LEG_TO_CCY = {
   CME_6J: 'JPY', MOM_CHF: 'CHF', CME_6L: 'BRL', CME_6M: 'MXN', CME_KRW: 'KRW',
 };
 const CCY_TO_LEG = Object.fromEntries(Object.entries(LEG_TO_CCY).map(([k, v]) => [v, k]));
-const FUT_PV_USD = { TU: 2000, FV: 1000, UXY: 1000, DU: 1080, RX: 1080 };
-const FUT_DV01_DEF = { TU: 38, FV: 46, UXY: 88, DU: 21, RX: 115 };
+const FUT_PV_USD = { TU: 2000, FV: 1000, UXY: 1000, DU: 1080, OE: 1080, RX: 1080 };
+const FUT_DV01_DEF = { TU: 38, FV: 46, UXY: 88, DU: 21, OE: 60, RX: 115 };
 let _liveKrwRate = 1350.0;
 const INVERSE_USD_CCYS = new Set(['JPY', 'CAD', 'CHF', 'MXN', 'BRL', 'KRW']);
 
@@ -369,7 +370,7 @@ function buildUnifiedBook(stateObj, a4Data, ledgerObj) {
     const totalUsd = realUsd + unrealUsd;
     const mfe = Math.max(Number(prev.mfe_usd || 0), totalUsd);
     const mae = Math.min(Number(prev.mae_usd || 0), totalUsd);
-    const exDt = p.exit_date || prev.exit_date || '';
+    const exDt = p.exit_date || prev.exit_date || (p.status === 'CLOSED' ? String(p.closed_at || p.updated_at || '').slice(0, 10) : '');
     const hd = calcDaysBetween(entDt, p.status === 'CLOSED' ? (exDt || todayStr) : todayStr);
 
     let diag = { label: '정상 보유', tone: 'green', detail: '리스크 범위 내 정상 운용' };
@@ -544,8 +545,11 @@ function buildUnifiedBook(stateObj, a4Data, ledgerObj) {
   const markTradeOnCloseDate = (t, dt) => {
     const ent = String(t.entry_date || '').slice(0, 10);
     if (!ent || ent > dt) return { real: 0, unreal: 0 };
-    if (t.status === 'CLOSED' && t.exit_date && String(t.exit_date).slice(0, 10) <= dt) {
-      return { real: Number(t.realized_pnl_usd || 0), unreal: 0 };
+    if (t.status === 'CLOSED') {
+      const exStr = String(t.exit_date || t.closed_at || t.updated_at || '').slice(0, 10);
+      if (!exStr || exStr <= dt) {
+        return { real: Number(t.realized_pnl_usd || 0), unreal: 0 };
+      }
     }
     const cls = t.asset_class;
     const ccy = t.pnl_currency || 'USD';
