@@ -1,6 +1,6 @@
 import { getChartTheme } from './chart-utils.js?v=16';
 import { renderPositionAnalyticsView, bindPositionAnalyticsEvents } from './position-analytics.js?v=9';
-import { renderTrendsMonitorView, bindTrendsMonitorEvents } from './momentum-trends.js?v=4';
+import { renderTrendsMonitorView, bindTrendsMonitorEvents } from './momentum-trends.js?v=5';
 
 let ctx = null;
 let a4Data = null;

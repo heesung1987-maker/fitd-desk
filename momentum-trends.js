@@ -10,7 +10,7 @@ let viewScope = 'ALL';      // 'ALL' | 'RATES' | 'FX'
 let selectedBond = 'TU';    // 'TU' | 'FV' | 'UXY' | 'DU' | 'RX'
 let bondChartMode = 'PX';   // 'PX' | 'YLD'
 let selectedFxPair = null;  // e.g. 'EUR/AUD'
-let fxFilter = 'ALL';       // 'ALL' | 'ACTIVE' | 'EXTREME' | 'G10' | 'EM'
+let fxFilter = 'ALL';       // 'ALL' | 'ACTIVE' | 'CANDIDATE' | 'EXTREME' | 'G10' | 'EM'
 let fxSort = 'PRIORITY';    // 'PRIORITY' | 'ABS_Z' | 'CARRY' | 'DZ'
 let fxSearch = '';
 let fxDetailExpanded = false;
@@ -516,7 +516,242 @@ function renderFxLegsAndRatesSvg(pairObj, rows) {
   </svg>`;
 }
 
-function renderFxSection(tm, s, scaleMul) {
+function evaluateFxPairGates(p, allPairs, stressVal) {
+  const lz = Number(p.live_z ?? p.z ?? 0);
+  const absZ = Math.abs(lz);
+  const dz = Math.abs(Number(p.live_dz ?? p.dz ?? 0));
+  const carry = Number(p.carry_pct ?? 0);
+  const beta = Number(p.beta ?? 0);
+  const absB = Math.abs(beta);
+  const corr = Number(p.corr ?? 0);
+  const absR = Math.abs(corr);
+  const edge = Number(p.edge_x ?? 0);
+  const qual = Number(p.quality ?? 0);
+  const sdPct = Number(p.sd_pct ?? 0);
+  const stStr = String(p.status || 'WATCH');
+  const isCool = stStr.startsWith('COOLDOWN');
+  const revSide = `${Number(p.s1) > 0 ? 'S' : 'L'} ${p.c1} / ${Number(p.s2) > 0 ? 'S' : 'L'} ${p.c2}`;
+  const revCarry = -carry;
+
+  const openPairs = (allPairs || []).filter((x) => x.status === 'OPEN');
+  const curNetBeta = openPairs.reduce((a, x) => a + Number(x.beta_add || 0), 0);
+  const projNetBeta = curNetBeta + Number(p.beta_add || 0);
+
+  // Gate 1: |Z| in [2.40, 3.85)
+  let gZ;
+  if (absZ >= 2.4 && absZ < 3.85) {
+    gZ = { ok: true, state: 'PASS', label: '① 2F-OLS |Z|', cur: `${fmtSigned(lz, 2)}σ`, req: '2.40 ~ 3.85σ', note: '진입 구간 충족' };
+  } else if (absZ < 2.4) {
+    const needZ = 2.4 - absZ;
+    const needPct = needZ * sdPct;
+    const dirTxt = lz >= 0 ? `+${fmtNum(needZ, 2)}σ 상향` : `-${fmtNum(needZ, 2)}σ 하향`;
+    gZ = {
+      ok: false,
+      state: 'WAIT',
+      label: '① 2F-OLS |Z|',
+      cur: `${fmtSigned(lz, 2)}σ`,
+      req: '2.40 ~ 3.85σ',
+      note: `${dirTxt} 필요 (스프레드 약 ${fmtNum(needPct, 2)}% 추가 이격)`,
+    };
+  } else {
+    gZ = {
+      ok: false,
+      state: 'BLOCK',
+      label: '① 2F-OLS |Z|',
+      cur: `${fmtSigned(lz, 2)}σ`,
+      req: '< 3.85σ',
+      note: `과이격 상한 초과 → ${fmtNum(absZ - 3.85, 2)}σ 이상 진정 필요`,
+    };
+  }
+
+  // Gate 2: 3M Forward Carry >= +1.00%
+  let gCarry;
+  if (carry >= 1.0) {
+    gCarry = { ok: true, state: 'PASS', label: '② 3M 캐리', cur: `${fmtSigned(carry, 2)}%`, req: '≥ +1.00%', note: '양(+) 캐리 통과' };
+  } else {
+    const gap = 1.0 - carry;
+    const revHint = revCarry >= 1.0 ? ` · 반대(${revSide}) 시 +${fmtNum(revCarry, 2)}% 통과` : '';
+    gCarry = {
+      ok: false,
+      state: 'BLOCK',
+      label: '② 3M 캐리',
+      cur: `${fmtSigned(carry, 2)}%`,
+      req: '≥ +1.00%',
+      note: `현 방향 +${fmtNum(gap, 2)}%p 부족${revHint}`,
+    };
+  }
+
+  // Gate 3: Expected Edge >= 8.0x
+  let gEdge;
+  const edgeAt24 = absZ > 0.25 ? edge * (2.2 / Math.max(0.15, absZ - 0.2)) : edge;
+  if (edge >= 8.0) {
+    gEdge = { ok: true, state: 'PASS', label: '③ 기대 엣지', cur: `${fmtNum(edge, 1)}x`, req: '≥ 8.0x', note: '거래비용 대비 엣지 충분' };
+  } else if (absZ < 2.4 && edgeAt24 >= 8.0) {
+    gEdge = {
+      ok: false,
+      state: 'WAIT',
+      label: '③ 기대 엣지',
+      cur: `${fmtNum(edge, 1)}x`,
+      req: '≥ 8.0x',
+      note: `|Z| 2.4σ 도달 시 약 ${fmtNum(edgeAt24, 1)}x로 자동 충족`,
+    };
+  } else {
+    gEdge = {
+      ok: false,
+      state: 'BLOCK',
+      label: '③ 기대 엣지',
+      cur: `${fmtNum(edge, 1)}x`,
+      req: '≥ 8.0x',
+      note: `+${fmtNum(8.0 - edge, 1)}x 부족 (잔차 1σ 확대 또는 추가 이격 필요)`,
+    };
+  }
+
+  // Gate 4: OLS Beta [0.40, 1.60] & |Corr| >= 0.35
+  const bOk = absB >= 0.4 && absB <= 1.6;
+  const rOk = absR >= 0.35;
+  const bReasons = [];
+  if (absB < 0.4) bReasons.push(`|β| 하한 0.40 미달 (+${fmtNum(0.4 - absB, 2)} 필요)`);
+  if (absB > 1.6) bReasons.push(`|β| 상한 1.60 초과 (${fmtNum(absB - 1.6, 2)} 축소 필요)`);
+  if (!rOk) bReasons.push(`상관 |r| 0.35 미달 (+${fmtNum(0.35 - absR, 2)} 필요)`);
+  const gOls = {
+    ok: bOk && rOk,
+    state: bOk && rOk ? 'PASS' : 'BLOCK',
+    label: '④ OLS β · 상관',
+    cur: `β ${fmtNum(beta, 2)} / r ${fmtNum(corr, 2)}`,
+    req: '|β| 0.4~1.6 · |r|≥0.35',
+    note: bOk && rOk ? (beta < 0 ? '통과 (음β 동방향 헤지)' : '회귀 구조 안정') : bReasons.join(' · '),
+  };
+
+  // Gate 5: Cointegration Quality >= Q2 & No Cooldown
+  const qOk = qual >= 2;
+  const qReasons = [];
+  if (!qOk) qReasons.push(`품질 Q${qual} → Q2 이상 개선 필요`);
+  if (isCool) qReasons.push(`${stStr} 해제 대기`);
+  const gQual = {
+    ok: qOk && !isCool,
+    state: qOk && !isCool ? 'PASS' : (isCool && qOk ? 'WAIT' : 'BLOCK'),
+    label: '⑤ 품질 · 쿨다운',
+    cur: `Q${qual}${isCool ? ` · ${stStr}` : ''}`,
+    req: 'Q≥2 · 쿨다운 無',
+    note: qOk && !isCool ? '통계 품질·대기 없음 통과' : qReasons.join(' · '),
+  };
+
+  // Gate 6: Jump filter |Δ|Z|| <= 1.0, |Net Beta| <= 2.0, S4 < 1.25, <6 pairs
+  const jOk = dz <= 1.0;
+  const nbOk = Math.abs(projNetBeta) <= 2.0 + 1e-6;
+  const s4Ok = stressVal == null || Number(stressVal) < 1.25;
+  const slotOk = openPairs.length < 6 || p.status === 'OPEN';
+  const riskReasons = [];
+  if (!jOk) riskReasons.push(`전일 급변 Δ|Z|=${fmtNum(dz, 2)} → 1.0 이하 진정 필요`);
+  if (!nbOk) riskReasons.push(`편입 시 Net β=${fmtSigned(projNetBeta, 1)} (한도 ±2.0 초과)`);
+  if (!s4Ok) riskReasons.push(`S4 스트레스 ${fmtNum(stressVal, 2)} ≥ 1.25 (신규 중단)`);
+  if (!slotOk) riskReasons.push('최대 6페어 한도 도달');
+  const gRisk = {
+    ok: jOk && nbOk && s4Ok && slotOk,
+    state: jOk && nbOk && s4Ok && slotOk ? 'PASS' : 'WAIT',
+    label: '⑥ 급변 · 리스크 한도',
+    cur: `Δ|Z| ${fmtNum(dz, 2)} · β ${fmtSigned(p.beta_add, 1)}`,
+    req: 'Δ≤1.0 · |Netβ|≤2.0',
+    note: riskReasons.length ? riskReasons.join(' · ') : `편입 시 Net β ${fmtSigned(projNetBeta, 1)} (여유)`,
+  };
+
+  const gates = [gZ, gCarry, gEdge, gOls, gQual, gRisk];
+  const passCount = gates.filter((g) => g.ok).length;
+  const failed = gates.filter((g) => !g.ok);
+  const structReady = gCarry.ok && gOls.ok && gQual.ok; // All structural/carry filters pass -> genuine watchlist!
+  const zOnlyWait = structReady && gRisk.ok && !gZ.ok && absZ < 2.4 && (gEdge.ok || edgeAt24 >= 8.0);
+  const revCandidate = !gCarry.ok && revCarry >= 1.0 && gOls.ok && gQual.ok;
+
+  return {
+    gates,
+    passCount,
+    failed,
+    structReady,
+    zOnlyWait,
+    revCandidate,
+    revSide,
+    revCarry,
+    needZ: absZ < 2.4 ? 2.4 - absZ : 0,
+    needPct: absZ < 2.4 ? (2.4 - absZ) * sdPct : 0,
+    absZ,
+    sdPct,
+  };
+}
+
+function renderFxChecklistBox(cur, allPairs, stressVal) {
+  const ev = evaluateFxPairGates(cur, allPairs, stressVal);
+  const st = String(cur.status || 'WATCH');
+
+  let bannerBg = 'rgba(100,116,139,0.09)';
+  let bannerBd = 'rgba(100,116,139,0.28)';
+  let bannerCol = 'var(--ink)';
+  let headline = '';
+  let subline = '';
+
+  if (st === 'OPEN') {
+    bannerBg = 'rgba(13,148,136,0.10)';
+    bannerBd = 'rgba(13,148,136,0.35)';
+    bannerCol = '#0f766e';
+    const toTpZ = Math.max(0, ev.absZ - 0.2);
+    const toTpPct = toTpZ * ev.sdPct;
+    const toStopZ = Math.max(0, 4.0 - ev.absZ);
+    const hd = Number(cur.hd || 0);
+    headline = `보유 중 (${cur.side}) · 청산/관리 관찰 포인트`;
+    subline = `익절(±0.2σ)까지 남은 회귀폭 <b>${fmtNum(toTpZ, 2)}σ (약 ${fmtNum(toTpPct, 2)}%)</b> · 손절(4.0σ) 여유 <b>${fmtNum(toStopZ, 2)}σ</b> · 보유 ${hd}일 (20D 적자손절 잔여 ${Math.max(0, 20 - hd)}d / 45D 만기 잔여 ${Math.max(0, 45 - hd)}d)`;
+  } else if (st === 'SIGNAL' || ev.passCount === 6) {
+    bannerBg = 'rgba(37,99,235,0.10)';
+    bannerBd = 'rgba(37,99,235,0.36)';
+    bannerCol = '#1d4ed8';
+    headline = `진입 조건 6/6 통과 — 포지션 편입 가능 (${cur.side})`;
+    subline = `2F-OLS Z(${fmtSigned(cur.live_z ?? cur.z, 2)}σ) · 3M 캐리(${fmtSigned(cur.carry_pct, 2)}%) · 기대엣지(${fmtNum(cur.edge_x, 1)}x) 모두 충족. 우측 <b>[페어 등록]</b>으로 진입할 수 있습니다.`;
+  } else if (ev.zOnlyWait) {
+    bannerBg = 'rgba(13,148,136,0.09)';
+    bannerBd = 'rgba(13,148,136,0.34)';
+    bannerCol = '#0f766e';
+    headline = `핵심 진입 후보 (구조·캐리 통과 · |Z|만 대기)`;
+    subline = `캐리(${fmtSigned(cur.carry_pct, 2)}%)·β·품질(Q${cur.quality}) 이미 통과! <b>|Z|가 ${fmtNum(ev.needZ, 2)}σ 더 벌어지면 (스프레드 약 ${fmtNum(ev.needPct, 2)}% 추가 괴리)</b> <b>${esc(cur.side)}</b> 진입 시그널이 발생합니다.`;
+  } else {
+    bannerBg = 'rgba(217,119,6,0.09)';
+    bannerBd = 'rgba(217,119,6,0.34)';
+    bannerCol = '#b45309';
+    const failNames = ev.failed.map((g) => g.label.replace(/^[①-⑥]\s*/, '')).join(', ');
+    headline = `현재 방향 진입 보류 (${ev.passCount}/6 통과 · 미충족: ${failNames})`;
+    const actions = ev.failed.map((g) => `<b>${esc(g.label.replace(/^[①-⑥]\s*/, ''))}</b>: ${esc(g.note)}`).join(' / ');
+    const revNote = ev.revCandidate
+      ? `<div style="margin-top:4px;color:#1d4ed8;">💡 <b>관찰 팁:</b> 현 방향(${esc(cur.side)})은 역캐리지만, Z가 반대편(<b>${Number(cur.s1) > 0 ? '+2.40σ 이상' : '-2.40σ 이하'}</b>)으로 반전하면 <b>${esc(ev.revSide)}</b> 방향 캐리 <b>+${fmtNum(ev.revCarry, 2)}%</b>로 실전 진입 후보로 전환됩니다.</div>`
+      : '';
+    subline = `${actions}${revNote}`;
+  }
+
+  const stateBadge = (g) => {
+    if (g.ok) return '<span style="color:#0f766e;font-weight:800;font-size:10.5px;">✓ 통과</span>';
+    if (g.state === 'WAIT') return '<span style="color:#b45309;font-weight:800;font-size:10.5px;">⏳ 대기</span>';
+    return '<span style="color:#b91c1c;font-weight:800;font-size:10.5px;">✕ 차단</span>';
+  };
+
+  return `<div style="border:1px solid ${bannerBd};border-radius:9px;padding:10px 12px;background:${bannerBg};display:flex;flex-direction:column;gap:8px;">
+    <div>
+      <div style="font-size:12.5px;font-weight:900;color:${bannerCol};">${headline}</div>
+      <div style="font-size:11.3px;color:var(--ink);margin-top:3px;line-height:1.5;">${subline}</div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:6px;">
+      ${ev.gates
+        .map(
+          (g) => `<div style="padding:6px 8px;border-radius:7px;background:var(--panel);border:1px solid ${g.ok ? 'rgba(13,148,136,0.28)' : g.state === 'WAIT' ? 'rgba(217,119,6,0.34)' : 'rgba(220,38,38,0.28)'};">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
+            <span style="font-size:10.5px;font-weight:800;color:var(--muted);">${esc(g.label)}</span>
+            ${stateBadge(g)}
+          </div>
+          <div style="font-size:11.8px;font-weight:800;margin-top:2px;">${esc(g.cur)} <span style="font-size:10px;font-weight:600;color:var(--muted);">/ ${esc(g.req)}</span></div>
+          <div style="font-size:10.4px;color:${g.ok ? 'var(--muted)' : 'var(--ink)'};margin-top:2px;line-height:1.35;">${esc(g.note)}</div>
+        </div>`
+        )
+        .join('')}
+    </div>
+  </div>`;
+}
+
+function renderFxSection(tm, s, scaleMul, stressVal = null) {
   const dates = tm.dates || [];
   const allPairs = tm.fx_pairs || [];
   const legs = tm.fx_legs || {};
@@ -524,11 +759,21 @@ function renderFxSection(tm, s, scaleMul) {
 
   const openCnt = allPairs.filter((p) => p.status === 'OPEN').length;
   const sigCnt = allPairs.filter((p) => p.status === 'SIGNAL').length;
+  const candSet = new Set(
+    allPairs
+      .filter((p) => {
+        const ev = evaluateFxPairGates(p, allPairs, stressVal);
+        return p.status === 'OPEN' || p.status === 'SIGNAL' || ev.structReady;
+      })
+      .map((p) => p.pair)
+  );
+  const candCnt = candSet.size;
   const extCnt = allPairs.filter((p) => Math.abs(Number(p.live_z ?? p.z ?? 0)) >= 1.8).length;
 
   const q = fxSearch.trim().toLowerCase();
   let list = allPairs.filter((p) => {
     if (fxFilter === 'ACTIVE' && p.status !== 'OPEN' && p.status !== 'SIGNAL') return false;
+    if (fxFilter === 'CANDIDATE' && !candSet.has(p.pair)) return false;
     if (fxFilter === 'EXTREME' && Math.abs(Number(p.live_z ?? p.z ?? 0)) < 1.8) return false;
     if (fxFilter === 'G10' && !p.is_g10) return false;
     if (fxFilter === 'EM' && p.is_g10) return false;
@@ -542,8 +787,8 @@ function renderFxSection(tm, s, scaleMul) {
     if (fxSort === 'ABS_Z') return zb - za;
     if (fxSort === 'CARRY') return Number(b.carry_pct || -99) - Number(a.carry_pct || -99);
     if (fxSort === 'DZ') return Number(b.live_dz ?? b.dz ?? -99) - Number(a.live_dz ?? a.dz ?? -99);
-    const ra = a.status === 'OPEN' ? 0 : a.status === 'SIGNAL' ? 1 : 2;
-    const rb = b.status === 'OPEN' ? 0 : b.status === 'SIGNAL' ? 1 : 2;
+    const ra = a.status === 'OPEN' ? 0 : a.status === 'SIGNAL' ? 1 : candSet.has(a.pair) ? 2 : 3;
+    const rb = b.status === 'OPEN' ? 0 : b.status === 'SIGNAL' ? 1 : candSet.has(b.pair) ? 2 : 3;
     return ra !== rb ? ra - rb : zb - za;
   });
 
@@ -584,6 +829,7 @@ function renderFxSection(tm, s, scaleMul) {
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
         ${pill(`보유 ${openCnt}건`, 'green')}
         ${pill(`신규 시그널 ${sigCnt}건`, sigCnt ? 'blue' : 'neutral')}
+        ${pill(`진입후보 ${candCnt}건`, candCnt ? 'green' : 'neutral')}
         ${pill(`|Z|≥1.8 · ${extCnt}건`, 'amber')}
         <button type="button" class="btn quiet" id="a4-fx-expand-btn" style="padding:4px 9px;font-size:11.5px;">${fxDetailExpanded ? '◫ 좌우 분할 보기' : '⤢ 상세 차트 넓게 보기'}</button>
       </div>
@@ -596,6 +842,7 @@ function renderFxSection(tm, s, scaleMul) {
           <div class="segmented" role="group" aria-label="FX 페어 필터">
             ${[
               ['ALL', `전체 (${allPairs.length})`],
+              ['CANDIDATE', `진입후보 (${candCnt})`],
               ['ACTIVE', `보유·시그널 (${openCnt + sigCnt})`],
               ['EXTREME', `|Z|≥1.8 (${extCnt})`],
               ['G10', 'G10'],
@@ -642,7 +889,7 @@ function renderFxSection(tm, s, scaleMul) {
                           <td class="number" style="${dzV >= 1.0 ? 'color:#d97706;font-weight:800;' : ''}">${fmtSigned(dzV, 2)}</td>
                           <td class="number">${fmtNum(p.beta, 2)}<div class="pair-sub">r ${fmtNum(p.corr, 2)}</div></td>
                           <td class="number"><b class="${Number(p.carry_pct) >= 1.0 ? 'green' : Number(p.carry_pct) < 0 ? 'red' : ''}">${fmtSigned(p.carry_pct, 2)}%</b></td>
-                          <td>${fxStatusPill(p.status)}</td>
+                          <td>${p.status === 'WATCH' && candSet.has(p.pair) ? pill('진입후보', 'green') : fxStatusPill(p.status)}</td>
                         </tr>`;
                       })
                       .join('')
@@ -694,6 +941,8 @@ function renderFxSection(tm, s, scaleMul) {
             <div style="font-size:10.5px;color:var(--muted);">기대 엣지 ${fmtNum(cur.edge_x, 1)}x · β기여 ${fmtSigned(cur.beta_add, 1)}</div>
           </div>
         </div>
+
+        ${renderFxChecklistBox(cur, allPairs, stressVal)}
 
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
           <span style="font-size:11.5px;font-weight:800;color:var(--muted);">기간 선택 (${esc(visRows[0]?.dt || '')} ~ ${esc(visRows.at(-1)?.dt || '')} · ${visRows.length}영업일)</span>
@@ -756,7 +1005,7 @@ export function renderTrendsMonitorView(data, s, scaleMul, stateObj = null) {
       <span class="muted" style="font-size:11.5px;">최근 1년(${tm.dates.length}영업일 · ${esc(tm.dates[0])} ~ ${esc(tm.dates.at(-1))})${tm.live_appended ? ' · BBG 실시간 점 반영' : ''}</span>
     </div>
     ${viewScope === 'ALL' || viewScope === 'RATES' ? renderRatesSection(tm, bookMap) : ''}
-    ${viewScope === 'ALL' || viewScope === 'FX' ? renderFxSection(tm, s, scaleMul) : ''}
+    ${viewScope === 'ALL' || viewScope === 'FX' ? renderFxSection(tm, s, scaleMul, data?.live_overlay?.fx_stress ?? data?.meta?.fx_stress ?? null) : ''}
   `;
 }
 
