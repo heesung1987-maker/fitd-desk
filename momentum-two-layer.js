@@ -447,7 +447,7 @@ export async function renderMomentumTwoLayer(target) {
           <div style="margin-top:10px;padding:10px 12px;border-radius:8px;background:rgba(245,158,11,0.10);border:1px solid rgba(245,158,11,0.3);font-size:12px;line-height:1.55">
             <b>⚠️ 반드시 확인할 트레이드오프 (정직한 리스크 점검):</b><br/>
             1) <b>2021년 급전환기 MDD 소폭 확대:</b> 2021년 인플레 초입에 60D 상관이 한 박자 늦어 26Y MDD가 <b>$876k → $966~977k</b>로 소폭 증가 (단, 최근 5Y MDD는 <b>$356k → $254k</b>로 −29% 축소, 최장 드로다운 기간도 51.5m → 36.7m로 대폭 단축).<br/>
-            2) <b>1일 최대 손실(Worst 1D):</b> 한쪽 비중이 70%일 때 돌발 쇼크 시 <b>−$95k → −$110~116k</b> 가능 (`65:35` 보수형 선택 시 완화).
+            2) <b>1일 최대 손실(Worst 1D):</b> 한쪽 비중이 70%일 때 돌발 쇼크 시 <b>−$95k → −$110~116k</b> 가능 (<code>65:35</code> 보수형 선택 시 완화).
           </div>
         </div>
 
