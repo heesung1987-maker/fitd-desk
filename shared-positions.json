@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-28T22:58:47.595Z",
+  "updated_at": "2026-12-28T22:59:23.176Z",
   "updated_by": "cloud-browser",
   "positions": [
     {
@@ -1932,7 +1932,7 @@
     {
       "id": "local_1d046680",
       "schema_version": 2,
-      "revision": 3,
+      "revision": 4,
       "pair_id": "CME_6C",
       "name": "CAD",
       "asset_class": "FX",
@@ -1946,7 +1946,7 @@
       "side1": -1,
       "side2": 0,
       "entry_date": "2026-12-01",
-      "status": "OPEN",
+      "status": "CLOSED",
       "monitor": "HOLD",
       "monitor_flags": [
         {
@@ -1956,9 +1956,9 @@
       ],
       "leg1_size": 5430000,
       "leg2_size": 0,
-      "current_leg1_size": 5430000,
+      "current_leg1_size": 0,
       "current_leg2_size": 0,
-      "remaining_fraction": 1,
+      "remaining_fraction": 0,
       "entry_quote1": 1.4264,
       "entry_quote2": null,
       "average_entry_quote1": 1.4261274401473296,
@@ -1982,7 +1982,7 @@
           "entry_quote2": null,
           "leg1_size": 3950000,
           "leg2_size": 0,
-          "remaining_fraction": 1,
+          "remaining_fraction": 0,
           "unrealized_pnl": 0,
           "entry_y": -35.51537875667935,
           "entry_x": 0
@@ -1996,7 +1996,7 @@
           "leg2_size": 0,
           "contracts": null,
           "entry_futures_px": null,
-          "remaining_fraction": 1,
+          "remaining_fraction": 0,
           "unrealized_pnl": 0,
           "entry_y": -35.44524760856333,
           "entry_x": 0
@@ -2264,7 +2264,7 @@
           "source": "DAILY_CLOSE"
         }
       ],
-      "updated_at": "2026-12-28T15:50:35+09:00",
+      "updated_at": "2026-12-28T22:59:23.176Z",
       "entry_y": -35.496268696620774,
       "lot_marks": [
         {
@@ -2335,7 +2335,8 @@
         "exit_quote1": 1.4277434063935799,
         "stop_quote1": 1.382778886612357,
         "flags": []
-      }
+      },
+      "exit_date": "2026-12-24"
     },
     {
       "id": "local_767cbfb0",
