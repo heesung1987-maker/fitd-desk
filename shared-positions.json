@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updated_at": "2026-12-29T08:05:00+09:00",
-  "updated_by": "desk-server-tu56-du53",
+  "updated_at": "2026-12-29T08:14:55+09:00",
+  "updated_by": "desk-server-fx-pnl-fix",
   "positions": [
     {
       "id": "pos_22d7cb40",
@@ -1594,397 +1594,9 @@
       }
     },
     {
-      "id": "local_f8776255",
-      "schema_version": 2,
-      "revision": 3,
-      "updated_at": "2026-12-28T22:59:56.201Z",
-      "pair_id": "CME_6C",
-      "name": "CAD",
-      "asset_class": "FX",
-      "pnl_currency": "USD",
-      "strategy": "ACTIVE_2E_FX4",
-      "shape": "SINGLE",
-      "leg1": "CME_6C",
-      "leg2": null,
-      "node1": "CAD",
-      "node2": null,
-      "side1": 1,
-      "side2": 0,
-      "signal_date": "",
-      "entry_date": "2026-12-23",
-      "status": "CLOSED",
-      "monitor": "HOLD",
-      "monitor_flags": [
-        {
-          "code": "HOLD",
-          "reason": "브라우저 임시 저장 포지션 (팀 공유 연결 시 모든 PC에 동기화)"
-        }
-      ],
-      "leg1_size": 5430000,
-      "leg2_size": 0,
-      "current_leg1_size": 0,
-      "current_leg2_size": 0,
-      "remaining_fraction": 0,
-      "entry_quote1": 1,
-      "entry_quote2": null,
-      "average_entry_quote1": 1,
-      "average_entry_quote2": null,
-      "pnl": -1962260.2042119233,
-      "realized_pnl": 0,
-      "unrealized_pnl": -1962260.2042119233,
-      "fixed_z": 0,
-      "entry_fixed_z": 0,
-      "current_oos_z": 0,
-      "current_refit_z": 0,
-      "exit_z": 0.5,
-      "stop_z": 3.7,
-      "hardcap": 0,
-      "notes": "2엔진 50/50 · CAD 체결",
-      "lots": [
-        {
-          "id": "local_f8776255:original",
-          "entry_date": "2026-12-23",
-          "entry_quote1": 1,
-          "entry_quote2": null,
-          "leg1_size": 5430000,
-          "leg2_size": 0,
-          "contracts": null,
-          "entry_futures_px": null,
-          "remaining_fraction": 0,
-          "unrealized_pnl": 0,
-          "entry_y": 0,
-          "entry_x": 0
-        }
-      ],
-      "events": [
-        {
-          "type": "OPEN",
-          "trade_date": "2026-12-23",
-          "quote1": 1,
-          "quote2": null,
-          "futures_px": null,
-          "contracts": null,
-          "leg1_size": 5430000,
-          "leg2_size": 0,
-          "remaining_fraction": 1,
-          "notes": "2엔진 50/50 · CAD 체결",
-          "created_at": "2026-12-24T06:33:14.257Z"
-        }
-      ],
-      "history_points": [
-        {
-          "date": "2026-12-23",
-          "realized": 0,
-          "unrealized": -1967932.012812284,
-          "pnl": -1967932.012812284,
-          "currency": "USD",
-          "fixed_z": 0,
-          "current_oos_z": 0,
-          "current_refit_z": 0,
-          "leg1_size": 5430000,
-          "leg2_size": 0,
-          "source": "DAILY_CLOSE"
-        },
-        {
-          "date": "2026-12-24",
-          "realized": 0,
-          "unrealized": -1960746.7208211755,
-          "pnl": -1960746.7208211755,
-          "currency": "USD",
-          "fixed_z": 0,
-          "current_oos_z": 0,
-          "current_refit_z": 0,
-          "leg1_size": 5430000,
-          "leg2_size": 0,
-          "source": "DAILY_CLOSE"
-        },
-        {
-          "date": "2026-12-28",
-          "realized": 0,
-          "unrealized": -1962260.2042119233,
-          "pnl": -1962260.2042119233,
-          "currency": "USD",
-          "fixed_z": 0,
-          "current_oos_z": 0,
-          "current_refit_z": 0,
-          "leg1_size": 5430000,
-          "leg2_size": 0,
-          "source": "DAILY_CLOSE"
-        }
-      ],
-      "_orig_payload": {
-        "action": "manual_open",
-        "shape": "SINGLE",
-        "strategy": "ACTIVE_2E_FX4",
-        "leg1": "CME_6C",
-        "leg2": null,
-        "side1": 1,
-        "side2": 0,
-        "mio1": 5.43,
-        "mio2": 0,
-        "quote1": 1,
-        "quote2": null,
-        "signal_date": "",
-        "entry_date": "2026-12-23",
-        "notes": "2엔진 50/50 · CAD 체결"
-      },
-      "entry_y": 0,
-      "lot_marks": [
-        {
-          "id": "local_f8776255:original",
-          "entry_date": "2026-12-23",
-          "entry_quote1": 1,
-          "entry_quote2": null,
-          "leg1_size": 5430000,
-          "leg2_size": 0,
-          "contracts": null,
-          "entry_futures_px": null,
-          "remaining_fraction": 1,
-          "unrealized_pnl": -1962260.2042119233,
-          "entry_y": 0,
-          "entry_x": 0,
-          "current_leg1_size": 5430000,
-          "current_leg2_size": 0
-        }
-      ],
-      "management_pnl": -1962260.2042119233,
-      "marked_as_of": "2026-12-28",
-      "previous_fixed_z": 0,
-      "model_monitor": {
-        "as_of": "2026-12-28",
-        "previous_date": "2026-12-24",
-        "model": {
-          "alpha": 0,
-          "beta": 1,
-          "sigma": 1,
-          "source": "EXISTING_SAVED",
-          "frozen_for": "2026-12-23",
-          "fit_end": null
-        },
-        "entry_sign": 1,
-        "current_beta": 1,
-        "gap_abs": 0,
-        "gap_change": 0,
-        "fixed_abs_change": 0,
-        "management": {
-          "exit_z": 0.5,
-          "stop_z": 3.7,
-          "review_z": 1,
-          "widening_z": 1,
-          "hardcap": 0,
-          "profit_target": 0,
-          "pnl_basis": "TOTAL",
-          "rv_monitor_enabled": false
-        },
-        "exit_z_signed": 0.5,
-        "stop_z_signed": 3.7,
-        "current_quote1": 1.4353,
-        "conditional_quote2": null,
-        "fair_quote1": 1.4353,
-        "exit_quote1": 1.4281414113852569,
-        "stop_quote1": 1.3831643570664964,
-        "flags": []
-      },
-      "exit_date": "2026-12-24"
-    },
-    {
-      "id": "local_1b06631a",
-      "schema_version": 2,
-      "revision": 3,
-      "updated_at": "2026-12-28T22:59:47.533Z",
-      "pair_id": "CME_6B",
-      "name": "GBP",
-      "asset_class": "FX",
-      "pnl_currency": "USD",
-      "strategy": "ACTIVE_2E_FX4",
-      "shape": "SINGLE",
-      "leg1": "CME_6B",
-      "leg2": null,
-      "node1": "GBP",
-      "node2": null,
-      "side1": -1,
-      "side2": 0,
-      "signal_date": "",
-      "entry_date": "2026-12-23",
-      "status": "CLOSED",
-      "monitor": "HOLD",
-      "monitor_flags": [
-        {
-          "code": "HOLD",
-          "reason": "브라우저 임시 저장 포지션 (팀 공유 연결 시 모든 PC에 동기화)"
-        }
-      ],
-      "leg1_size": 5430000,
-      "leg2_size": 0,
-      "current_leg1_size": 0,
-      "current_leg2_size": 0,
-      "remaining_fraction": 0,
-      "entry_quote1": 1,
-      "entry_quote2": null,
-      "average_entry_quote1": 1,
-      "average_entry_quote2": null,
-      "pnl": 0,
-      "realized_pnl": 0,
-      "unrealized_pnl": 0,
-      "fixed_z": 0,
-      "entry_fixed_z": 0,
-      "current_oos_z": 0,
-      "current_refit_z": 0,
-      "exit_z": 0.5,
-      "stop_z": 3.7,
-      "hardcap": 0,
-      "notes": "2엔진 50/50 · GBP 체결",
-      "lots": [
-        {
-          "id": "local_1b06631a:original",
-          "entry_date": "2026-12-23",
-          "entry_quote1": 1,
-          "entry_quote2": null,
-          "leg1_size": 5430000,
-          "leg2_size": 0,
-          "contracts": null,
-          "entry_futures_px": null,
-          "remaining_fraction": 0,
-          "unrealized_pnl": 0,
-          "entry_y": 0,
-          "entry_x": 0
-        }
-      ],
-      "events": [
-        {
-          "type": "OPEN",
-          "trade_date": "2026-12-23",
-          "quote1": 1,
-          "quote2": null,
-          "futures_px": null,
-          "contracts": null,
-          "leg1_size": 5430000,
-          "leg2_size": 0,
-          "remaining_fraction": 1,
-          "notes": "2엔진 50/50 · GBP 체결",
-          "created_at": "2026-12-24T06:33:10.433Z"
-        }
-      ],
-      "history_points": [
-        {
-          "date": "2026-12-23",
-          "realized": 0,
-          "unrealized": 0,
-          "pnl": 0,
-          "currency": "USD",
-          "fixed_z": 0,
-          "current_oos_z": 0,
-          "current_refit_z": 0,
-          "leg1_size": 0,
-          "leg2_size": 0,
-          "source": "DAILY_CLOSE"
-        },
-        {
-          "date": "2026-12-24",
-          "realized": 0,
-          "unrealized": 0,
-          "pnl": 0,
-          "currency": "USD",
-          "fixed_z": 0,
-          "current_oos_z": 0,
-          "current_refit_z": 0,
-          "leg1_size": 0,
-          "leg2_size": 0,
-          "source": "DAILY_CLOSE"
-        },
-        {
-          "date": "2026-12-28",
-          "realized": 0,
-          "unrealized": 0,
-          "pnl": 0,
-          "currency": "USD",
-          "fixed_z": 0,
-          "current_oos_z": 0,
-          "current_refit_z": 0,
-          "leg1_size": 0,
-          "leg2_size": 0,
-          "source": "DAILY_CLOSE"
-        }
-      ],
-      "_orig_payload": {
-        "action": "manual_open",
-        "shape": "SINGLE",
-        "strategy": "ACTIVE_2E_FX4",
-        "leg1": "CME_6B",
-        "leg2": null,
-        "side1": -1,
-        "side2": 0,
-        "mio1": 5.43,
-        "mio2": 0,
-        "quote1": 1,
-        "quote2": null,
-        "signal_date": "",
-        "entry_date": "2026-12-23",
-        "notes": "2엔진 50/50 · GBP 체결"
-      },
-      "entry_y": 0,
-      "lot_marks": [
-        {
-          "id": "local_1b06631a:original",
-          "entry_date": "2026-12-23",
-          "entry_quote1": 1,
-          "entry_quote2": null,
-          "leg1_size": 5430000,
-          "leg2_size": 0,
-          "contracts": null,
-          "entry_futures_px": null,
-          "remaining_fraction": 0,
-          "unrealized_pnl": 0,
-          "entry_y": 0,
-          "entry_x": 0,
-          "current_leg1_size": 0,
-          "current_leg2_size": 0
-        }
-      ],
-      "management_pnl": 0,
-      "marked_as_of": "2026-12-28",
-      "previous_fixed_z": 0,
-      "model_monitor": {
-        "as_of": "2026-12-28",
-        "previous_date": "2026-12-24",
-        "model": {
-          "alpha": 0,
-          "beta": 1,
-          "sigma": 1,
-          "source": "EXISTING_SAVED",
-          "frozen_for": "2026-12-23",
-          "fit_end": null
-        },
-        "entry_sign": 1,
-        "current_beta": 1,
-        "gap_abs": 0,
-        "gap_change": 0,
-        "fixed_abs_change": 0,
-        "management": {
-          "exit_z": 0.5,
-          "stop_z": 3.7,
-          "review_z": 1,
-          "widening_z": 1,
-          "hardcap": 0,
-          "profit_target": 0,
-          "pnl_basis": "TOTAL",
-          "rv_monitor_enabled": false
-        },
-        "exit_z_signed": 0.5,
-        "stop_z_signed": 3.7,
-        "current_quote1": 1.2774,
-        "conditional_quote2": null,
-        "fair_quote1": 1.2774,
-        "exit_quote1": 1.2838029941457991,
-        "stop_quote1": 1.3255490648186619,
-        "flags": []
-      },
-      "exit_date": "2026-12-24"
-    },
-    {
       "id": "local_767cbfb0",
       "schema_version": 2,
-      "revision": 4,
+      "revision": 5,
       "pair_id": "CME_6B",
       "name": "GBP",
       "asset_class": "FX",
@@ -2008,16 +1620,16 @@
       ],
       "leg1_size": 5430000,
       "leg2_size": 0,
-      "current_leg1_size": 0,
+      "current_leg1_size": 0.0,
       "current_leg2_size": 0,
-      "remaining_fraction": 0,
+      "remaining_fraction": 0.0,
       "entry_quote1": 1.3057,
       "entry_quote2": null,
       "average_entry_quote1": 1.3043917127071822,
       "average_entry_quote2": null,
-      "pnl": 0,
-      "realized_pnl": 0,
-      "unrealized_pnl": 0,
+      "pnl": -107161.78,
+      "realized_pnl": -107161.78,
+      "unrealized_pnl": 0.0,
       "fixed_z": 0,
       "entry_fixed_z": 0,
       "current_oos_z": 0,
@@ -2078,6 +1690,17 @@
           "remaining_fraction": 1,
           "notes": "2엔진 50/50 · GBP 체결",
           "created_at": "2026-12-09T07:39:54.846Z"
+        },
+        {
+          "type": "CLOSE",
+          "trade_date": "2026-12-24",
+          "quote1": 1.2789,
+          "quote2": null,
+          "futures_px": null,
+          "realized_pnl": -107161.78,
+          "remaining_fraction": 0,
+          "notes": "2026-12-24 종가(1.2789) 기준 GBP 전량 청산 정산",
+          "created_at": "2026-12-29T08:14:54+09:00"
         }
       ],
       "history_points": [
@@ -2329,7 +1952,7 @@
           "source": "DAILY_CLOSE"
         }
       ],
-      "updated_at": "2026-12-28T22:59:31.587Z",
+      "updated_at": "2026-12-29T08:14:54+09:00",
       "entry_y": 26.57368115758177,
       "lot_marks": [
         {
@@ -2363,7 +1986,7 @@
           "current_leg2_size": 0
         }
       ],
-      "management_pnl": 0,
+      "management_pnl": -107161.78,
       "marked_as_of": "2026-12-28",
       "previous_fixed_z": 0,
       "model_monitor": {
@@ -2406,7 +2029,7 @@
     {
       "id": "local_1d046680",
       "schema_version": 2,
-      "revision": 4,
+      "revision": 5,
       "pair_id": "CME_6C",
       "name": "CAD",
       "asset_class": "FX",
@@ -2430,16 +2053,16 @@
       ],
       "leg1_size": 5430000,
       "leg2_size": 0,
-      "current_leg1_size": 0,
+      "current_leg1_size": 0.0,
       "current_leg2_size": 0,
-      "remaining_fraction": 0,
+      "remaining_fraction": 0.0,
       "entry_quote1": 1.4264,
       "entry_quote2": null,
       "average_entry_quote1": 1.4261274401473296,
       "average_entry_quote2": null,
-      "pnl": 0,
-      "realized_pnl": 0,
-      "unrealized_pnl": 0,
+      "pnl": 33299.6,
+      "realized_pnl": 33299.6,
+      "unrealized_pnl": 0.0,
       "fixed_z": 0,
       "entry_fixed_z": 0,
       "current_oos_z": 0,
@@ -2500,6 +2123,17 @@
           "remaining_fraction": 1,
           "notes": "2엔진 50/50 · CAD 체결",
           "created_at": "2026-12-09T07:40:01.568Z"
+        },
+        {
+          "type": "CLOSE",
+          "trade_date": "2026-12-24",
+          "quote1": 1.4349,
+          "quote2": null,
+          "futures_px": null,
+          "realized_pnl": 33299.6,
+          "remaining_fraction": 0,
+          "notes": "2026-12-24 종가(1.4349) 기준 CAD 전량 청산 정산",
+          "created_at": "2026-12-29T08:14:54+09:00"
         }
       ],
       "history_points": [
@@ -2751,7 +2385,7 @@
           "source": "DAILY_CLOSE"
         }
       ],
-      "updated_at": "2026-12-28T22:59:23.176Z",
+      "updated_at": "2026-12-29T08:14:54+09:00",
       "entry_y": -35.496268696620774,
       "lot_marks": [
         {
@@ -2785,7 +2419,7 @@
           "current_leg2_size": 0
         }
       ],
-      "management_pnl": 0,
+      "management_pnl": 33299.6,
       "marked_as_of": "2026-12-28",
       "previous_fixed_z": 0,
       "model_monitor": {
@@ -7130,6 +6764,8 @@
   ],
   "deleted_ids": [
     "local_60806a0c",
-    "local_7d320213"
+    "local_7d320213",
+    "local_f8776255",
+    "local_1b06631a"
   ]
 }
