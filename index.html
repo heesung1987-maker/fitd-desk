@@ -391,30 +391,89 @@
           if (act === 'note') {
             arr[idx].notes = body.notes || '';
           } else if (act === 'close' || act === 'manual_close') {
+            var pCl = arr[idx];
             var frac = Number(body.close_fraction != null ? body.close_fraction : (body.percent != null ? Number(body.percent) / 100 : 1));
+            if (!(frac > 0 && frac <= 1)) frac = 1;
+            var clDate = body.trade_date || asOf;
+            var clQ1 = body.quote1 != null && Number(body.quote1) > 0 ? Number(body.quote1) : null;
+            var clQ2 = body.quote2 != null && Number(body.quote2) > 0 ? Number(body.quote2) : null;
+            var clFpx = body.exit_futures_px != null && Number(body.exit_futures_px) > 10 ? Number(body.exit_futures_px) : (body.futures_px != null && Number(body.futures_px) > 10 ? Number(body.futures_px) : null);
+            var realSlice = 0;
+            if (body.realized_pnl != null && Number.isFinite(Number(body.realized_pnl))) {
+              realSlice = Number(body.realized_pnl);
+            } else if (pCl.asset_class === 'Rates' && clFpx && pCl.momentum_meta && Number(pCl.momentum_meta.entry_futures_px) > 10) {
+              var cidCl = _posCoreId(pCl);
+              var ctCl = Number(pCl.momentum_meta.contracts || _posContracts(pCl) || 0) * frac;
+              var pvCl = Number(pCl.momentum_meta.point_value || CORE_PV_LOCAL[cidCl] || 1000);
+              var fxCl = Number(pCl.momentum_meta.fx_rate || ((cidCl === 'DU' || cidCl === 'OE' || cidCl === 'RX') ? 1.07 : 1.0));
+              realSlice = Number(pCl.side1 || 1) * (clFpx - Number(pCl.momentum_meta.entry_futures_px)) * ctCl * pvCl * fxCl;
+            } else if (pCl.asset_class === 'FX' && clQ1) {
+              var toU = function(leg, q) {
+                var n = Number(q || 0);
+                if (!(n > 0)) return 0;
+                if (leg === 'CME_6C') return n > 1.0 ? 1.0 / n : n;
+                if (leg === 'CME_6J' && n > 10) return 1.0 / n;
+                if (leg === 'CME_KRW' && n > 100) return 1.0 / n;
+                if (leg === 'CME_6M' && n > 3) return 1.0 / n;
+                if (leg === 'CME_6L' && n > 1.5) return 1.0 / n;
+                if (leg === 'MOM_CHF' && n < 1.0) return 1.0 / n;
+                return n;
+              };
+              var u1x = toU(pCl.leg1, clQ1);
+              var u2x = (pCl.leg2 && clQ2) ? toU(pCl.leg2, clQ2) : 0;
+              var lotsCl = Array.isArray(pCl.lots) && pCl.lots.length ? pCl.lots : [{ leg1_size: pCl.current_leg1_size || pCl.leg1_size || 0, leg2_size: pCl.current_leg2_size || pCl.leg2_size || 0, entry_quote1: pCl.average_entry_quote1 || pCl.entry_quote1, entry_quote2: pCl.average_entry_quote2 || pCl.entry_quote2, remaining_fraction: 1 }];
+              lotsCl.forEach(function(lt) {
+                var rf = (lt.remaining_fraction == null ? 1 : Number(lt.remaining_fraction)) * frac;
+                if (rf <= 0) return;
+                var u1e = toU(pCl.leg1, lt.entry_quote1 || pCl.average_entry_quote1 || pCl.entry_quote1);
+                if (u1x > 0 && u1e > 0) realSlice += Number(pCl.side1 || 1) * Number(lt.leg1_size || 0) * rf * Math.log(u1x / u1e);
+                if (pCl.leg2 && u2x > 0) {
+                  var u2e = toU(pCl.leg2, lt.entry_quote2 || pCl.average_entry_quote2 || pCl.entry_quote2);
+                  if (u2e > 0) realSlice += Number(pCl.side2 || 0) * Number(lt.leg2_size || 0) * rf * Math.log(u2x / u2e);
+                }
+              });
+            } else {
+              realSlice = Number(pCl.unrealized_pnl || 0) * frac;
+            }
+            pCl.realized_pnl = Math.round((Number(pCl.realized_pnl || 0) + realSlice) * 100) / 100;
+            if (!Array.isArray(pCl.events)) pCl.events = [];
+            pCl.events.push({
+              type: frac < 0.999 ? 'REDUCE' : 'CLOSE',
+              trade_date: clDate,
+              quote1: clQ1,
+              quote2: clQ2,
+              futures_px: clFpx,
+              realized_pnl: Math.round(realSlice * 100) / 100,
+              remaining_fraction: frac < 0.999 ? Number(pCl.remaining_fraction || 1) * (1 - frac) : 0,
+              notes: body.notes || '',
+              created_at: nowIso
+            });
             if (frac > 0 && frac < 0.999) {
               var keep = 1 - frac;
-              arr[idx].current_leg1_size = Number(arr[idx].current_leg1_size || arr[idx].leg1_size || 0) * keep;
-              arr[idx].current_leg2_size = Number(arr[idx].current_leg2_size || arr[idx].leg2_size || 0) * keep;
-              arr[idx].remaining_fraction = Number(arr[idx].remaining_fraction || 1) * keep;
-              if (Array.isArray(arr[idx].lots)) {
-                arr[idx].lots.forEach(function(lt) {
+              pCl.current_leg1_size = Number(pCl.current_leg1_size || pCl.leg1_size || 0) * keep;
+              pCl.current_leg2_size = Number(pCl.current_leg2_size || pCl.leg2_size || 0) * keep;
+              pCl.remaining_fraction = Number(pCl.remaining_fraction || 1) * keep;
+              if (Array.isArray(pCl.lots)) {
+                pCl.lots.forEach(function(lt) {
                   if (lt) lt.remaining_fraction = Number(lt.remaining_fraction == null ? 1 : lt.remaining_fraction) * keep;
                 });
               }
-              if (arr[idx].momentum_meta && arr[idx].momentum_meta.contracts) {
-                arr[idx].momentum_meta.contracts = Math.max(1, Math.round(Number(arr[idx].momentum_meta.contracts) * keep));
+              if (pCl.momentum_meta && pCl.momentum_meta.contracts) {
+                pCl.momentum_meta.contracts = Math.max(1, Math.round(Number(pCl.momentum_meta.contracts) * keep));
               }
             } else {
-              arr[idx].status = 'CLOSED';
-              arr[idx].remaining_fraction = 0;
-              arr[idx].exit_date = body.trade_date || asOf;
-              arr[idx].current_leg1_size = 0;
-              arr[idx].current_leg2_size = 0;
-              if (Array.isArray(arr[idx].lots)) {
-                arr[idx].lots.forEach(function(lt) { if (lt) lt.remaining_fraction = 0; });
+              pCl.status = 'CLOSED';
+              pCl.remaining_fraction = 0;
+              pCl.exit_date = clDate;
+              pCl.closed_at = nowIso;
+              pCl.unrealized_pnl = 0;
+              pCl.pnl = pCl.realized_pnl;
+              pCl.current_leg1_size = 0;
+              pCl.current_leg2_size = 0;
+              if (Array.isArray(pCl.lots)) {
+                pCl.lots.forEach(function(lt) { if (lt) lt.remaining_fraction = 0; });
               }
-              if (arr[idx].momentum_meta) arr[idx].momentum_meta.contracts = 0;
+              if (pCl.momentum_meta) pCl.momentum_meta.contracts = 0;
             }
           } else if (act === 'manual_edit') {
             var pEd = arr[idx];
@@ -437,7 +496,7 @@
                 peak_contracts: Math.max(Number((pEd.momentum_meta && pEd.momentum_meta.peak_contracts) || 0), ctEd),
                 entry_futures_px: fpxEd > 10 ? fpxEd : null,
                 point_value: CORE_PV_LOCAL[cidEd] || 1000,
-                fx_rate: (cidEd === 'DU' || cidEd === 'RX') ? 1.08 : 1.0,
+                fx_rate: (cidEd === 'DU' || cidEd === 'OE' || cidEd === 'RX') ? 1.07 : 1.0,
                 dv01_per_contract_usd: dvEd,
                 stage_label: '평단 교정 (' + ctEd + '계약 · ' + cCodeEd + (fpxEd > 10 ? ' @ ' + fpxEd.toFixed(4) : '') + ')'
               });
