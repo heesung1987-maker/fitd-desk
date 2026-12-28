@@ -5,6 +5,7 @@ import { renderMomentumFxV2Monthly } from './momentum-fx-v2-monthly.js?v=16';
 import { renderMomentumV35 } from './momentum-v35.js?v=17';
 import { renderMomentumRadarV3 } from './momentum-radar-v3.js?v=17';
 import { configureMomentumA2, renderMomentumA2 } from './momentum-a2-hrp-carry.js?v=3';
+import { renderMomentumTwoLayer } from './momentum-two-layer.js?v=1';
 import { openHoldingDialog } from './holdings.js?v=16';
 import {
   renderRangeControls,
@@ -364,7 +365,9 @@ function detail(r, state, research) {
 }
 
 let momentumView =
-  location.hash === '#momentum/a2-hrp-carry'
+  location.hash === '#momentum/two-layer-alloc'
+    ? 'TWO_LAYER'
+    : location.hash === '#momentum/a2-hrp-carry'
     ? 'A2_HRP_CARRY'
     : location.hash === '#momentum/radar-v3'
     ? 'RADAR_V3'
@@ -381,7 +384,9 @@ let momentumView =
     : 'LEGACY';
 export function renderMomentum(target) {
   const hashForView = (v) =>
-    v === 'A2_HRP_CARRY'
+    v === 'TWO_LAYER'
+      ? '#momentum/two-layer-alloc'
+      : v === 'A2_HRP_CARRY'
       ? '#momentum/a2-hrp-carry'
       : v === 'RADAR_V3'
       ? '#momentum/radar-v3'
@@ -406,6 +411,7 @@ export function renderMomentum(target) {
     <button data-momentum-view="V35_MASTER" class="${momentumView === 'V35_MASTER' ? 'on' : ''}">FX v2.0(4B) + 모멘텀 v3.5 A-to-Z</button>
     <button data-momentum-view="RADAR_V3" class="${momentumView === 'RADAR_V3' ? 'on' : ''}">FX v3.0(A3 브레이크) + 모멘텀 v3.5</button>
     <button data-momentum-view="A2_HRP_CARRY" class="${momentumView === 'A2_HRP_CARRY' ? 'on' : ''}">★ 2엔진 A2 (HRP + 롤캐리 25% · 26년 검증)</button>
+    <button data-momentum-view="TWO_LAYER" class="${momentumView === 'TWO_LAYER' ? 'on' : ''}">★ 2계층 탄력배분 (SB60 + FX4 개선 · 26년 연구)</button>
   </div>
   <div id="momentum-content"></div>`;
   target.querySelectorAll('[data-momentum-view]').forEach(
@@ -417,7 +423,8 @@ export function renderMomentum(target) {
       })
   );
   const content = target.querySelector('#momentum-content');
-  if (momentumView === 'A2_HRP_CARRY') renderMomentumA2(content);
+  if (momentumView === 'TWO_LAYER') renderMomentumTwoLayer(content);
+  else if (momentumView === 'A2_HRP_CARRY') renderMomentumA2(content);
   else if (momentumView === 'RADAR_V3') renderMomentumRadarV3(content);
   else if (momentumView === 'V35_MASTER') renderMomentumV35(content);
   else if (momentumView === 'FX_V2_MONTHLY') renderMomentumFxV2Monthly(content);
