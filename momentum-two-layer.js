@@ -4,6 +4,7 @@ let reportData = null;
 let activeModel = 'M70'; // 'M70' | 'M65' | 'M70H30'
 let chartRange = 'Y26';  // 'Y26' | 'OOS' | 'Y5'
 let annualMode = 'ALL';  // 'ALL' | 'OOS' | '5Y'
+let monthlyView = 'SPLIT'; // 'SPLIT' | 'TOTAL' | 'E1' | 'E2'
 
 const esc = (v) =>
   String(v ?? '').replace(/[&<>"']/g, (c) => ({
@@ -193,8 +194,11 @@ function renderEquityWeightSvg(data, range) {
   </svg>`;
 }
 
-function render5yMonthlyTable(data, modelKey) {
-  const mField = modelKey === 'M65' ? 'm_65' : modelKey === 'M70H30' ? 'm_70_30' : 'm_70';
+function render5yMonthlyTable(data, modelKey, viewMode) {
+  const suffix = modelKey === 'M65' ? '65' : modelKey === 'M70H30' ? '70_30' : '70';
+  const mField = 'm_' + suffix;
+  const e1Field = 'e1_' + suffix;
+  const e2Field = 'e2_' + suffix;
   const rows = (data.monthly_series || []).filter((r) => r.ym >= '2022-01');
   const byYr = {};
   for (const r of rows) {
@@ -205,48 +209,116 @@ function render5yMonthlyTable(data, modelKey) {
   const years = Object.keys(byYr).sort();
   const months = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 
-  const cellHtml = (v) => {
+  const cellHtml = (v, strong = true) => {
     if (v == null) return '<td class="number muted">—</td>';
     const k = v / 1e3;
+    const rounded = Math.round(k);
+    if (rounded === 0) return '<td class="number muted" style="font-size:11px">0</td>';
     const bg =
       v > 80000 ? 'rgba(16,185,129,0.22)' :
       v > 0 ? 'rgba(16,185,129,0.10)' :
       v < -60000 ? 'rgba(239,68,68,0.20)' :
       v < 0 ? 'rgba(239,68,68,0.09)' : 'transparent';
     const col = v > 0 ? '#059669' : v < 0 ? '#dc2626' : 'var(--muted)';
-    return `<td class="number" style="background:${bg};color:${col};font-weight:700;font-size:11.5px">${k >= 0 ? '+' : '−'}${Math.abs(Math.round(k))}</td>`;
+    return `<td class="number" style="background:${bg};color:${col};font-weight:${strong ? 700 : 600};font-size:11.5px">${rounded > 0 ? '+' : '−'}${Math.abs(rounded)}</td>`;
   };
+
+  const statSummary = (vals) => {
+    const valid = vals.filter((v) => v != null);
+    const cnt = valid.length;
+    const wins = valid.filter((v) => v > 0).length;
+    const sum = valid.reduce((s, v) => s + v, 0);
+    return { cnt, wins, pct: cnt ? Math.round((wins / cnt) * 100) : 0, sum };
+  };
+
+  const dc = data.decomp_5y?.[modelKey];
+  const dcBase = data.decomp_5y?.BASE;
+  const kpiBar = dc
+    ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-bottom:12px">
+        <div style="padding:8px 11px;border-radius:8px;border:1px solid var(--border);background:var(--panel-2,rgba(148,163,184,0.07))">
+          <div class="muted" style="font-size:10.5px;font-weight:700">5년 금리 (엔진 ①) 기여</div>
+          <div style="font-size:16px;font-weight:800;margin:2px 0" class="${clsPnl(dc.e1_tot)}">${fmtK(dc.e1_tot)}</div>
+          <div class="muted" style="font-size:10.5px">월 승률 ${dc.e1_win_m}/${dc.tot_m} (${fmt(dc.e1_win_pct, 1)}%) · 현행 ${dcBase ? fmtK(dcBase.e1_tot) : '—'}</div>
+        </div>
+        <div style="padding:8px 11px;border-radius:8px;border:1px solid var(--border);background:var(--panel-2,rgba(148,163,184,0.07))">
+          <div class="muted" style="font-size:10.5px;font-weight:700">5년 FX (엔진 ②) 기여</div>
+          <div style="font-size:16px;font-weight:800;margin:2px 0" class="${clsPnl(dc.e2_tot)}">${fmtK(dc.e2_tot)}</div>
+          <div class="muted" style="font-size:10.5px">월 승률 ${dc.e2_win_m}/${dc.tot_m} (${fmt(dc.e2_win_pct, 1)}%) · 현행 ${dcBase ? fmtK(dcBase.e2_tot) : '—'}</div>
+        </div>
+        <div style="padding:8px 11px;border-radius:8px;border:1px solid rgba(15,118,110,0.3);background:rgba(15,118,110,0.08)">
+          <div style="font-size:10.5px;font-weight:700;color:#0f766e">5년 포트폴리오 합계 (비용 차감)</div>
+          <div style="font-size:16px;font-weight:800;margin:2px 0;color:#0f766e">${fmtK(dc.tot)}</div>
+          <div class="muted" style="font-size:10.5px">월 승률 <b>${dc.tot_win_m}/${dc.tot_m} (${fmt(dc.tot_win_pct, 1)}%)</b> · 현행 ${dcBase ? fmtK(dcBase.tot) : '—'}</div>
+        </div>
+        <div style="padding:8px 11px;border-radius:8px;border:1px solid var(--border);background:var(--panel-2,rgba(148,163,184,0.07))">
+          <div class="muted" style="font-size:10.5px;font-weight:700">엔진 ①·② 월간 분산 효과</div>
+          <div style="font-size:16px;font-weight:800;margin:2px 0">상관 ${signed(dc.corr_m, 2)}</div>
+          <div class="muted" style="font-size:10.5px">동반수익 ${dc.both_win}m · 상쇄방어 ${dc.hedge_cnt}m · 동반손실 ${dc.both_loss}m</div>
+        </div>
+      </div>`
+    : '';
 
   let body = '';
   for (const y of years) {
     const ymMap = byYr[y];
-    const valsNew = months.map((m) => (ymMap[m] ? ymMap[m][mField] : null));
-    const valsBase = months.map((m) => (ymMap[m] ? ymMap[m].m_base : null));
-    const cnt = valsNew.filter((v) => v != null).length;
-    const wNew = valsNew.filter((v) => v != null && v > 0).length;
-    const wBase = valsBase.filter((v) => v != null && v > 0).length;
-    const sumNew = valsNew.reduce((s, v) => s + (v || 0), 0);
-    const sumBase = valsBase.reduce((s, v) => s + (v || 0), 0);
+    const vE1 = months.map((m) => (ymMap[m] ? ymMap[m][e1Field] : null));
+    const vE2 = months.map((m) => (ymMap[m] ? ymMap[m][e2Field] : null));
+    const vTot = months.map((m) => (ymMap[m] ? ymMap[m][mField] : null));
 
-    body += `<tr>
-      <td><b>${y}</b> <span class="muted" style="font-size:11px">개선안</span></td>
-      <td class="number"><b>${wNew}/${cnt}</b> <span class="muted" style="font-size:10.5px">(${Math.round((wNew / cnt) * 100)}%)</span></td>
-      ${valsNew.map(cellHtml).join('')}
-      <td class="number ${clsPnl(sumNew)}"><b>${fmtK(sumNew)}</b></td>
-    </tr>
-    <tr style="opacity:0.78">
-      <td class="muted" style="padding-left:14px;font-size:11.5px">↳ Baseline 50:50</td>
-      <td class="number muted" style="font-size:11px">${wBase}/${cnt} (${Math.round((wBase / cnt) * 100)}%)</td>
-      ${valsBase.map((v) => `<td class="number ${clsPnl(v)}" style="font-size:11px">${v == null ? '—' : (v >= 0 ? '+' : '−') + Math.abs(Math.round(v / 1e3))}</td>`).join('')}
-      <td class="number ${clsPnl(sumBase)}" style="font-size:11.5px">${fmtK(sumBase)}</td>
-    </tr>`;
+    if (viewMode === 'SPLIT') {
+      const s1 = statSummary(vE1);
+      const s2 = statSummary(vE2);
+      const st = statSummary(vTot);
+      body += `<tr>
+        <td><b>${y}</b> ${pill('금리 E1', 'blue')}</td>
+        <td class="number muted" style="font-size:11px">${s1.wins}/${s1.cnt} (${s1.pct}%)</td>
+        ${vE1.map((v) => cellHtml(v, false)).join('')}
+        <td class="number ${clsPnl(s1.sum)}" style="font-weight:700">${fmtK(s1.sum)}</td>
+      </tr>
+      <tr>
+        <td style="padding-left:38px">${pill('FX E2', 'teal')}</td>
+        <td class="number muted" style="font-size:11px">${s2.wins}/${s2.cnt} (${s2.pct}%)</td>
+        ${vE2.map((v) => cellHtml(v, false)).join('')}
+        <td class="number ${clsPnl(s2.sum)}" style="font-weight:700">${fmtK(s2.sum)}</td>
+      </tr>
+      <tr style="background:rgba(15,118,110,0.06);border-bottom:2px solid var(--border)">
+        <td style="padding-left:38px"><b style="font-size:11.5px">↳ 합계</b></td>
+        <td class="number"><b>${st.wins}/${st.cnt}</b> <span class="muted" style="font-size:10.5px">(${st.pct}%)</span></td>
+        ${vTot.map((v) => cellHtml(v, true)).join('')}
+        <td class="number ${clsPnl(st.sum)}"><b>${fmtK(st.sum)}</b></td>
+      </tr>`;
+    } else {
+      const fNew = viewMode === 'E1' ? e1Field : viewMode === 'E2' ? e2Field : mField;
+      const fBase = viewMode === 'E1' ? 'e1_base' : viewMode === 'E2' ? 'e2_base' : 'm_base';
+      const lbl = viewMode === 'E1' ? '금리(E1)' : viewMode === 'E2' ? 'FX(E2)' : '개선안 합계';
+      const valsNew = months.map((m) => (ymMap[m] ? ymMap[m][fNew] : null));
+      const valsBase = months.map((m) => (ymMap[m] ? ymMap[m][fBase] : null));
+      const sn = statSummary(valsNew);
+      const sb = statSummary(valsBase);
+      body += `<tr>
+        <td><b>${y}</b> <span class="muted" style="font-size:11px">${lbl}</span></td>
+        <td class="number"><b>${sn.wins}/${sn.cnt}</b> <span class="muted" style="font-size:10.5px">(${sn.pct}%)</span></td>
+        ${valsNew.map((v) => cellHtml(v, true)).join('')}
+        <td class="number ${clsPnl(sn.sum)}"><b>${fmtK(sn.sum)}</b></td>
+      </tr>
+      <tr style="opacity:0.78">
+        <td class="muted" style="padding-left:14px;font-size:11.5px">↳ Baseline 50:50</td>
+        <td class="number muted" style="font-size:11px">${sb.wins}/${sb.cnt} (${sb.pct}%)</td>
+        ${valsBase.map((v) => {
+          if (v == null) return '<td class="number muted" style="font-size:11px">—</td>';
+          const rk = Math.round(v / 1e3);
+          return `<td class="number ${clsPnl(v)}" style="font-size:11px">${rk === 0 ? '0' : (rk > 0 ? '+' : '−') + Math.abs(rk)}</td>`;
+        }).join('')}
+        <td class="number ${clsPnl(sb.sum)}" style="font-size:11.5px">${fmtK(sb.sum)}</td>
+      </tr>`;
+    }
   }
 
-  return `<div style="overflow-x:auto">
+  return `${kpiBar}<div style="overflow-x:auto">
     <table class="table compact">
       <thead>
         <tr>
-          <th>연도 / 모델</th>
+          <th>연도 / 엔진</th>
           <th class="number">월간 승률</th>
           ${months.map((m) => `<th class="number">${m}월</th>`).join('')}
           <th class="number">연간 합계</th>
@@ -851,13 +923,21 @@ export async function renderMomentumTwoLayer(target) {
         </div>
       </section>
 
-      <!-- 7. 최근 5년 월별 손익표 -->
+      <!-- 7. 최근 5년 월별 손익표 (금리 vs FX 분해 지원) -->
       <section class="panel" style="margin-bottom:16px">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px">
-          <h3 style="margin:0;font-size:14.5px">최근 5년 (2022~2026) 월별 손익 히트맵 ($K · Vol $0.8M/yr)</h3>
-          <span class="muted" style="font-size:12px">선택 모델: <b>${esc(sel.label)}</b> · 5Y 월간 승률 <b class="green">${sel.s5Y.pos_m}/${sel.s5Y.tot_m} (${fmt(sel.s5Y.win_m_pct, 1)}%)</b></span>
+          <div>
+            <h3 style="margin:0 0 2px;font-size:14.5px">최근 5년 (2022~2026) 월별 손익 히트맵 — 금리(E1) · FX(E2) 분해 ($K · Vol $0.8M/yr)</h3>
+            <span class="muted" style="font-size:11.5px">선택 모델: <b>${esc(sel.label)}</b> · 5Y 월간 승률 <b class="green">${sel.s5Y.pos_m}/${sel.s5Y.tot_m} (${fmt(sel.s5Y.win_m_pct, 1)}%)</b> · <code>0</code>은 FX 관망 월</span>
+          </div>
+          <div class="segmented">
+            <button data-tl-mview="SPLIT" class="${monthlyView === 'SPLIT' ? 'on' : ''}">분해 전체 (금리·FX·합계)</button>
+            <button data-tl-mview="TOTAL" class="${monthlyView === 'TOTAL' ? 'on' : ''}">합계 (vs 50:50)</button>
+            <button data-tl-mview="E1" class="${monthlyView === 'E1' ? 'on' : ''}">금리 (E1)</button>
+            <button data-tl-mview="E2" class="${monthlyView === 'E2' ? 'on' : ''}">FX (E2)</button>
+          </div>
         </div>
-        ${render5yMonthlyTable(data, activeModel)}
+        ${render5yMonthlyTable(data, activeModel, monthlyView)}
       </section>
 
       <!-- 8. 26년 연도별 손익표 -->
@@ -918,6 +998,12 @@ export async function renderMomentumTwoLayer(target) {
     target.querySelectorAll('[data-tl-ann]').forEach((b) => {
       b.onclick = () => {
         annualMode = b.dataset.tlAnn;
+        renderMomentumTwoLayer(target);
+      };
+    });
+    target.querySelectorAll('[data-tl-mview]').forEach((b) => {
+      b.onclick = () => {
+        monthlyView = b.dataset.tlMview;
         renderMomentumTwoLayer(target);
       };
     });
