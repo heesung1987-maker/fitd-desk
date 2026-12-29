@@ -6,7 +6,7 @@ import { renderMomentumV35 } from './momentum-v35.js?v=17';
 import { renderMomentumRadarV3 } from './momentum-radar-v3.js?v=17';
 import { configureMomentumA2, renderMomentumA2 } from './momentum-a2-hrp-carry.js?v=3';
 import { renderMomentumTwoLayer } from './momentum-two-layer.js?v=4';
-import { renderMomentumShortTerm } from './momentum-short-term.js?v=1';
+import { renderMomentumShortTerm } from './momentum-short-term.js?v=2';
 import { openHoldingDialog } from './holdings.js?v=16';
 import {
   renderRangeControls,
@@ -417,7 +417,7 @@ export function renderMomentum(target) {
     <button data-momentum-view="RADAR_V3" class="${momentumView === 'RADAR_V3' ? 'on' : ''}">FX v3.0(A3 브레이크) + 모멘텀 v3.5</button>
     <button data-momentum-view="A2_HRP_CARRY" class="${momentumView === 'A2_HRP_CARRY' ? 'on' : ''}">★ 2엔진 A2 (HRP + 롤캐리 25% · 26년 검증)</button>
     <button data-momentum-view="TWO_LAYER" class="${momentumView === 'TWO_LAYER' ? 'on' : ''}">★ 2계층 탄력배분 (SB60 + FX4 개선 · 26년 연구)</button>
-    <button data-momentum-view="SHORT_TERM" class="${momentumView === 'SHORT_TERM' ? 'on' : ''}">⚡ 단기 전술 북 (국채 3B · FX 금리차 선행)</button>
+    <button data-momentum-view="SHORT_TERM" class="${momentumView === 'SHORT_TERM' ? 'on' : ''}">⚡ 단기 전술 북 (UXY 3B · FX 금리차 선행)</button>
   </div>
   <div id="momentum-content"></div>`;
   target.querySelectorAll('[data-momentum-view]').forEach(
