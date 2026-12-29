@@ -257,6 +257,312 @@ function render5yMonthlyTable(data, modelKey) {
   </div>`;
 }
 
+function renderLivePositionsSection(data, activeModel, sel) {
+  const lp = data.live_positions;
+  const lm = data.live_macro || {};
+  if (!lp) return '';
+
+  const is65 = activeModel === 'M65';
+  const targetLabel = is65 ? '65:35' : '70:30';
+  const tgtE1Pct = is65 ? lm.target_65_e1 : lm.target_70_e1;
+  const actE1Pct = is65 ? lm.active_65_e1 : lm.active_70_e1;
+  const dvActual = lp.rates_dv01?.actual || {};
+  const dvTgt = (is65 ? lp.rates_dv01?.tgt_65 : lp.rates_dv01?.tgt_70) || {};
+  const dv50 = lp.rates_dv01?.s50 || {};
+  const hcPerPair = is65 ? lp.scales?.hc_65_per_pair_usd : lp.scales?.hc_70_per_pair_usd;
+
+  const fmtCt = (v) => {
+    const n = Number(v || 0);
+    if (n === 0) return '0';
+    return (n > 0 ? '+' : '−') + Math.abs(n);
+  };
+  const ctCls = (v) => (Number(v) > 0 ? 'green' : Number(v) < 0 ? 'red' : 'muted');
+
+  const ratesBody = (lp.rates_rows || []).map((r) => {
+    const ctDec = is65 ? r.ct_dec_65 : r.ct_dec_70;
+    const ctTgt = is65 ? r.ct_tgt_65 : r.ct_tgt_70;
+    const deltaTgt = is65 ? r.delta_tgt_65 : r.delta_tgt_70;
+    const dvTgtRow = is65 ? r.dv01_tgt_65 : r.dv01_tgt_70;
+    const sideBadge =
+      ctTgt < 0
+        ? pill('SHORT', 'red')
+        : ctTgt > 0
+          ? pill('LONG', 'green')
+          : pill('중립', 'slate');
+    const isNearZero = Math.abs(Number(r.s_band || 0)) <= 0.12;
+    return `<tr>
+      <td>
+        <b>${esc(r.cid)}</b> <span class="muted" style="font-size:11px">(${esc(r.ticker)})</span>
+        <div class="muted" style="font-size:10.5px">${esc(r.name)} · ${r.region === 'US' ? '미국' : '독일'}</div>
+      </td>
+      <td class="number">
+        <span class="${ctCls(r.s_band)}" style="font-weight:700">${signed(r.s_band, 2)}</span>
+        <div class="muted" style="font-size:10.5px">HRP ${fmt(r.hrp_w_pct, 1)}%${isNearZero ? ' · 경계' : ''}</div>
+      </td>
+      <td class="number ${ctCls(r.actual_ct)}" style="font-weight:700">${fmtCt(r.actual_ct)}</td>
+      <td class="number muted">${fmtCt(r.ct_50)}</td>
+      <td class="number">${fmtCt(ctDec)}</td>
+      <td class="number" style="background:rgba(15,118,110,0.08);font-weight:800">
+        <span class="${ctCls(ctTgt)}">${fmtCt(ctTgt)}</span>
+        <div style="margin-top:2px">${sideBadge}</div>
+      </td>
+      <td class="number ${ctCls(deltaTgt)}" style="font-weight:800">${deltaTgt === 0 ? '유지' : fmtCt(deltaTgt) + ' ct'}</td>
+      <td class="number ${ctCls(dvTgtRow)}" style="font-size:11.5px">${fmtUsd(dvTgtRow)}</td>
+    </tr>`;
+  }).join('');
+
+  const openList = lp.fx_open || [];
+  const coolList = lp.fx_cooldowns || [];
+  const fxOpenHtml = openList.length === 0
+    ? `<div style="padding:12px 14px;border-radius:8px;border:1px dashed var(--border);background:var(--panel-2,rgba(148,163,184,0.07));margin-bottom:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
+          <b style="font-size:13px">현재 보유 FX 페어: 0건 (현금 관망)</b>
+          ${pill('신규 진입 조건 대기', 'slate')}
+        </div>
+        <div class="muted" style="font-size:11.5px;line-height:1.5">
+          |Z| ≥ 2.4σ · 3M 캐리 ≥ +1.0% · 0.4 ≤ |β| ≤ 1.6 · 20일 쿨다운 조건을 모두 통과한 페어가 없어 현재 관망 중입니다.
+          ${coolList.length > 0 ? `<div style="margin-top:6px"><b>쿨다운 제한 중:</b> ${coolList.map((c) => `${esc(c.pair)} (${c.remaining_days}일 남음)`).join(' · ')}</div>` : ''}
+        </div>
+      </div>`
+    : `<div style="overflow-x:auto;margin-bottom:12px">
+        <table class="table compact">
+          <thead>
+            <tr>
+              <th>보유 페어 / 방향</th>
+              <th class="number">진입 → 현재 Z</th>
+              <th class="number">3M 캐리</th>
+              <th class="number">목표 레그 (${esc(targetLabel)})</th>
+              <th class="number">개선 HC</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${openList.map((p) => `<tr>
+              <td><b>${esc(p.pair)}</b><div class="muted" style="font-size:10.5px">${esc(p.side)} · ${p.hd}일차</div></td>
+              <td class="number">${signed(p.entry_z, 2)} → <b>${signed(p.cur_z, 2)}</b></td>
+              <td class="number green"><b>${signed(p.carry_pct, 2)}%</b></td>
+              <td class="number"><b>${fmtM(is65 ? p.leg_tgt_65_usd : p.leg_tgt_70_usd, false)}</b></td>
+              <td class="number red">${fmtK(is65 ? p.hc_65_usd : p.hc_70_usd)}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>`;
+
+  const watchRows = (lp.fx_watchlist || []).map((w) => `<tr>
+    <td>
+      <b>${esc(w.pair)}</b>
+      <div class="muted" style="font-size:10.5px">${esc(w.side)}</div>
+    </td>
+    <td class="number"><b>${signed(w.z, 2)}σ</b></td>
+    <td class="number" style="color:#2563eb;font-weight:700">${fmt(w.dz_to_entry, 2)}σ</td>
+    <td class="number green"><b>${signed(w.carry_pct, 2)}%</b></td>
+    <td class="number muted" style="font-size:11px">${fmt(w.beta, 2)} / ${fmt(w.corr, 2)}</td>
+    <td class="number" style="font-size:11.5px">${fmtM(is65 ? w.est_leg_65_usd : w.est_leg_70_usd, false)}</td>
+  </tr>`).join('');
+
+  return `
+    <section class="panel" style="margin-bottom:16px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+        <div>
+          <h3 style="margin:0 0 4px;font-size:15px">실시간 목표 포지션 · 실보유(#book) 대비 주문표 (${esc(lp.as_of)} 종가 기준 · 2엔진 커브 제외)</h3>
+          <div class="muted" style="font-size:12px">
+            선택 모델 <b>${esc(targetLabel)} 동적배분</b> (월초 적용 <b>${fmt(actE1Pct, 1)}%</b> → 다음 월초 목표 <b>${fmt(tgtE1Pct, 1)}%</b>) · 목표 리스크 <b>$0.8M/yr</b> · 6종목(독일 5년 OE 포함)
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          ${pill('E1 배수 ' + fmt(is65 ? lp.scales?.eff1_tgt_65 : lp.scales?.eff1_tgt_70, 2) + 'x', 'blue')}
+          ${pill('E2 FX 배수 ' + fmt(is65 ? lp.scales?.eff3_tgt_65 : lp.scales?.eff3_tgt_70, 2) + 'x', 'teal')}
+          ${pill('FX 시장 배수 ' + fmt(lm.combined_fx_mult, 2) + 'x', 'amber')}
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1.35fr 1fr;gap:14px">
+        <!-- 좌측: 엔진 1 국채 6종목 -->
+        <div style="border:1px solid var(--border);border-radius:10px;padding:12px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px">
+            <b style="font-size:13.5px">엔진 ① A2 국채 모멘텀 6종목 (HRP + 롤캐리 25%)</b>
+            <span class="muted" style="font-size:11px">단위: 선물 계약수 (음수=숏 · 양수=롱)</span>
+          </div>
+          <div style="overflow-x:auto">
+            <table class="table compact">
+              <thead>
+                <tr>
+                  <th>종목 (월물)</th>
+                  <th class="number">A2 신호 (HRP)</th>
+                  <th class="number">실보유</th>
+                  <th class="number">50:50</th>
+                  <th class="number">월초 (${fmt(actE1Pct, 1)}%)</th>
+                  <th class="number" style="background:rgba(15,118,110,0.08)">목표 (${fmt(tgtE1Pct, 1)}%)</th>
+                  <th class="number">실보유 대비</th>
+                  <th class="number">목표 DV01</th>
+                </tr>
+              </thead>
+              <tbody>${ratesBody}</tbody>
+            </table>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px;font-size:11.5px">
+            <div style="padding:8px 10px;border-radius:8px;background:var(--panel-2,rgba(148,163,184,0.08))">
+              <div class="muted" style="font-size:10.5px">실보유 DV01 (#book)</div>
+              <div style="font-weight:800;margin-top:2px">${fmtUsd(dvActual.net)}/bp</div>
+              <div class="muted" style="font-size:10.5px">미국 ${dvActual.us_pct ?? 0}% · 독일 ${dvActual.de_pct ?? 0}%</div>
+            </div>
+            <div style="padding:8px 10px;border-radius:8px;background:var(--panel-2,rgba(148,163,184,0.08))">
+              <div class="muted" style="font-size:10.5px">50:50 기준 DV01</div>
+              <div style="font-weight:800;margin-top:2px">${fmtUsd(dv50.net)}/bp</div>
+              <div class="muted" style="font-size:10.5px">미국 ${dv50.us_pct ?? 0}% · 독일 ${dv50.de_pct ?? 0}%</div>
+            </div>
+            <div style="padding:8px 10px;border-radius:8px;background:rgba(15,118,110,0.10);border:1px solid rgba(15,118,110,0.28)">
+              <div style="font-size:10.5px;color:#0f766e;font-weight:700">목표 DV01 (${esc(targetLabel)} · E1 ${fmt(tgtE1Pct, 1)}%)</div>
+              <div style="font-weight:800;color:#0f766e;margin-top:2px">${fmtUsd(dvTgt.net)}/bp</div>
+              <div class="muted" style="font-size:10.5px">미국 ${fmtUsd(dvTgt.us)} (${dvTgt.us_pct ?? 0}%) · 독일 ${fmtUsd(dvTgt.de)} (${dvTgt.de_pct ?? 0}%)</div>
+            </div>
+          </div>
+          <div class="muted" style="margin-top:8px;font-size:11.5px;line-height:1.5">
+            • <b>실무 포인트:</b> <code>TU·FV</code>는 실보유 대비 ±15% 데드밴드 이내(소폭 차이)로 당장 조정 불필요 · <code>OE(−0.11)·RX(+0.10)</code>는 신호 경계선(±0.10) 부근으로 월초 종가 확정 후 진입 판단 권장 · 동적배분 상향 시 <code>DU</code> 숏 증액이 핵심 변경점입니다.
+          </div>
+        </div>
+
+        <!-- 우측: 엔진 2 FX4 보유 & 진입 근접 TOP 5 -->
+        <div style="border:1px solid var(--border);border-radius:10px;padding:12px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px">
+            <b style="font-size:13.5px">엔진 ② 개선된 FX4 평균회귀 (HC −$25k + FX-PC1)</b>
+            <span class="muted" style="font-size:11px">진입 기준 |Z| ≥ 2.4σ · 캐리 ≥ +1.0%</span>
+          </div>
+          ${fxOpenHtml}
+          <div style="font-size:12px;font-weight:700;margin-bottom:6px">진입 근접 TOP 5 관심 페어 (모든 사전 필터 통과 · |Z| 순)</div>
+          <div style="overflow-x:auto">
+            <table class="table compact">
+              <thead>
+                <tr>
+                  <th>페어 / 방향</th>
+                  <th class="number">현재 Z</th>
+                  <th class="number">진입까지</th>
+                  <th class="number">3M 캐리</th>
+                  <th class="number">β / r</th>
+                  <th class="number">예상 레그</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${watchRows || '<tr><td colspan="6" class="muted" style="text-align:center">사전 필터를 통과한 관심 페어가 없습니다.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+          <div class="muted" style="margin-top:8px;font-size:11.5px;line-height:1.5">
+            • 신규 진입 시 <b>FX 시장 배수 ${fmt(lm.combined_fx_mult, 2)}x</b> (S4 ${fmt(lm.s4_scale, 2)}x × PC1 ${fmt(lm.pc1_mult, 2)}x)가 자동 반영되며, 페어당 개선 하드캡(1.25x)은 약 <b>${fmtK(hcPerPair)}</b> 수준입니다.
+          </div>
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+function renderIndicatorGuideSection(data) {
+  const lm = data.live_macro || {};
+  return `
+    <section class="panel" style="margin-bottom:16px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+        <div>
+          <h3 style="margin:0 0 3px;font-size:15px">핵심 매크로 · FX 시장 지표 상세 가이드 (계산식 · 임계값 · 현재 판정)</h3>
+          <div class="muted" style="font-size:12px">상위 비중 조절(Layer 1)과 FX 내부 수량 조절(Layer 2)에 쓰이는 3대 지표의 정확한 산식과 기준표입니다.</div>
+        </div>
+        ${pill('최종 FX 진입 배수 = S4(' + fmt(lm.s4_scale, 2) + 'x) × PC1(' + fmt(lm.pc1_mult, 2) + 'x) = ' + fmt(lm.combined_fx_mult, 2) + 'x', 'teal')}
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px">
+        <!-- 카드 1: SB60 -->
+        <div style="border:1px solid var(--border);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+            <b style="font-size:13.5px">① SB60 · 주식–채권 60D 상관계수</b>
+            ${pill('현재 ' + signed(lm.sb60, 3), lm.sb60 < -0.2 ? 'blue' : 'amber')}
+          </div>
+          <div style="padding:8px 10px;border-radius:6px;background:var(--panel-2,rgba(148,163,184,0.08));font-size:11.5px;line-height:1.55">
+            <b>역할:</b> Layer 1 엔진 ①(국채) vs 엔진 ②(FX) 월간 비중 배분<br/>
+            <b>산식:</b> <code>Corr_60D(Δln S&amp;P500, −Δ미 국채 10Y 금리)</code><br/>
+            <b>신호:</b> <code>sig = clip((−0.075 − SB60) / 0.175, −1, +1)</code><br/>
+            <b>비중:</b> <code>E1 = 50% + 폭(15% or 20%) × sig</code>
+          </div>
+          <table class="table compact" style="font-size:11.5px">
+            <thead><tr><th>SB60 구간</th><th>시장 국면</th><th class="number">70:30 E1 비중</th></tr></thead>
+            <tbody>
+              <tr style="${lm.sb60 <= -0.25 ? 'background:rgba(59,130,246,0.10);font-weight:700' : ''}">
+                <td><b>≤ −0.25</b></td><td>리스크오프 · 안전자산 추세장</td><td class="number" style="color:#2563eb"><b>70% (상한)</b></td>
+              </tr>
+              <tr style="${lm.sb60 > -0.25 && lm.sb60 < 0.10 ? 'background:rgba(245,158,11,0.10);font-weight:700' : ''}">
+                <td><b>−0.25 ~ +0.10</b></td><td>중립 · 전환 구간 (선형 보간)</td><td class="number">30% ~ 70%</td>
+              </tr>
+              <tr style="${lm.sb60 >= 0.10 ? 'background:rgba(15,118,110,0.10);font-weight:700' : ''}">
+                <td><b>≥ +0.10</b></td><td>인플레 · 긴축 · FX 우위장</td><td class="number" style="color:#0f766e"><b>30% (FX 70%)</b></td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="muted" style="font-size:11px;line-height:1.45">
+            • <b>현재 판정:</b> SB60 = <b>${signed(lm.sb60, 3)}</b> → <code>sig = ${signed(lm.sig_sb, 2)}</code>. 매월 첫 영업일 1회 점검하며 직전 비중과 ±5%p 이상 차이 날 때만 리밸런싱합니다(연 약 3.5회).
+          </div>
+        </div>
+
+        <!-- 카드 2: S4 스트레스 -->
+        <div style="border:1px solid var(--border);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+            <b style="font-size:13.5px">② S4 스트레스 · 시장 변동성 경보</b>
+            ${pill('현재 ' + fmt(lm.st_v, 2) + ' (' + fmt(lm.s4_scale, 2) + 'x)', lm.st_v >= 1.25 ? 'red' : lm.st_v > 1.0 ? 'amber' : 'green')}
+          </div>
+          <div style="padding:8px 10px;border-radius:6px;background:var(--panel-2,rgba(148,163,184,0.08));font-size:11.5px;line-height:1.55">
+            <b>역할:</b> FX4 평균회귀 변동성 급등 시 신규 중단 · 수량 감속<br/>
+            <b>산식:</b> <code>S4 = 0.5 × (FX 10D/60D 변동성) + 0.5 × (MOVE / 60D 평균)</code><br/>
+            <b>현재 분해:</b> FX 비율 <b>${fmt(lm.rv10_60, 3)}</b> · MOVE 비율 <b>${fmt(lm.move_rel, 3)}</b> (MOVE ${fmt(lm.move_val, 1)})
+          </div>
+          <table class="table compact" style="font-size:11.5px">
+            <thead><tr><th>S4 구간</th><th>상태 · 신규 진입</th><th class="number">수량 배수</th></tr></thead>
+            <tbody>
+              <tr style="${lm.st_v <= 1.0 ? 'background:rgba(16,185,129,0.10);font-weight:700' : ''}">
+                <td><b>≤ 1.00</b></td><td>정상 · 신규 진입 허용</td><td class="number green"><b>1.00x</b></td>
+              </tr>
+              <tr style="${lm.st_v > 1.0 && lm.st_v < 1.25 ? 'background:rgba(245,158,11,0.10);font-weight:700' : ''}">
+                <td><b>1.00 ~ 1.25</b></td><td>경계 · 점진 감량 (허용)</td><td class="number">(1/S4)<sup>1.5</sup> (1.00→0.72x)</td>
+              </tr>
+              <tr style="${lm.st_v >= 1.25 ? 'background:rgba(239,68,68,0.10);font-weight:700' : ''}">
+                <td><b>≥ 1.25</b></td><td>고스트레스 · <b>신규 중단</b></td><td class="number red"><b>0.35x</b></td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="muted" style="font-size:11px;line-height:1.45">
+            • <b>경제적 의미:</b> 단기 변동성이 60일 평균을 25% 이상 돌파하는 패닉 구간(금융위기·코로나 등)에서 평균회귀 '떨어지는 칼날 잡기'를 자동 차단합니다. 현재 <b>${fmt(lm.st_v, 2)}</b>로 정상(1.00x)입니다.
+          </div>
+        </div>
+
+        <!-- 카드 3: FX-PC1 -->
+        <div style="border:1px solid var(--border);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+            <b style="font-size:13.5px">③ FX-PC1 · FX 10통화 집중도</b>
+            ${pill('현재 ' + fmt(lm.fx_pc1_60, 3) + ' (' + fmt(lm.pc1_mult, 2) + 'x)', lm.fx_pc1_60 >= 0.52 ? 'green' : lm.fx_pc1_60 <= 0.42 ? 'blue' : 'amber')}
+          </div>
+          <div style="padding:8px 10px;border-radius:6px;background:var(--panel-2,rgba(148,163,184,0.08));font-size:11.5px;line-height:1.55">
+            <b>역할:</b> Layer 2 FX4 내부 진입 크기 탄력 조절 (거시 중복 0%)<br/>
+            <b>산식:</b> <code>FX-PC1 = λ_max(60D FX 10통화 상관행렬) / 10</code><br/>
+            <b>의미:</b> 10개 통화 움직임 중 <b>단일 공통요인(달러)</b>이 설명하는 분산 비중 (이론 범위 0.10 ~ 1.00)
+          </div>
+          <table class="table compact" style="font-size:11.5px">
+            <thead><tr><th>FX-PC1 구간</th><th>통화 시장 구조</th><th class="number">진입 배수</th></tr></thead>
+            <tbody>
+              <tr style="${lm.fx_pc1_60 >= 0.52 ? 'background:rgba(16,185,129,0.10);font-weight:700' : ''}">
+                <td><b>≥ 0.52</b></td><td>달러 단일요인 집중 (복원력 최강)</td><td class="number green"><b>1.00 ~ 1.35x</b></td>
+              </tr>
+              <tr style="${lm.fx_pc1_60 > 0.42 && lm.fx_pc1_60 < 0.52 ? 'background:rgba(245,158,11,0.10);font-weight:700' : ''}">
+                <td><b>0.42 ~ 0.52</b></td><td>중립 · 혼조 구간 (보수적 진입)</td><td class="number" style="color:#b45309"><b>0.80x</b></td>
+              </tr>
+              <tr style="${lm.fx_pc1_60 <= 0.42 ? 'background:rgba(59,130,246,0.10);font-weight:700' : ''}">
+                <td><b>≤ 0.42</b></td><td>다극 분산 장세 (개별 재료 우위)</td><td class="number"><b>1.00x</b></td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="muted" style="font-size:11px;line-height:1.45">
+            • <b>현재 판정:</b> FX-PC1 = <b>${fmt(lm.fx_pc1_60, 3)}</b> → 중립·혼조 구간(0.42~0.52)에 해당하여 <b>0.80x</b> 적용. 최종 FX 진입 크기는 <code>clip(S4 × PC1, 0.30~1.60) = ${fmt(lm.combined_fx_mult, 2)}x</code>입니다.
+          </div>
+        </div>
+      </div>
+    </section>
+  `;
+}
+
 export async function renderMomentumTwoLayer(target) {
   target.innerHTML = `<div class="panel" style="padding:28px;text-align:center"><div class="muted">2계층 탄력배분 26년 연구 리포트를 불러오는 중...</div></div>`;
   try {
@@ -280,12 +586,12 @@ export async function renderMomentumTwoLayer(target) {
             <div style="font-size:11px;font-weight:800;letter-spacing:.06em;color:#0f766e;text-transform:uppercase">
               2-ENGINE RESEARCH LAB · CLEAN 2-LAYER ARCHITECTURE (2000~2026)
             </div>
-            <h2 style="margin:4px 0 6px;font-size:19px">2계층 멀티에셋 탄력배분 연구 — 주식·채권 상관(SB60) × FX4 내부 개선</h2>
+            <h2 style="margin:4px 0 6px;font-size:19px">2계층 멀티에셋 탄력배분 연구 — 주식·채권 상관(SB60) × FX4 내부 개선 (6종목 +OE)</h2>
             <p class="muted" style="margin:0;font-size:12.5px;line-height:1.55">
-              <b>중복 조정 0% 직교 분리:</b>
-              <b>Layer 1</b>(상위 포트폴리오)은 <code>주식–채권 60D 상관(SB60)</code> 단일 지표로 <b>월 1회 · ±5%p 버퍼(연 ${sel.rebal_yr}회)</b>로 E1:E2 비중만 탄력 조정하고,
+              <b>중복 조정 0% 직교 분리 (2엔진 · 커브 E2 제외):</b>
+              <b>Layer 1</b>(상위 포트폴리오)은 <code>주식–채권 60D 상관(SB60)</code> 단일 지표로 <b>월 1회 · ±5%p 버퍼(연 ${sel.rebal_yr}회)</b>로 E1(국채 6종목 · TU·FV·UXY·DU·OE·RX) : E2(FX4) 비중만 탄력 조정하고,
               <b>Layer 2</b>(엔진 ② FX4 내부)는 거시 지표 없이 <b>하드캡 완화 + FX 10통화 PC1 집중도</b>만 개선했습니다.
-              <span style="margin-left:6px">${pill('기준일 ' + esc(data.as_of), 'teal')} ${pill('Vol $0.8M/yr · 비용 차감 순성과', 'slate')}</span>
+              <span style="margin-left:6px">${pill('기준일 ' + esc(data.as_of), 'teal')} ${pill('목표 Vol $0.8M/yr · 비용 차감 순성과', 'slate')}</span>
             </p>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
@@ -342,20 +648,24 @@ export async function renderMomentumTwoLayer(target) {
           </div>
           <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px">
             <div style="padding:8px 10px;border-radius:8px;background:var(--panel-2,rgba(148,163,184,0.08))">
-              <div class="muted" style="font-size:10.5px">주식–채권 60D 상관</div>
+              <div class="muted" style="font-size:10.5px">주식–채권 60D 상관 (SB60)</div>
               <div style="font-size:16px;font-weight:800;color:${lm.sb60 < -0.2 ? '#2563eb' : '#d97706'}">${signed(lm.sb60, 3)}</div>
+              <div class="muted" style="font-size:10px">신호 ${signed(lm.sig_sb, 2)}</div>
             </div>
             <div style="padding:8px 10px;border-radius:8px;background:var(--panel-2,rgba(148,163,184,0.08))">
-              <div class="muted" style="font-size:10.5px">자산간 평균 |상관|</div>
-              <div style="font-size:16px;font-weight:800">${fmt(lm.xa_abs60, 3)}</div>
+              <div class="muted" style="font-size:10.5px">S4 스트레스</div>
+              <div style="font-size:16px;font-weight:800;color:${lm.st_v >= 1.25 ? '#dc2626' : lm.st_v > 1.0 ? '#d97706' : '#059669'}">${fmt(lm.st_v, 2)}</div>
+              <div class="muted" style="font-size:10px">${esc(lm.s4_regime || '정상')} · ${fmt(lm.s4_scale, 2)}x</div>
             </div>
             <div style="padding:8px 10px;border-radius:8px;background:var(--panel-2,rgba(148,163,184,0.08))">
-              <div class="muted" style="font-size:10.5px">FX 10통화 PC1</div>
+              <div class="muted" style="font-size:10.5px">FX 10통화 집중도 (PC1)</div>
               <div style="font-size:16px;font-weight:800">${fmt(lm.fx_pc1_60, 3)}</div>
+              <div class="muted" style="font-size:10px">${esc(lm.pc1_regime || '중립')} · ${fmt(lm.pc1_mult, 2)}x</div>
             </div>
             <div style="padding:8px 10px;border-radius:8px;background:var(--panel-2,rgba(148,163,184,0.08))">
-              <div class="muted" style="font-size:10.5px">MOVE 10D 변화</div>
-              <div style="font-size:16px;font-weight:800">${signed(lm.move_10d_pct, 1)}%</div>
+              <div class="muted" style="font-size:10.5px">최종 FX 진입 배수</div>
+              <div style="font-size:16px;font-weight:800;color:#0f766e">${fmt(lm.combined_fx_mult, 2)}x</div>
+              <div class="muted" style="font-size:10px">S4 × PC1 · MOVE ${signed(lm.move_10d_pct, 1)}%</div>
             </div>
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:12px">
@@ -394,6 +704,12 @@ export async function renderMomentumTwoLayer(target) {
           </div>
         </div>
       </section>
+
+      <!-- 3B. 실시간 목표 포지션 · 실보유(#book) 대비 주문표 -->
+      ${renderLivePositionsSection(data, activeModel, sel)}
+
+      <!-- 3C. 핵심 매크로 · FX 시장 지표 상세 가이드 (SB60 · S4 스트레스 · FX-PC1) -->
+      ${renderIndicatorGuideSection(data)}
 
       <!-- 4. 인터랙티브 26년 누적 수익 & E1 동적 비중 차트 -->
       <section class="panel" style="margin-bottom:16px">
@@ -445,9 +761,9 @@ export async function renderMomentumTwoLayer(target) {
             </table>
           </div>
           <div style="margin-top:10px;padding:10px 12px;border-radius:8px;background:rgba(245,158,11,0.10);border:1px solid rgba(245,158,11,0.3);font-size:12px;line-height:1.55">
-            <b>⚠️ 반드시 확인할 트레이드오프 (정직한 리스크 점검):</b><br/>
-            1) <b>2021년 급전환기 MDD 소폭 확대:</b> 2021년 인플레 초입에 60D 상관이 한 박자 늦어 26Y MDD가 <b>$876k → $966~977k</b>로 소폭 증가 (단, 최근 5Y MDD는 <b>$356k → $254k</b>로 −29% 축소, 최장 드로다운 기간도 51.5m → 36.7m로 대폭 단축).<br/>
-            2) <b>1일 최대 손실(Worst 1D):</b> 한쪽 비중이 70%일 때 돌발 쇼크 시 <b>−$95k → −$110~116k</b> 가능 (<code>65:35</code> 보수형 선택 시 완화).
+            <b>⚠️ 반드시 확인할 트레이드오프 (정직한 리스크 점검 · 실효 Vol $0.8M/yr 기준):</b><br/>
+            1) <b>드로다운 &amp; 국면 전환기 내성:</b> 6종목(+OE) 기준 26Y MDD는 <b>${fmtM(base.s26.mdd, false)} → ${fmtM(sel.s26.mdd, false)}</b>, 최근 5Y MDD는 <b>${fmtK(base.s5Y.mdd, false)} → ${fmtK(sel.s5Y.mdd, false)}</b>, 최장 드로다운 기간(UW)은 <b>${base.s26.max_uw_months}개월 → ${sel.s26.max_uw_months}개월</b>입니다. 단, 인플레 초입(2021년)처럼 주식–채권 상관이 급반전할 때는 60D 상관이 한 박자 늦어 단기 흔들림이 커질 수 있습니다.<br/>
+            2) <b>1일 최대 손실(Worst 1D):</b> 한쪽 비중이 70%일 때 돌발 쇼크 시 <b>${fmtK(base.s26.worst_1d)} → ${fmtK(sel.s26.worst_1d)}</b> 가능 (<code>65:35</code> 보수형 선택 시 꼬리 변동 완화).
           </div>
         </div>
 
