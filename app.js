@@ -3,7 +3,7 @@ import { configureTreasury, renderTreasury } from './treasury.js?v=17';
 import { configureMomentum, renderMomentum as renderMomentumView } from './momentum.js?v=28';
 import { configureHoldings, renderHoldings, openHoldingDialog } from './holdings.js?v=16';
 import { configureMomentumStrategy, renderMomentumStrategy } from './momentum-strategy.js?v=46';
-import { configureResearch, renderResearch } from './research.js?v=10';
+import { configureResearch, renderResearch } from './research.js?v=11';
 import {
   renderRangeControls,
   bindRangeControls,
