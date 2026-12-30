@@ -6,7 +6,7 @@ import { renderMomentumV35 } from './momentum-v35.js?v=17';
 import { renderMomentumRadarV3 } from './momentum-radar-v3.js?v=17';
 import { configureMomentumA2, renderMomentumA2 } from './momentum-a2-hrp-carry.js?v=3';
 import { renderMomentumTwoLayer } from './momentum-two-layer.js?v=4';
-import { renderMomentumShortTerm } from './momentum-short-term.js?v=3';
+import { renderMomentumShortTerm } from './momentum-short-term.js?v=4';
 import { openHoldingDialog } from './holdings.js?v=16';
 import {
   renderRangeControls,

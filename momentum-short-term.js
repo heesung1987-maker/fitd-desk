@@ -454,10 +454,10 @@ export async function renderMomentumShortTerm(target) {
             ${pill('OOS ' + fmt(sl.BOND_3B?.sOOS?.shp, 2) + ' · 연 ' + (sl.BOND_3B?.tr_yr ?? 8) + '건', 'blue')}
           </div>
           <div style="padding:9px 11px;border-radius:8px;background:var(--panel-2,rgba(148,163,184,0.08));font-size:12px;line-height:1.6;margin-bottom:8px">
-            <b>신호 참조 (6종):</b> 미국(<code>TU·FV·UXY</code>) + 독일(<code>DU·OE·RX</code>) · <b>실제 체결 (1종):</b> <b><code>TY</code> 단독 (메인 북 분리)</b><br/>
+            <b>신호 참조 (6종):</b> 미국(<code>TU·FV·TY</code>) + 독일(<code>DU·OE·RX</code>) · <b>실제 체결 (1종):</b> <b><code>TY</code> 단독 (메인 북 분리)</b><br/>
             <b>1차 게이트 (글로벌 일치):</b> 6종 중 <code>EMA(3D) − EMA(15D)</code>가 <b>5종목 이상 같은 방향(±0.25 초과)</b>일 때만 허용 (횡보장 53% 자동 관망)<br/>
-            <b>2차 게이트 (CTA 확인):</b> <code>UXY</code>의 <b>FITD CTA 단중기(7D·14D·21D 평균)</b>가 같은 방향으로 <b>±0.25 이상</b> 확인될 때만 체결<br/>
-            <b>청산 &amp; 리밸런싱:</b> 동일 방향 ±15% 데드밴드 · 글로벌 일치 5/6 붕괴 또는 UXY CTA ±0.25 이탈 시 즉시 청산
+            <b>2차 게이트 (CTA 확인):</b> <code>TY</code>의 <b>FITD CTA 단중기(7D·14D·21D 평균)</b>가 같은 방향으로 <b>±0.25 이상</b> 확인될 때만 체결<br/>
+            <b>청산 &amp; 리밸런싱:</b> 동일 방향 ±15% 데드밴드 · 글로벌 일치 5/6 붕괴 또는 TY CTA ±0.25 이탈 시 즉시 청산
           </div>
           <div class="muted" style="font-size:11.5px;line-height:1.5">
             • <b>리스크 배분 (${esc(tier.label)}):</b> 전략 연 Vol <b>${fmtK(tier.sleeve_vol, false)}</b> · <code>TY</code> 평균신호 <b>${tier.bond_ct_avg ?? '—'}계약 (${fmtUsd(tier.bond_dv01_avg, false)}/bp)</b> · 풀시그널 <b>${tier.bond_ct_full ?? '—'}계약 (${fmtUsd(tier.bond_dv01_full, false)}/bp)</b> · 1.5배 비용 OOS <b>${fmt(sl.BOND_3B?.cost15_oos, 2)}</b>

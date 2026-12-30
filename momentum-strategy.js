@@ -1,6 +1,6 @@
 import { getChartTheme } from './chart-utils.js?v=16';
 import { renderPositionAnalyticsView, bindPositionAnalyticsEvents } from './position-analytics.js?v=11';
-import { renderTrendsMonitorView, bindTrendsMonitorEvents } from './momentum-trends.js?v=6';
+import { renderTrendsMonitorView, bindTrendsMonitorEvents } from './momentum-trends.js?v=7';
 
 let ctx = null;
 let a4Data = null;
@@ -672,7 +672,7 @@ function openFuturesOrderDialog(cid, suggestedSignedCt, engineTag = 'MAIN-E1', s
       : '실제 체결한 계약수와 선물 가격을 입력하면 <b>포지션 모니터(#book)</b>에 즉시 반영되고 모델 vs 실보유 주문표가 자동 동기화됩니다.',
     `
     <div style="background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:12.5px;">
-      <div>실시간 BBG가: <b>${fmtNum(livePx, 4)}</b> (${fmtSigned(fq.chg_bp, 1)}bp) · 1σ <b>${fmtNum(fq.vol60_bp, 1)}bp</b> · ${isStBond ? '청산: 글로벌 5/6 이탈 또는 UXY CTA ±0.25 붕괴' : `7σ 참고폭 <b>${fmtNum(fq.stop7_bp, 1)}bp</b>`}</div>
+      <div>실시간 BBG가: <b>${fmtNum(livePx, 4)}</b> (${fmtSigned(fq.chg_bp, 1)}bp) · 1σ <b>${fmtNum(fq.vol60_bp, 1)}bp</b> · ${isStBond ? '청산: 글로벌 5/6 이탈 또는 TY CTA ±0.25 붕괴' : `7σ 참고폭 <b>${fmtNum(fq.stop7_bp, 1)}bp</b>`}</div>
       <div>계약당 DV01: <b>$${fmtNum(fq.dv01_ct, 0)}/bp</b></div>
     </div>
     <div class="form-grid">
@@ -2445,10 +2445,10 @@ function renderRulesView(data) {
         <div style="border:1px solid var(--line);border-left:4px solid #f59e0b;border-radius:10px;padding:14px;background:var(--panel2);">
           <div style="font-weight:900;font-size:13.5px;margin-bottom:6px;">단기 ③ · 단기 금리 전술 (국채 3B · 6종 신호 → TY 단독 집행)</div>
           <ul style="margin:0;padding-left:16px;font-size:12px;line-height:1.7;color:var(--muted);">
-            <li><b>신호 참조(6종) vs 집행(TY 단독)</b>: 미·독 국채 6종(<code>TU·FV·UXY·DU·OE·RX</code>)으로 글로벌 추세 일치를 판정하고, 실제 체결은 유동성 최상위 <b>TY(미 국채 10Y · DV01 $65/ct) 단독</b>으로 집행해 메인 북과 종목을 완전 분리</li>
+            <li><b>신호 참조(6종) vs 집행(TY 단독)</b>: 미·독 국채 6종(<code>TU·FV·TY·DU·OE·RX</code>)으로 글로벌 추세 일치를 판정하고, 실제 체결은 유동성 최상위 <b>TY(미 국채 10Y · DV01 $65/ct) 단독</b>으로 집행해 메인 북과 종목을 완전 분리</li>
             <li><b>1차 게이트 (글로벌 일치)</b>: 6종 중 <code>(EMA 3D − EMA 15D) / (20D변동성×√15)</code>가 <b>5종목 이상</b> 같은 방향(±0.25 초과)일 때만 허용</li>
-            <li><b>2차 게이트 (CTA 확인)</b>: UXY의 FITD CTA 단중기(7·14·21D 평균)가 같은 방향으로 <b>±0.25 이상</b>일 때만 체결</li>
-            <li><b>청산 &amp; 리밸런싱</b>: 동일 방향 <b>±15% 데드밴드</b> · 글로벌 5/6 붕괴 또는 UXY CTA ±0.25 이탈 시 즉시 청산 (연 ~8회 세션)</li>
+            <li><b>2차 게이트 (CTA 확인)</b>: TY의 FITD CTA 단중기(7·14·21D 평균)가 같은 방향으로 <b>±0.25 이상</b>일 때만 체결</li>
+            <li><b>청산 &amp; 리밸런싱</b>: 동일 방향 <b>±15% 데드밴드</b> · 글로벌 5/6 붕괴 또는 TY CTA ±0.25 이탈 시 즉시 청산 (연 ~8회 세션)</li>
           </ul>
         </div>
         <div style="border:1px solid var(--line);border-left:4px solid #ec4899;border-radius:10px;padding:14px;background:var(--panel2);">

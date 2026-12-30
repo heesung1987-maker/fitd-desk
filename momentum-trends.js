@@ -1041,7 +1041,7 @@ function renderStBreadthSvg(b120) {
   const dts = b120?.dates || [];
   const bl = b120?.breadth_long || [];
   const bs = b120?.breadth_short || [];
-  const cta = b120?.uxy_cta || [];
+  const cta = b120?.ty_cta || b120?.uxy_cta || [];
   if (!dts.length) return '';
   const n = dts.length;
   const w = 1040, h = 165, padL = 72, padR = 92, padT = 26, padB = 24;
@@ -1060,7 +1060,7 @@ function renderStBreadthSvg(b120) {
       <rect x="155" y="-9" width="11" height="9" fill="rgba(220,38,38,0.50)"/>
       <text x="170" y="0" fill="#b91c1c">SHORT 일치 (현재 ${bs[n - 1] || 0}/6)</text>
       <line x1="335" y1="-4" x2="355" y2="-4" stroke="#2563eb" stroke-width="2.2"/>
-      <text x="360" y="0" fill="#2563eb">UXY CTA 7·14·21D (현재 ${fmtSigned(lastCta, 2)} · 기준 ±0.25)</text>
+      <text x="360" y="0" fill="#2563eb">TY CTA 7·14·21D (현재 ${fmtSigned(lastCta, 2)} · 기준 ±0.25)</text>
     </g>
     <line x1="${padL}" x2="${w - padR}" y1="${yB(5).toFixed(1)}" y2="${yB(5).toFixed(1)}" stroke="#0d9488" stroke-width="1.3" stroke-dasharray="4 3"/>
     <text x="${w - padR + 6}" y="${(yB(5) + 3.5).toFixed(1)}" fill="#0d9488" font-size="10.5" font-weight="800">+5/6 진입선</text>
@@ -1072,8 +1072,8 @@ function renderStBreadthSvg(b120) {
       const l = Number(bl[i] || 0), s = Number(bs[i] || 0);
       const cx = x(i) - barW / 2;
       let out = '';
-      if (l > 0) out += `<rect x="${cx.toFixed(1)}" y="${yB(l).toFixed(1)}" width="${barW.toFixed(1)}" height="${(yB(0) - yB(l)).toFixed(1)}" fill="rgba(13,148,136,0.50)"><title>[${dt}] LONG ${l}/6 · SHORT ${s}/6 · UXY CTA ${fmtSigned(cta[i], 2)}</title></rect>`;
-      if (s > 0) out += `<rect x="${cx.toFixed(1)}" y="${yB(0).toFixed(1)}" width="${barW.toFixed(1)}" height="${(yB(-s) - yB(0)).toFixed(1)}" fill="rgba(220,38,38,0.48)"><title>[${dt}] LONG ${l}/6 · SHORT ${s}/6 · UXY CTA ${fmtSigned(cta[i], 2)}</title></rect>`;
+      if (l > 0) out += `<rect x="${cx.toFixed(1)}" y="${yB(l).toFixed(1)}" width="${barW.toFixed(1)}" height="${(yB(0) - yB(l)).toFixed(1)}" fill="rgba(13,148,136,0.50)"><title>[${dt}] LONG ${l}/6 · SHORT ${s}/6 · TY CTA ${fmtSigned(cta[i], 2)}</title></rect>`;
+      if (s > 0) out += `<rect x="${cx.toFixed(1)}" y="${yB(0).toFixed(1)}" width="${barW.toFixed(1)}" height="${(yB(-s) - yB(0)).toFixed(1)}" fill="rgba(220,38,38,0.48)"><title>[${dt}] LONG ${l}/6 · SHORT ${s}/6 · TY CTA ${fmtSigned(cta[i], 2)}</title></rect>`;
       return out;
     }).join('')}
     <path d="${ctaPath}" fill="none" stroke="#2563eb" stroke-width="2.1"/>
@@ -1164,19 +1164,17 @@ function renderShortTermTrendsSection(data, bookMap) {
   const b120 = stTrends.bond_120 || {};
   const f120 = stTrends.fx_120 || {};
   const bondRows = stLive.bond_rows || [];
-  const sigBonds = bondRows.filter((r) => !r.is_exec);
   const tyRow = bondRows.find((r) => r.is_exec) || { cid: 'TY', contract: 'TYH27', sizing: {} };
   const brd = stLive.bond_breadth || { long_cnt: 0, short_cnt: 0, req: 5, regime: '중립 관망' };
-  const uxySigRow = sigBonds.find((r) => r.cid === 'UXY') || {};
-  const uxyCta = Number(uxySigRow.cta_7_14_21 || 0);
+  const tyCta = Number(tyRow.cta_7_14_21 || 0);
   const tyTgtCt = Number(tyRow.sizing?.T200?.live_ct || 0);
   const tyRefCt = Number(tyRow.sizing?.T200?.ref_ct || 50);
 
-  // Closest bonds to ±0.25 EWMA threshold for "what needs to change" guidance
+  // Closest bonds (among all 6 TU·FV·TY·DU·OE·RX) to ±0.25 EWMA threshold for "what needs to change" guidance
   const needLong = Math.max(0, 5 - (brd.long_cnt || 0));
   const needShort = Math.max(0, 5 - (brd.short_cnt || 0));
-  const nearLong = sigBonds.filter((r) => Number(r.ewma_3_15) <= 0.25).sort((a, b) => Number(b.ewma_3_15) - Number(a.ewma_3_15)).slice(0, 2);
-  const nearShort = sigBonds.filter((r) => Number(r.ewma_3_15) >= -0.25).sort((a, b) => Number(a.ewma_3_15) - Number(b.ewma_3_15)).slice(0, 2);
+  const nearLong = bondRows.filter((r) => Number(r.ewma_3_15) <= 0.25).sort((a, b) => Number(b.ewma_3_15) - Number(a.ewma_3_15)).slice(0, 2);
+  const nearShort = bondRows.filter((r) => Number(r.ewma_3_15) >= -0.25).sort((a, b) => Number(a.ewma_3_15) - Number(b.ewma_3_15)).slice(0, 2);
 
   // Short-Term FX 1E-5 selected currency
   const fxRows = stLive.fx_rows || [];
@@ -1197,8 +1195,8 @@ function renderShortTermTrendsSection(data, bookMap) {
     <div class="panel" style="margin-bottom:14px;border-top:3px solid #2563eb;">
       <div class="panel-head">
         <div>
-          <h2 style="margin:0;">단기 ③ 금리 전술 추세 모니터 — 6종 글로벌 일치 → TY 단독 집행 (3B)</h2>
-          <small>미·독 6종목의 3/15D EWMA가 5종목 이상 같은 방향(±0.25 초과) + UXY CTA(7·14·21D) ±0.25 확인 시 유동성 최상위 <b>TY(${esc(tyRow.contract || 'TYH27')})</b> 단독 체결</small>
+          <h2 style="margin:0;">단기 ③ 금리 전술 추세 모니터 — 6종(TU·FV·TY·DU·OE·RX) 글로벌 일치 → TY 단독 집행 (3B)</h2>
+          <small>미·독 6종목의 3/15D EWMA가 5종목 이상 같은 방향(±0.25 초과) + <b>TY CTA(7·14·21D) ±0.25</b> 확인 시 유동성 최상위 <b>TY(${esc(tyRow.contract || 'TYH27')})</b> 단독 체결</small>
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
           ${pill(`LONG ${brd.long_cnt}/6 · SHORT ${brd.short_cnt}/6`, brd.long_cnt >= 5 ? 'green' : brd.short_cnt >= 5 ? 'red' : 'neutral')}
@@ -1206,42 +1204,34 @@ function renderShortTermTrendsSection(data, bookMap) {
         </div>
       </div>
 
-      <!-- 6 SIGNAL BONDS + 1 TY EXECUTION STRIP -->
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;padding:10px 14px 4px;">
-        ${sigBonds.map((r) => {
+      <!-- PURE 6-BOND STRIP (TU·FV·TY·DU·OE·RX, TY = EXEC) -->
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;padding:10px 14px 4px;">
+        ${bondRows.map((r) => {
           const ew = Number(r.ewma_3_15 || 0);
           const col = ew > 0.25 ? '#0d9488' : ew < -0.25 ? '#dc2626' : '#64748b';
           const spk = b120.ewma_by_cid?.[r.cid] || [];
-          return `<div style="border:1px solid var(--line);border-left:3px solid ${col};border-radius:8px;padding:8px 10px;background:var(--panel2);">
+          const isTy = Boolean(r.is_exec);
+          return `<div style="border:${isTy ? '1.5px solid #2563eb' : '1px solid var(--line)'};border-left:${isTy ? '4px solid #2563eb' : `3px solid ${col}`};border-radius:8px;padding:8px 10px;background:${isTy ? 'rgba(37,99,235,0.06)' : 'var(--panel2)'};">
             <div style="display:flex;justify-content:space-between;align-items:center;">
-              <b style="font-size:12px;">${esc(r.cid)}</b>
+              <b style="font-size:12px;${isTy ? 'color:#2563eb;' : ''}">${isTy ? '★ TY 집행' : esc(r.cid)}</b>
               <span style="font-size:10.5px;font-weight:800;color:${col};">${ew > 0.25 ? 'LONG ✓' : ew < -0.25 ? 'SHORT ✓' : '중립'}</span>
             </div>
             <div style="font-size:14px;font-weight:900;color:${col};margin:2px 0;">EWMA ${fmtSigned(ew, 2)}</div>
-            <div style="font-size:10.5px;color:var(--muted);">CTA ${fmtSigned(r.cta_7_14_21, 2)} · ${fmtSigned(r.chg_bp, 1)}bp</div>
-            ${renderMiniSparkline(spk, col)}
+            <div style="font-size:10.5px;color:var(--muted);">CTA ${fmtSigned(r.cta_7_14_21, 2)} · ${isTy ? `${esc(fmtFutPx('TY', r.live_px, 3))} (${tyTgtCt ? fmtSigned(tyTgtCt, 0) + 'ct' : `~${tyRefCt}ct`})` : `${fmtSigned(r.chg_bp, 1)}bp`}</div>
+            ${renderMiniSparkline(spk, isTy ? '#2563eb' : col)}
           </div>`;
         }).join('')}
-        <div style="border:1.5px solid #2563eb;border-radius:8px;padding:8px 10px;background:rgba(37,99,235,0.06);">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <b style="font-size:12px;color:#2563eb;">★ TY 집행</b>
-            ${pill(tyRow.contract || 'TYH27', 'blue')}
-          </div>
-          <div style="font-size:14px;font-weight:900;margin:2px 0;">${esc(fmtFutPx('TY', tyRow.live_px, 3))}</div>
-          <div style="font-size:10.5px;color:var(--muted);">DV01 $65/ct · ${tyTgtCt ? `목표 ${fmtSigned(tyTgtCt, 0)}ct` : `신호시 ~${tyRefCt}ct`}</div>
-          ${renderMiniSparkline(b120.ty_px || [], '#2563eb')}
-        </div>
       </div>
 
       <!-- ENTRY CONDITION CHECKLIST BOX -->
       <div style="margin:8px 14px;padding:10px 12px;border-radius:9px;background:var(--panel2);border:1px solid var(--line);font-size:12px;line-height:1.6;">
         <div style="font-weight:800;margin-bottom:4px;">지금 TY 3B 진입까지 필요한 변화 (체크리스트)</div>
-        <div>① <b>글로벌 6종 일치 (기준 ≥5/6 · |EWMA| &gt; 0.25)</b>:
+        <div>① <b>글로벌 6종 일치 (TU·FV·TY·DU·OE·RX · 기준 ≥5/6 · |EWMA| &gt; 0.25)</b>:
           현재 <b class="green">LONG ${brd.long_cnt}/6</b> · <b class="red">SHORT ${brd.short_cnt}/6</b>
           → ${brd.long_cnt >= 5 ? '<b class="green">LONG 게이트 통과!</b>' : brd.short_cnt >= 5 ? '<b class="red">SHORT 게이트 통과!</b>' : `<b>SHORT 진입</b>은 <b>${needShort}종목 추가 하락</b> 필요 (근접: ${nearShort.map((x) => `${x.cid} ${fmtSigned(x.ewma_3_15, 2)}`).join(', ')}) · <b>LONG 진입</b>은 <b>${needLong}종목 추가 상승</b> 필요 (근접: ${nearLong.map((x) => `${x.cid} ${fmtSigned(x.ewma_3_15, 2)}`).join(', ')})`}
         </div>
-        <div>② <b>UXY CTA 7·14·21D 확인 (기준 ±0.25 이상 같은 방향)</b>:
-          현재 UXY CTA = <b class="${clsVal(uxyCta)}">${fmtSigned(uxyCta, 2)}</b> (${Math.abs(uxyCta) >= 0.25 ? `<span class="${clsVal(uxyCta)}">${uxyCta > 0 ? 'LONG' : 'SHORT'} 방향 확인됨 ✓</span>` : '±0.25 미달 · 관망'}) · <b>체결</b>: 조건 충족 즉시 <b>TY(${esc(tyRow.contract || 'TYH27')})</b> 집행 (동일 방향 ±15% 데드밴드)
+        <div>② <b>TY CTA 7·14·21D 확인 (기준 ±0.25 이상 같은 방향)</b>:
+          현재 TY CTA = <b class="${clsVal(tyCta)}">${fmtSigned(tyCta, 2)}</b> (${Math.abs(tyCta) >= 0.25 ? `<span class="${clsVal(tyCta)}">${tyCta > 0 ? 'LONG' : 'SHORT'} 방향 확인됨 ✓</span>` : '±0.25 미달 · 관망'}) · <b>체결</b>: 조건 충족 즉시 <b>TY(${esc(tyRow.contract || 'TYH27')})</b> 집행 (동일 방향 ±15% 데드밴드)
         </div>
       </div>
 
