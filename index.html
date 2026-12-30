@@ -24,9 +24,9 @@
         var LOCAL_POS_KEY = 'fitd-cloud-local-positions';
         var lastCloudState = null;
 
-        var LEG_TO_CORE_LOCAL = { CME_ZT: 'TU', CME_ZF: 'FV', CME_ZN: 'UXY', EUREX_DU: 'DU', EUREX_RX: 'RX' };
-        var CORE_DV01_LOCAL = { TU: 38, FV: 46, UXY: 88, DU: 21, RX: 115 };
-        var CORE_PV_LOCAL = { TU: 2000, FV: 1000, UXY: 1000, DU: 1000, RX: 1000 };
+        var LEG_TO_CORE_LOCAL = { CME_ZT: 'TU', CME_ZF: 'FV', CME_ZN: 'UXY', EUREX_DU: 'DU', EUREX_OE: 'OE', EUREX_RX: 'RX' };
+        var CORE_DV01_LOCAL = { TU: 38, FV: 46, UXY: 88, DU: 21, OE: 60, RX: 115 };
+        var CORE_PV_LOCAL = { TU: 2000, FV: 1000, UXY: 1000, DU: 1000, OE: 1000, RX: 1000 };
 
         function _posCoreId(p) {
           return (p && p.momentum_meta && p.momentum_meta.core_id) || LEG_TO_CORE_LOCAL[p && p.leg1] || null;
@@ -81,7 +81,7 @@
               peak_contracts: Math.max(Number((base.momentum_meta && base.momentum_meta.peak_contracts) || 0), totC),
               entry_futures_px: avgF > 10 ? (Math.round(avgF * 1e5) / 1e5) : null,
               point_value: CORE_PV_LOCAL[cid] || 1000,
-              fx_rate: (cid === 'DU' || cid === 'RX') ? Number((addP.momentum_meta && addP.momentum_meta.fx_rate) || 1.08) : 1.0,
+              fx_rate: (cid === 'DU' || cid === 'OE' || cid === 'RX') ? Number((addP.momentum_meta && addP.momentum_meta.fx_rate) || 1.08) : 1.0,
               dv01_per_contract_usd: (CORE_DV01_LOCAL[cid] || 40),
               stage_label: '합산 보유 (' + totC + '계약' + (avgF > 10 ? ' · 평단 ' + avgF.toFixed(4) : '') + ')'
             });
@@ -133,9 +133,10 @@
               }
               changed = true;
             }
-            var key = cls === 'Rates' && !p.leg2
+            var bkPrefix = /^SHORT_TERM_/i.test(String(p.strategy || '')) ? 'ST:' : 'MN:';
+            var key = bkPrefix + (cls === 'Rates' && !p.leg2
               ? ('R:' + (_posCoreId(p) || p.leg1) + ':' + Number(p.side1 || 1))
-              : (p.leg2 ? ('P:' + p.leg1 + ':' + Number(p.side1 || 1) + ':' + p.leg2 + ':' + Number(p.side2 || 0)) : ('F:' + p.leg1 + ':' + Number(p.side1 || 1)));
+              : (p.leg2 ? ('P:' + p.leg1 + ':' + Number(p.side1 || 1) + ':' + p.leg2 + ':' + Number(p.side2 || 0)) : ('F:' + p.leg1 + ':' + Number(p.side1 || 1))));
             if (openKeyMap[key]) {
               _mergeIntoPosition(openKeyMap[key], p);
               changed = true;
