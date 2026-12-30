@@ -9,8 +9,7 @@ let lastStateKey = null;
 let loading = false;
 
 let activeTab = 'COCKPIT'; // 'COCKPIT' | 'TRENDS' | 'MY_POS' | 'ANALOG' | 'PERF' | 'RULES' | 'AUDIT'
-let selectedSetting = 'A'; // 'A' (메인 7:3 동적 추천) | 'B' (통합: 메인+단기 ★) | 'C' (기존 50/50 비교)
-let customVolM = 0.8;      // Linear scaler for Setting A (0.4, 0.6, 0.8, 1.0, 1.2)
+let customVolM = 0.8;      // Main book linear scaler (0.4, 0.6, 0.8, 1.0, 1.2)
 let stTier = 'T200';       // Short-Term Tactical Book risk tier: 'T150' | 'T200' | 'T300'
 let perfPeriod = '11Y';    // '11Y' | '26Y' | 'REGIMES'
 let monthlyView = 'ALL';   // 'ALL' | 'COMB' | 'MAIN' | 'ST'
@@ -384,7 +383,6 @@ export function configureMomentumStrategy(context) {
 }
 
 function getLinearVolScale() {
-  if (selectedSetting !== 'A') return 1.0;
   return customVolM / 0.8;
 }
 
@@ -1126,15 +1124,15 @@ function openRollFuturesDialog(pos) {
 // =========================================================================
 // CHARTS (5Y EQUITY CURVE & TOP 8 ANALOG 60D TRAJECTORIES)
 // =========================================================================
-function renderMonthlyEquitySvg(data, activeKey) {
+function renderMonthlyEquitySvg(data) {
   const ct = getChartTheme();
   const ink = ct.ink || '#0f172a';
   const mA = data.settings.A.monthly_5y || [];
   const mB = data.settings.B.monthly_5y || [];
   const mC = data.settings.C.monthly_5y || [];
-  if (!mA.length) return '<div class="empty">월간 시계열 데이터가 없습니다.</div>';
+  if (!mB.length) return '<div class="empty">월간 시계열 데이터가 없습니다.</div>';
 
-  const n = mA.length;
+  const n = mB.length;
   const vals = [...mA.map((r) => r.cum), ...mB.map((r) => r.cum), ...mC.map((r) => r.cum), 0];
   const lo = Math.min(0, ...vals);
   const hi = Math.max(1000000, ...vals);
@@ -1144,37 +1142,30 @@ function renderMonthlyEquitySvg(data, activeKey) {
   const makePath = (arr) => arr.map((r, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(r.cum).toFixed(1)}`).join(' ');
   const ticks = [lo, lo + (hi - lo) * 0.25, lo + (hi - lo) * 0.5, lo + (hi - lo) * 0.75, hi];
 
-  const mainArr = data.settings[activeKey].monthly_5y;
-  const styles = {
-    A: { col: '#0d9488', lbl: '세팅 A · 메인 7:3 동적배분 (추천 · Vol $0.8M)' },
-    B: { col: '#2563eb', lbl: '세팅 B ★ · 통합 북 (메인 $0.8M + 단기 $0.2M)' },
-    C: { col: '#94a3b8', lbl: '세팅 C · 기존 50/50 고정 비교 (Vol $0.8M)' },
-  };
-
   return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;display:block;" role="img" aria-label="최근 5년 누적 손익 곡선">
     <g transform="translate(${padL}, 18)" style="font-size:11.5px;font-weight:700;fill:${ink};">
-      <line x1="0" y1="-4" x2="20" y2="-4" stroke="${styles.A.col}" stroke-width="${activeKey === 'A' ? 3.2 : 1.8}" ${activeKey === 'A' ? '' : 'stroke-dasharray="5 3"'}/>
-      <text x="25" y="0" fill="${ink}">세팅 A (메인 7:3 동적): ${fmtM(mA.at(-1)?.cum)}</text>
-      <line x1="275" y1="-4" x2="295" y2="-4" stroke="${styles.B.col}" stroke-width="${activeKey === 'B' ? 3.2 : 1.8}" ${activeKey === 'B' ? '' : 'stroke-dasharray="5 3"'}/>
-      <text x="300" y="0" fill="${ink}">세팅 B ★ (통합 메인+단기): ${fmtM(mB.at(-1)?.cum)}</text>
-      <line x1="565" y1="-4" x2="585" y2="-4" stroke="${styles.C.col}" stroke-width="${activeKey === 'C' ? 3.2 : 1.8}" ${activeKey === 'C' ? '' : 'stroke-dasharray="3 3"'}/>
-      <text x="590" y="0" fill="${ink}">세팅 C (기존 50/50 비교): ${fmtM(mC.at(-1)?.cum)}</text>
+      <line x1="0" y1="-4" x2="22" y2="-4" stroke="#2563eb" stroke-width="3.4"/>
+      <text x="27" y="0" fill="${ink}">통합 모멘텀 전략 (메인+단기): ${fmtM(mB.at(-1)?.cum)}</text>
+      <line x1="295" y1="-4" x2="315" y2="-4" stroke="#0d9488" stroke-width="2.0" stroke-dasharray="5 3"/>
+      <text x="320" y="0" fill="${ink}">메인 7:3 단독: ${fmtM(mA.at(-1)?.cum)}</text>
+      <line x1="510" y1="-4" x2="530" y2="-4" stroke="#94a3b8" stroke-width="1.7" stroke-dasharray="3 3"/>
+      <text x="535" y="0" fill="${ink}">참고 · 기존 50/50 고정: ${fmtM(mC.at(-1)?.cum)}</text>
     </g>
     ${ticks.map((tv) => `
       <line x1="${padL}" x2="${w - padR}" y1="${y(tv).toFixed(1)}" y2="${y(tv).toFixed(1)}" stroke="${ct.grid}" stroke-dasharray="3 3"/>
       <text x="${padL - 8}" y="${(y(tv) + 4).toFixed(1)}" text-anchor="end" fill="${ink}" font-size="11" font-weight="600">$${fmtNum(tv / 1e6, 1)}M</text>`).join('')}
     <line x1="${padL}" x2="${w - padR}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}" stroke="${ct.zero}" stroke-width="1.2"/>
-    <path d="${makePath(mC)}" fill="none" stroke="${styles.C.col}" stroke-width="${activeKey === 'C' ? 3.2 : 1.7}" ${activeKey === 'C' ? '' : 'stroke-dasharray="3 3"'}/>
-    <path d="${makePath(mB)}" fill="none" stroke="${styles.B.col}" stroke-width="${activeKey === 'B' ? 3.2 : 1.9}" ${activeKey === 'B' ? '' : 'stroke-dasharray="5 3"'}/>
-    <path d="${makePath(mA)}" fill="none" stroke="${styles.A.col}" stroke-width="${activeKey === 'A' ? 3.2 : 1.9}" ${activeKey === 'A' ? '' : 'stroke-dasharray="5 3"'}/>
-    ${mainArr.map((r, i) => `
-      <circle cx="${x(i).toFixed(1)}" cy="${y(r.cum).toFixed(1)}" r="3.8" fill="${styles[activeKey].col}" opacity="0.88">
-        <title>[${r.ym}] ${styles[activeKey].lbl}\n월간 손익: ${fmtUsd(r.pnl)} | 누적: ${fmtUsd(r.cum)}\n메인 E1 ${fmtK(r.e1)} / 메인 FX4 ${fmtK(r.e3)}${activeKey === 'B' ? ` / 단기 UXY ${fmtK(r.e2)} / 단기 FX ${fmtK(r.e4)}` : ''}</title>
+    <path d="${makePath(mC)}" fill="none" stroke="#94a3b8" stroke-width="1.7" stroke-dasharray="3 3"/>
+    <path d="${makePath(mA)}" fill="none" stroke="#0d9488" stroke-width="2.0" stroke-dasharray="5 3"/>
+    <path d="${makePath(mB)}" fill="none" stroke="#2563eb" stroke-width="3.4"/>
+    ${mB.map((r, i) => `
+      <circle cx="${x(i).toFixed(1)}" cy="${y(r.cum).toFixed(1)}" r="3.8" fill="#2563eb" opacity="0.88">
+        <title>[${r.ym}] 통합 모멘텀 전략 (메인 7:3 + 단기 전술북)\n월간 손익: ${fmtUsd(r.pnl)} | 누적: ${fmtUsd(r.cum)}\n메인 E1 ${fmtK(r.e1)} / 메인 FX4 ${fmtK(r.e3)} / 단기 UXY ${fmtK(r.e2)} / 단기 FX ${fmtK(r.e4)}</title>
       </circle>`).join('')}
-    ${mainArr
+    ${mB
       .filter((r, i) => i === 0 || r.ym.endsWith('-01') || i === n - 1)
       .map((r) => {
-        const idx = mainArr.indexOf(r);
+        const idx = mB.indexOf(r);
         return `<text x="${x(idx).toFixed(1)}" y="${h - 10}" text-anchor="${idx === n - 1 ? 'end' : 'middle'}" fill="${ink}" font-size="11" font-weight="600">${r.ym}</text>`;
       })
       .join('')}
@@ -1264,8 +1255,8 @@ function renderCockpit(data, s, scaleMul) {
   const stBlk = data.short_term || {};
   const stLive = stBlk.live || {};
   const stTierObj = stBlk.tiers?.[stTier] || stBlk.tiers?.T200 || {};
-  const isComb = selectedSetting === 'B';
-  const is2E = !isComb;
+  const isComb = true;
+  const is2E = false;
 
   // Always reconcile directly against live ctx.getState().positions (separating Main Book & Short-Term Book!)
   const liveStatePos = ctx?.getState?.()?.positions;
@@ -1457,7 +1448,7 @@ function renderCockpit(data, s, scaleMul) {
         </div>
         <div style="display:flex;gap:6px;align-items:center;">
           ${pill(`감속기 ${ls.dd_scale === 1 ? 'OFF (1.00x)' : fmtNum(ls.dd_scale, 2) + 'x'}`, ls.dd_scale === 1 ? 'green' : 'amber')}
-          ${pill(`목표 Vol $${fmtNum(selectedSetting === 'A' ? customVolM : (s.target_vol || 800000) / 1e6, 1)}M/yr`, 'blue')}
+          ${pill(`메인 $${fmtNum(customVolM, 1)}M + 단기 $${fmtNum((stTierObj.book_vol || 200000) / 1000, 0)}k`, 'blue')}
         </div>
       </div>
       ${
@@ -1475,7 +1466,7 @@ function renderCockpit(data, s, scaleMul) {
                     const f1 = calcFxFut(a.c1, (a.s1 || 1) * legUsd, lo.fx_quotes?.[a.c1]?.live_spot);
                     const f2 = calcFxFut(a.c2, (a.s2 || -1) * legUsd, lo.fx_quotes?.[a.c2]?.live_spot);
                     extraLine = `<div style="margin-top:6px;padding:6px 8px;border-radius:7px;background:rgba(13,148,136,0.08);font-size:11.5px;font-weight:700;color:var(--ink);">
-                      목표 규모(Vol $${fmtNum(selectedSetting === 'A' ? customVolM : (s.target_vol || 800000) / 1e6, 1)}M): 레그당 <b>${fmtM(legUsd, false)}</b> · FX선물 <b style="color:#0d9488;">${esc(f1.code)} ${fmtSigned(f1.ct, 0)} ct / ${esc(f2.code)} ${fmtSigned(f2.ct, 0)} ct</b>
+                      목표 규모(메인 $${fmtNum(customVolM, 1)}M): 레그당 <b>${fmtM(legUsd, false)}</b> · FX선물 <b style="color:#0d9488;">${esc(f1.code)} ${fmtSigned(f1.ct, 0)} ct / ${esc(f2.code)} ${fmtSigned(f2.ct, 0)} ct</b>
                     </div>`;
                     actionBtn = `<div style="margin-top:8px;display:flex;justify-content:flex-end;">
                       <button type="button" class="btn primary a4-open-fx-pair"
@@ -1485,7 +1476,7 @@ function renderCockpit(data, s, scaleMul) {
                   } else if (a.action_type === 'OPEN_FUT' && a.core_id && a.raw_ct_1x) {
                     const tgtCt = Math.round(Number(a.raw_ct_1x) * eff1);
                     extraLine = `<div style="margin-top:6px;padding:6px 8px;border-radius:7px;background:rgba(13,148,136,0.08);font-size:11.5px;font-weight:700;color:var(--ink);">
-                      목표 계약(Vol $${fmtNum(selectedSetting === 'A' ? customVolM : (s.target_vol || 800000) / 1e6, 1)}M): <b>${esc(a.core_id)} ${fmtSigned(tgtCt, 0)} ct</b>
+                      목표 계약(메인 $${fmtNum(customVolM, 1)}M): <b>${esc(a.core_id)} ${fmtSigned(tgtCt, 0)} ct</b>
                     </div>`;
                     actionBtn = `<div style="margin-top:8px;display:flex;justify-content:flex-end;">
                       <button type="button" class="btn primary a4-open-fut"
@@ -1530,8 +1521,8 @@ function renderCockpit(data, s, scaleMul) {
       <div class="panel">
         <div class="panel-head">
           <div>
-            <h2 style="margin:0;">국채선물 실행 주문표 (${isComb ? '메인 E1 + 단기 UXY 3B 통합' : `메인 E1 (${fmtNum(curW1Pct, 0)}%) · A2 6종목 HRP`})</h2>
-            <small>6종목(TU·FV·UXY·DU·OE·RX) 월간 HRP · ±15% 데드밴드${dyn.next_rebal_needed && selectedSetting === 'A' ? ` · <b style="color:#b45309;">익월 1일 ${fmtNum(nxtW1Pct, 0)}:${fmtNum(nxtW3Pct, 0)} 전환 예정</b>` : ''}</small>
+            <h2 style="margin:0;">국채선물 실행 주문표 (메인 E1 ${fmtNum(curW1Pct, 0)}% + 단기 UXY 3B 통합)</h2>
+            <small>6종목(TU·FV·UXY·DU·OE·RX) 월간 HRP · ±15% 데드밴드${dyn.next_rebal_needed ? ` · <b style="color:#b45309;">익월 1일 ${fmtNum(nxtW1Pct, 0)}:${fmtNum(nxtW3Pct, 0)} 전환 예정</b>` : ''}</small>
           </div>
           <span style="font-size:11.5px;font-weight:700;color:var(--muted);">총 |DV01| $${fmtNum(targetAbsDv01, 0)}</span>
         </div>
@@ -1559,7 +1550,7 @@ function renderCockpit(data, s, scaleMul) {
                   return `<tr>
                     <td><b>${esc(r.cid)}</b> <span class="muted">${esc(r.contract)}</span><div class="pair-sub">${esc(r.name)}</div></td>
                     <td class="number" title="십진수 ${fmtNum(r.live_px, 4)}"><b>${fmtFutPx(r.cid, r.live_px, 3)}</b><div class="pair-sub ${clsVal(-(r.chg_bp || 0))}">${fmtSigned(r.chg_bp, 1)}bp (${fmtNum(r.live_yield_pct, 2)}%)</div></td>
-                    <td class="number"><b class="${clsVal(r.target_ct)}">${fmtSigned(r.target_ct, 0)} ct</b>${isComb ? `<div class="pair-sub">메인 ${fmtSigned(r.e1_ct, 0)} / 단기 ${fmtSigned(r.e2_ct, 0)}</div>` : (dyn.next_rebal_needed && selectedSetting === 'A' && nextFutMap[r.cid] != null ? `<div class="pair-sub" style="color:#b45309;">익월예정 ${fmtSigned(nextFutMap[r.cid], 0)}ct</div>` : '')}</td>
+                    <td class="number"><b class="${clsVal(r.target_ct)}">${fmtSigned(r.target_ct, 0)} ct</b><div class="pair-sub">메인 ${fmtSigned(r.e1_ct, 0)}${r.e2_ct ? ` / 단기 ${fmtSigned(r.e2_ct, 0)}` : ''}${dyn.next_rebal_needed && nextFutMap[r.cid] != null ? ` · <span style="color:#b45309;">익월 ${fmtSigned(nextFutMap[r.cid], 0)}</span>` : ''}</div></td>
                     <td class="number"><b>${fmtSigned(r.actual_ct, 0)} ct</b><div class="pair-sub">${fmtUsd(r.actual_dv01)}/bp</div></td>
                     <td class="number">${ordTxt}</td>
                     <td>${bandPill(r.band)}</td>
@@ -2280,7 +2271,7 @@ function renderPerfView(data, s) {
   const regs = s.regimes_26y || [];
   const corr = data.corr_matrix || {};
   const decomp5y = data.monthly_5y_decomp || [];
-  const isComb = selectedSetting === 'B';
+  const isComb = true;
 
   return `
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:14px;">
@@ -2309,12 +2300,12 @@ function renderPerfView(data, s) {
     <div class="panel" style="margin-bottom:14px;">
       <div class="panel-head">
         <div>
-          <h2 style="margin:0;">최근 5년 누적 손익 곡선 — 메인 7:3 동적 vs 통합(메인+단기) vs 기존 50/50 비교</h2>
+          <h2 style="margin:0;">최근 5년 누적 손익 곡선 — 통합 모멘텀 전략 (메인 7:3 + 단기 전술북)</h2>
           <small>${esc(s.desc || '')}</small>
         </div>
         <button type="button" class="btn quiet" id="a4-csv-59m">월간 분해 CSV 다운로드</button>
       </div>
-      <div style="padding:10px 14px 14px;">${renderMonthlyEquitySvg(data, selectedSetting)}</div>
+      <div style="padding:10px 14px 14px;">${renderMonthlyEquitySvg(data)}</div>
     </div>
 
     ${decomp5y.length ? `
@@ -2366,7 +2357,7 @@ function renderPerfView(data, s) {
 
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(440px,1fr));gap:14px;">
       <div class="panel">
-        <div class="panel-head"><h2 style="margin:0;">최근 60개월 월간 손익표 (최신순 · ${esc(s.key === 'B' ? '통합 북' : s.key === 'A' ? '메인 7:3' : '기존 50/50')})</h2></div>
+        <div class="panel-head"><h2 style="margin:0;">최근 60개월 월간 손익표 (최신순 · 통합 모멘텀 전략)</h2></div>
         <div class="table-scroll" style="max-height:360px;overflow-y:auto;">
           <table class="wide-table" style="font-size:11.8px;">
             <thead><tr><th>연월</th><th class="number">월간 손익</th><th class="number">누적 손익</th><th class="number">메인 E1</th><th class="number">메인 FX4</th>${isComb ? '<th class="number">단기 UXY</th><th class="number">단기 FX</th>' : ''}</tr></thead>
@@ -2527,7 +2518,7 @@ export async function renderMomentumStrategy(target) {
     } catch (e) {}
   }
 
-  const s = data.settings?.[selectedSetting] || data.settings?.A;
+  const s = data.settings?.B || data.settings?.A;
   const lo = data.live_overlay || {};
   const scaleMul = getLinearVolScale();
   const isLive = lo.mode === 'live' && lo.bbg_connected;
@@ -2562,21 +2553,11 @@ export async function renderMomentumStrategy(target) {
       </div>
 
       <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;">
-        <div class="segmented" role="group" aria-label="세팅 선택">
-          <button type="button" data-a4-set="A" class="${selectedSetting === 'A' ? 'on' : ''}">세팅 A (메인 7:3 동적)</button>
-          <button type="button" data-a4-set="B" class="${selectedSetting === 'B' ? 'on' : ''}">세팅 B ★ (통합 메인+단기)</button>
-          <button type="button" data-a4-set="C" class="${selectedSetting === 'C' ? 'on' : ''}">세팅 C (기존 50/50 비교)</button>
+        <div class="segmented" role="group" aria-label="메인 북 목표 연변동성 체급">
+          ${[0.4, 0.6, 0.8, 1.0, 1.2]
+            .map((v) => `<button type="button" data-a4-vol="${v}" class="${Math.abs(customVolM - v) < 0.01 ? 'on' : ''}" title="메인 7:3 북 목표 연 변동성 $${v}M/yr (일 1σ 약 $${Math.round((v * 1000) / Math.sqrt(252))}k)">메인 $${v.toFixed(1)}M</button>`)
+            .join('')}
         </div>
-
-        ${
-          selectedSetting === 'A'
-            ? `<div class="segmented" role="group" aria-label="목표 연변동성 체급">
-                ${[0.4, 0.6, 0.8, 1.0, 1.2]
-                  .map((v) => `<button type="button" data-a4-vol="${v}" class="${Math.abs(customVolM - v) < 0.01 ? 'on' : ''}" title="목표 연 변동성 $${v}M/yr (일 1σ 약 $${Math.round((v * 1000) / Math.sqrt(252))}k)">$${v.toFixed(1)}M</button>`)
-                  .join('')}
-              </div>`
-            : ''
-        }
 
         <a href="./FITD_2Engine_Active_FICC_Guide.pdf" target="_blank" rel="noopener" class="btn quiet" style="text-decoration:none;">설명자료 PDF</a>
         <button type="button" class="btn quiet" id="a4-live-refresh" ${loading ? 'disabled' : ''}>BBG 즉시 갱신</button>
@@ -2604,12 +2585,6 @@ export async function renderMomentumStrategy(target) {
   target.querySelectorAll('[data-a4-tab]').forEach((b) => {
     b.onclick = () => {
       activeTab = b.dataset.a4Tab;
-      renderMomentumStrategy(target);
-    };
-  });
-  target.querySelectorAll('[data-a4-set]').forEach((b) => {
-    b.onclick = () => {
-      selectedSetting = b.dataset.a4Set;
       renderMomentumStrategy(target);
     };
   });
@@ -2813,7 +2788,7 @@ export async function renderMomentumStrategy(target) {
       } else {
         const rows = [['연월', '월간손익(USD)', '누적손익(USD)', 'E1국채', 'FX4회귀']];
         (s.monthly_5y || []).forEach((r) => rows.push([r.ym, r.pnl, r.cum, r.e1, r.e3]));
-        downloadCsv(`FITD_Main73_${selectedSetting}_5Y.csv`, rows);
+        downloadCsv(`FITD_Momentum_5Y.csv`, rows);
       }
     };
   }
