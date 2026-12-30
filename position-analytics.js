@@ -152,6 +152,12 @@ function classify2Engine(p) {
   const cls = String(p.asset_class || (/^(CME_Z|EUREX_|UST_|KRW_|ICE_LG|OSE_JGB|ASX_)/.test(String(p.leg1 || '')) ? 'Rates' : 'FX'));
   const st = String(p.strategy || '').toUpperCase();
   const notes = String(p.notes || '');
+  if (st.includes('SHORT_TERM_UXY') || st.includes('SHORT_TERM_BOND') || st.includes('ST_BOND') || st.includes('3B')) {
+    return 'ST_BOND_3B';
+  }
+  if (st.includes('SHORT_TERM_FX') || st.includes('ST_FX') || st.includes('1E5') || st.includes('1E-5')) {
+    return 'ST_FX_1E5';
+  }
   if (st.includes('FX4') || st.includes('E3') || (cls === 'FX' && (st.includes('ACTIVE_2E') || st.includes('FX') || notes.includes('2엔진') || notes.includes('FX4')))) {
     return 'E3_FX4';
   }
@@ -163,8 +169,14 @@ function classify2Engine(p) {
 }
 
 function engineLabel(eng) {
-  return eng === 'E1_RATES' ? 'E1 국채 모멘텀' : 'E2 FX4 평균회귀';
+  if (eng === 'E1_RATES') return '메인 ① 국채 (A2)';
+  if (eng === 'E3_FX4') return '메인 ② FX4 회귀';
+  if (eng === 'ST_BOND_3B') return '단기 ③ 국채 (UXY 3B)';
+  if (eng === 'ST_FX_1E5') return '단기 ④ FX (1E-5)';
+  return '기타';
 }
+
+const VALID_ENGINES = new Set(['E1_RATES', 'E3_FX4', 'ST_BOND_3B', 'ST_FX_1E5']);
 
 function toUsd(val, ccy) {
   const n = Number(val || 0);
@@ -265,7 +277,7 @@ function buildUnifiedBook(stateObj, a4Data, ledgerObj) {
     const ent = String(t.entry_date || '').slice(0, 10);
     if (ent && ent < INCEPTION_DATE) return;
     const eng = classify2Engine(t);
-    if (eng === 'E1_RATES' || eng === 'E3_FX4') {
+    if (VALID_ENGINES.has(eng)) {
       ledgerById[t.id] = { ...t, engine: eng };
     }
   });
@@ -278,7 +290,7 @@ function buildUnifiedBook(stateObj, a4Data, ledgerObj) {
     // Ignore pre-2026-12-01 CLOSED legacy trades, but NEVER drop currently OPEN E1/FX4 positions
     if (p.status !== 'OPEN' && (!entDt || entDt < INCEPTION_DATE)) continue;
     const eng = classify2Engine(p);
-    if (eng !== 'E1_RATES' && eng !== 'E3_FX4') continue; // Strictly E1 Rates & E2 FX4 only!
+    if (!VALID_ENGINES.has(eng)) continue; // Main 2E + Short-Term Tactical 2 strategies!
 
     const prev = mergedMap[p.id] || {};
     const cls = p.asset_class || (/^(CME_Z|EUREX_|UST_|KRW_|ICE_LG|OSE_JGB|ASX_|USD\d|US\d|DE\d|BUND)/.test(String(p.leg1 || '')) ? 'Rates' : 'FX');
@@ -462,7 +474,7 @@ function buildUnifiedBook(stateObj, a4Data, ledgerObj) {
   const usedIds = new Set();
   const singleFxByCcy = {};
   rawOpenTrades.forEach((t) => {
-    if (t.asset_class === 'FX' && !t.leg2) {
+    if (t.asset_class === 'FX' && !t.leg2 && t.engine === 'E3_FX4') {
       const c = LEG_TO_CCY[t.leg1];
       if (c && !singleFxByCcy[c]) singleFxByCcy[c] = t;
     }
@@ -738,6 +750,8 @@ function buildUnifiedBook(stateObj, a4Data, ledgerObj) {
   const byEngine = {
     E1_RATES: { open: 0, closed: 0, real: 0, unreal: 0, total: 0 },
     E3_FX4: { open: 0, closed: 0, real: 0, unreal: 0, total: 0 },
+    ST_BOND_3B: { open: 0, closed: 0, real: 0, unreal: 0, total: 0 },
+    ST_FX_1E5: { open: 0, closed: 0, real: 0, unreal: 0, total: 0 },
   };
   openTrades.forEach((t) => {
     const b = byEngine[t.engine];
@@ -1399,8 +1413,10 @@ export function renderPositionAnalyticsView(a4Data, stateObj, ledgerObj) {
   });
 
   const engCards = [
-    { label: 'E1 국채 모멘텀', b: book.byEngine.E1_RATES },
-    { label: 'E2 FX4 평균회귀', b: book.byEngine.E3_FX4 },
+    { label: '메인 ① 국채 (A2)', b: book.byEngine.E1_RATES },
+    { label: '메인 ② FX4 회귀', b: book.byEngine.E3_FX4 },
+    { label: '단기 ③ 국채 (UXY 3B)', b: book.byEngine.ST_BOND_3B },
+    { label: '단기 ④ FX (1E-5)', b: book.byEngine.ST_FX_1E5 },
   ];
 
   return `
@@ -1438,10 +1454,10 @@ export function renderPositionAnalyticsView(a4Data, stateObj, ledgerObj) {
       </div>
     </div>
 
-    <!-- ENGINE ATTRIBUTION BAR (E1 + E2 FX4 ONLY) -->
+    <!-- ENGINE ATTRIBUTION BAR (MAIN 7:3 + SHORT-TERM TACTICAL BOOK) -->
     <div class="panel" style="padding:10px 14px;margin-bottom:14px;">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-        <div style="font-size:12px;font-weight:800;">엔진별 실거래 성과 귀속 (${INCEPTION_DATE} 기준 · E1 국채 + E2 FX4 전용)</div>
+        <div style="font-size:12px;font-weight:800;">전략별 실거래 성과 귀속 (${INCEPTION_DATE} 기준 · 메인 7:3 + 단기 전술북)</div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:12px;">
           ${engCards.map((c) => `
             <span style="padding:4px 10px;border-radius:8px;background:var(--panel2);border:1px solid var(--line);">
@@ -1570,12 +1586,12 @@ export function renderPositionAnalyticsView(a4Data, stateObj, ledgerObj) {
     <div class="panel">
       <div class="panel-head">
         <div>
-          <h2 style="margin:0;">2엔진 거래 이력 원장 (${INCEPTION_DATE}~ · ${filteredHist.length}건)</h2>
-          <small>E1 국채 모멘텀 및 E2 FX4 포지션의 시그널일·진입일·평단·실현/미실현 손익을 누적 관리합니다.</small>
+          <h2 style="margin:0;">통합 거래 이력 원장 (${INCEPTION_DATE}~ · ${filteredHist.length}건)</h2>
+          <small>메인 7:3 북(E1 국채 · FX4) 및 단기 전술북(UXY 3B · FX 1E-5) 포지션의 시그널일·진입일·평단·실현/미실현 손익을 누적 관리합니다.</small>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <div class="segmented" role="group" aria-label="엔진 필터">
-            ${[['ALL', '전체'], ['E1_RATES', 'E1 국채'], ['E3_FX4', 'E2 FX4']].map(([k, l]) =>
+            ${[['ALL', '전체'], ['E1_RATES', '메인① 국채'], ['E3_FX4', '메인② FX4'], ['ST_BOND_3B', '단기③ UXY 3B'], ['ST_FX_1E5', '단기④ FX 1E-5']].map(([k, l]) =>
               `<button type="button" data-pa-eng="${k}" class="${ui.histEngine === k ? 'on' : ''}">${l}</button>`
             ).join('')}
           </div>
