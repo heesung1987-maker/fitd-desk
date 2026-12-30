@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updated_at": "2026-12-31T07:55:01+09:00",
-  "updated_by": "team-browser",
+  "updated_at": "2026-12-31T07:55:30+09:00",
+  "updated_by": "desk-server",
   "next_no": 54,
   "items": [
     {
@@ -18,9 +18,9 @@
       "author": "FITD Desk",
       "stance": "NEUTRAL",
       "tags": [],
-      "summary": "",
+      "summary": "기준일: 2026-12-31 (글로벌 종가 2026-12-30) / 모멘텀 전략 현황 & 실행 주문표 데일리",
       "consensus": "",
-      "house_view": "",
+      "house_view": "모멘텀 전략 현황 & 실행 주문표 데일리",
       "scenarios": {
         "hawkish": "",
         "base": "",
@@ -35,9 +35,390 @@
       "file_size": 377688,
       "pinned": false,
       "builtin": false,
-      "revision": 1,
+      "revision": 2,
       "created_at": "2026-12-31T07:54:57+09:00",
-      "updated_at": "2026-12-31T07:54:57+09:00"
+      "updated_at": "2026-12-31T07:55:30+09:00",
+      "analysis": {
+        "source_type": "pdf",
+        "total_pages": 2,
+        "analyzed_pages": 2,
+        "chart_count": 2,
+        "table_count": 3,
+        "key_takeaways": [
+          "기준일: 2026-12-31 (글로벌 종가 2026-12-30)",
+          "모멘텀 전략 현황 & 실행 주문표 데일리"
+        ],
+        "auto_summary": "기준일: 2026-12-31 (글로벌 종가 2026-12-30) / 모멘텀 전략 현황 & 실행 주문표 데일리",
+        "consensus_hint": "",
+        "house_view_hint": "모멘텀 전략 현황 & 실행 주문표 데일리",
+        "scenarios_hint": {
+          "hawkish": "",
+          "base": "E3 FX4 북 (0 페어 · USD 중립)",
+          "dovish": ""
+        },
+        "charts": [
+          {
+            "slide": 1,
+            "kind": "pdf_page_visual",
+            "title": "P.1 · FITD OVERSEAS FIXED INCOME TRADING DESK · ",
+            "url": "https://raw.githubusercontent.com/heesung1987-maker/fitd-desk/research/files/res_cd7cbd5318_assets/p01_snapshot.png",
+            "w": 1033,
+            "h": 1462
+          },
+          {
+            "slide": 2,
+            "kind": "pdf_page_visual",
+            "title": "P.2 · FITD OVERSEAS FIXED INCOME DESK · 2-ENGINE",
+            "url": "https://raw.githubusercontent.com/heesung1987-maker/fitd-desk/research/files/res_cd7cbd5318_assets/p02_snapshot.png",
+            "w": 1033,
+            "h": 1462
+          }
+        ],
+        "sections": [
+          {
+            "index": 1,
+            "title": "FITD OVERSEAS FIXED INCOME TRADING DESK · DAILY TECHNICAL MONITOR",
+            "bullets": [
+              "Signal Indicator",
+              "기준일: 2026-12-31 (글로벌 종가 2026-12-30)",
+              "Source: Bloomberg Desktop API (OVV 40 Assets) · Automated Daily",
+              "금리 (%, 변화량 bp)",
+              "20d H/L",
+              "Std Dist",
+              "Trend (25D)",
+              "20/120d",
+              "US Treasury 2s",
+              "US Treasury 5s",
+              "US Treasury 10s",
+              "German 2y"
+            ],
+            "tables": [
+              [
+                [
+                  "FITD OVERSEAS FIXED INCOME TRADING DESK · DAILY TECHNICAL MONITOR\n기준일: 2026-12-3",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  ""
+                ],
+                [
+                  "Rates 금리 (%, 변화량 bp)",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  ""
+                ],
+                [
+                  "Asset",
+                  "Level",
+                  "1d",
+                  "1w",
+                  "1m",
+                  "20d H/L",
+                  "Std Dist",
+                  "Mom",
+                  "Trend (25D)",
+                  "20/120d",
+                  "Cross"
+                ],
+                [
+                  "US Treasury 2s 4.852 -1.0 -0.5 -0.6 -0.7 0 Over",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  ""
+                ],
+                [
+                  "US Treasury 5s 4.888 -0.7 +2.9 -2.1 -1.2 0 Over",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  ""
+                ],
+                [
+                  "US Treasury 10s 5.074 +1.0 +6.1 +1.2 -0.3 0 Over",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  ""
+                ],
+                [
+                  "German 2y 3.040 -2.3 -2.9 -8.3 -2.2 0 Over",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  ""
+                ],
+                [
+                  "German 5y",
+                  "3.085",
+                  "-1.1",
+                  "+0.2",
+                  "-6.7",
+                  "",
+                  "-1.8",
+                  "0",
+                  "",
+                  "",
+                  "Dead"
+                ],
+                [
+                  "German 10y",
+                  "3.287",
+                  "+0.2",
+                  "+2.6",
+                  "-2.5",
+                  "",
+                  "-0.8",
+                  "0",
+                  "",
+                  "",
+                  "Dead"
+                ],
+                [
+                  "Italy 3y",
+                  "3.488",
+                  "-1.3",
+                  "-2.2",
+                  "-5.5",
+                  "",
+                  "-1.4",
+                  "0",
+                  "",
+                  "",
+                  "Dead"
+                ],
+                [
+                  "Italy 10y",
+                  "4.361",
+                  "+0.5",
+                  "+3.8",
+                  "+6.8",
+                  "Highest",
+                  "",
+                  "+1",
+                  "",
+                  "",
+                  "Dead"
+                ],
+                [
+                  "Gilt 10y",
+                  "5.069",
+                  "-0.3",
+                  "+3.6",
+                  "-18.1",
+                  "",
+                  "+2.5",
+                  "0",
+                  "",
+                  "",
+                  "Dead"
+                ]
+              ]
+            ],
+            "charts": [
+              {
+                "slide": 1,
+                "kind": "pdf_page_visual",
+                "title": "P.1 · FITD OVERSEAS FIXED INCOME TRADING DESK · ",
+                "url": "https://raw.githubusercontent.com/heesung1987-maker/fitd-desk/research/files/res_cd7cbd5318_assets/p01_snapshot.png",
+                "w": 1033,
+                "h": 1462
+              }
+            ],
+            "notes": ""
+          },
+          {
+            "index": 2,
+            "title": "FITD OVERSEAS FIXED INCOME DESK · 2-ENGINE 50/50 LIVE",
+            "bullets": [
+              "모멘텀 전략 현황 & 실행 주문표 데일리",
+              "기준일: 2026-12-31 (글로벌 종가 2026-12-30)",
+              "A2 E1 국채 HRP+롤캐리25% (50%) + E3 FX4 (50%) · Vol $0.8M",
+              "금일 실행 주문 (Action Queue)",
+              "실행 필요 6건",
+              "Action Queue 0건 확인 필요",
+              "E1 국채선물 북 (5 OPEN · 전량 SHORT)",
+              "|DV01| $8,063/bp",
+              "목표 $11,247 · US $6,950 / DE $1,113",
+              "월간 HRP 분산 · ±15% 집행 데드밴드",
+              "E3 FX4 북 (0 페어 · USD 중립)",
+              "스트레스 0.87 (1.0x)"
+            ],
+            "tables": [
+              [
+                [
+                  "종목 · 월물 · HRP",
+                  "실시간가 · 금리",
+                  "A2 시그널 (MS+롤캐리)",
+                  "모델 목표",
+                  "실보유 (#book)",
+                  "실행 (Delta)",
+                  "8σ 스탑 여유",
+                  "집행 상태 및 모니터링"
+                ],
+                [
+                  "TU TUH27\n미 국채 2Y (TU) · HRP 12.9%",
+                  "101'25.4\n-2.5bp (4.85%)",
+                  "-0.41\nMS -0.75 · 롤캐리 +0.39",
+                  "-37 ct\n$-1,406/bp",
+                  "-56 ct\n$-2,128/bp",
+                  "매수 +19 ct\n+$722/bp",
+                  "+5.25σ (+26.2bp)\n8σ 102.29",
+                  "매수 실행 (+19ct)\nBand -0.41 숏 유지; 목표 대비\n19ct 축소 필요(스탑 5.25σ)"
+                ],
+                [
+                  "FV FVH27\n미 국채 5Y (FV) · HRP 12.9%",
+                  "104'08.2\n-2.2bp (4.89%)",
+                  "-0.52\nMS -0.80 · 롤캐리 +0.24",
+                  "-38 ct\n$-1,748/bp",
+                  "-57 ct\n$-2,622/bp",
+                  "매수 +19 ct\n+$874/bp",
+                  "+3.13σ (+15.0bp)\n8σ 104.95",
+                  "매수 실행 (+19ct)\nBand -0.52 숏 우위; 목표 대비\n19ct 축소 필요(스탑 3.13σ)"
+                ],
+                [
+                  "UXY UXYH27\n미 울트라 10Y (UXY) · HRP 24.1%",
+                  "107'02.5\n-0.9bp (5.07%)",
+                  "-0.45\nMS -0.73 · 롤캐리 +0.25",
+                  "-33 ct\n$-2,904/bp",
+                  "-25 ct\n$-2,200/bp",
+                  "매도 -8 ct\n-$704/bp",
+                  "+1.90σ (+8.8bp)\n8σ 107.85",
+                  "매도 실행 (-8ct)\nBand -0.45 숏 유지; 목표 대비\n8ct 증액 검토(스탑 1.9σ)"
+                ],
+                [
+                  "DU DUH27\n독 국채 2Y (DU) · HRP 24.2%",
+                  "105.055\n-2.0bp (3.04%)",
+                  "-0.46\nMS -0.57 · 롤캐리 -0.34",
+                  "-174 ct\n$-3,654/bp",
+                  "-53 ct\n$-1,113/bp",
+                  "매도 -121 ct\n-$2,541/bp",
+                  "+0.20σ (+0.8bp)\n8σ 105.07",
+                  "매도 실행 (-121ct)\nBand -0.46·목표 174ct 대 53ct;\n스탑 0.2σ(0.8bp) 초근접 점검"
+                ],
+                [
+                  "OE OEH27\n독 국채 5Y (OE) · HRP 13.0%",
+                  "112.870\n-1.1bp (3.08%)",
+                  "-0.24\nMS -0.33 · 롤캐리 +0.04",
+                  "-16 ct\n$-960/bp",
+                  "+0 ct\n$+0/bp",
+                  "매도 -16 ct\n-$960/bp",
+                  "-1.86σ (-6.8bp)\n8σ 112.49",
+                  "매도 실행 (-16ct)\nBand -0.24 신규 숏(-16ct) 신호;\n스탑 -1.86σ 이탈 주의"
+                ],
+                [
+                  "RX RXH27\n독 국채 10Y (RX) · HRP 13.0%",
+                  "122.910\n+0.3bp (3.29%)",
+                  "+0.10\nMS -0.06 · 롤캐리 +0.40",
+                  "+5 ct\n$+575/bp",
+                  "+0 ct\n$+0/bp",
+                  "매수 +5 ct\n+$575/bp",
+                  "+6.25σ (+20.0bp)\n8σ 120.74",
+                  "매수 실행 (+5ct)\nBand +0.10(캐리 +0.40) 신규 롱\n(+5ct) 신호; 스탑 6.25σ 여유"
+                ]
+              ],
+              [
+                [
+                  "보유 중인 FX4 페어 없음 (대기 중)",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "Top8 3M 평균: US10Y +12.1bp(하락 4/8) · 2s10s -17.1bp(플래트닝 7/8) · 달러 +0.89%",
+                  "",
+                  "",
+                  ""
+                ],
+                [
+                  "통화(선물)",
+                  "현물 (1D)",
+                  "목표",
+                  "실보유",
+                  "Delta · 상태",
+                  "",
+                  "유사 국면 (시기·이벤트)\n#1 2018-05 이탈리아 포퓰리스트 정국·강달러 …",
+                  "유사도\n88.7%",
+                  "3M US10Y\n+5bp",
+                  "3M 2s10s\n-23bp"
+                ],
+                [
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "#2 2019-09 연준 보험성 인하·미 레포 금리 …",
+                  "85.7%",
+                  "+23bp",
+                  "+26bp"
+                ],
+                [
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "#3 2015-08 중국 8.11 위안화 절하 쇼크·…",
+                  "85.1%",
+                  "-18bp",
+                  "-7bp"
+                ]
+              ]
+            ],
+            "charts": [
+              {
+                "slide": 2,
+                "kind": "pdf_page_visual",
+                "title": "P.2 · FITD OVERSEAS FIXED INCOME DESK · 2-ENGINE",
+                "url": "https://raw.githubusercontent.com/heesung1987-maker/fitd-desk/research/files/res_cd7cbd5318_assets/p02_snapshot.png",
+                "w": 1033,
+                "h": 1462
+              }
+            ],
+            "notes": ""
+          }
+        ]
+      }
     },
     {
       "id": "res_ba79280919",
