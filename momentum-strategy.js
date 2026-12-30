@@ -1,6 +1,6 @@
 import { getChartTheme } from './chart-utils.js?v=16';
-import { renderPositionAnalyticsView, bindPositionAnalyticsEvents } from './position-analytics.js?v=10';
-import { renderTrendsMonitorView, bindTrendsMonitorEvents } from './momentum-trends.js?v=5';
+import { renderPositionAnalyticsView, bindPositionAnalyticsEvents } from './position-analytics.js?v=11';
+import { renderTrendsMonitorView, bindTrendsMonitorEvents } from './momentum-trends.js?v=6';
 
 let ctx = null;
 let a4Data = null;
@@ -96,7 +96,7 @@ const fmtMd = (d) => (d && String(d).length >= 10 ? String(d).slice(5, 10) : (d 
 const LEG1_TO_FUT = {
   CME_ZT: 'TU', UST2: 'TU', USD2Y: 'TU', US2Y: 'TU', TU: 'TU',
   CME_ZF: 'FV', UST5: 'FV', USD5Y: 'FV', US5Y: 'FV', FV: 'FV',
-  CME_ZN: 'UXY', UST10: 'UXY', USD10Y: 'UXY', US10Y: 'UXY', UXY: 'UXY', TY: 'UXY',
+  CME_ZN: 'UXY', UST10: 'UXY', USD10Y: 'UXY', US10Y: 'UXY', UXY: 'UXY', TY: 'TY',
   EUREX_DU: 'DU', BUND2: 'DU', DE2Y: 'DU', DU: 'DU',
   EUREX_OE: 'OE', BUND5: 'OE', DE5Y: 'OE', OE: 'OE',
   EUREX_RX: 'RX', BUND10: 'RX', DE10Y: 'RX', RX: 'RX',
@@ -115,8 +115,8 @@ const LEG_TO_CCY = {
   CME_KRW: 'KRW',
 };
 
-const FUT_PV_USD = { TU: 2000, FV: 1000, UXY: 1000, DU: 1080, OE: 1080, RX: 1080 };
-const FUT_DV01_DEF = { TU: 38, FV: 46, UXY: 88, DU: 21, OE: 60, RX: 115 };
+const FUT_PV_USD = { TU: 2000, FV: 1000, TY: 1000, UXY: 1000, DU: 1080, OE: 1080, RX: 1080 };
+const FUT_DV01_DEF = { TU: 38, FV: 46, TY: 65, UXY: 88, DU: 21, OE: 60, RX: 115 };
 
 function getLiveKrwRate(lo) {
   const v = Number(lo?.live_usdkrw || lo?.fx_quotes?.KRW?.live_spot || 1350);
@@ -130,7 +130,7 @@ function getLiveEurUsd(lo) {
 function reconcileFromLiveState(statePositions, lo) {
   const futActual = {};
   const stFutActual = {};
-  ['TU', 'FV', 'UXY', 'DU', 'OE', 'RX'].forEach((c) => {
+  ['TU', 'FV', 'TY', 'UXY', 'DU', 'OE', 'RX'].forEach((c) => {
     futActual[c] = { cid: c, actual_ct: 0, actual_dv01: 0, unrealized_usd: 0, pos_ids: [] };
     stFutActual[c] = { cid: c, actual_ct: 0, actual_dv01: 0, unrealized_usd: 0, pos_ids: [] };
   });
@@ -655,24 +655,24 @@ function openFuturesOrderDialog(cid, suggestedSignedCt, engineTag = 'MAIN-E1', s
   const fq = lo.fut_quotes?.[cid];
   const e1r = (a4Data?.live_engines?.e1_rows || []).find((x) => x.cid === cid);
   if (!fq) return;
-  const isStUxy = strategyOverride === 'SHORT_TERM_UXY_3B';
+  const isStBond = strategyOverride === 'SHORT_TERM_TY_3B' || strategyOverride === 'SHORT_TERM_UXY_3B';
   const sideInit = suggestedSignedCt < 0 ? -1 : 1;
   const absCt = Math.max(1, Math.round(Math.abs(suggestedSignedCt || 10)));
   const livePx = Number(fq.live_px || 100);
   const vol60 = Number(fq.vol60 || 0.12);
-  const stopPxInit = Number((livePx - sideInit * (isStUxy ? 3.5 : 7.0) * vol60).toFixed(4));
+  const stopPxInit = Number((livePx - sideInit * (isStBond ? 3.5 : 7.0) * vol60).toFixed(4));
   const trailPxInit = Number((livePx - sideInit * 8.0 * vol60).toFixed(4));
   const yldInit = Number(fq.live_yield_pct || 4.0);
 
   const form = openDialogShell(
-    isStUxy ? 'SHORT-TERM TACTICAL BOOK · UXY 3B EXECUTION' : 'MAIN 7:3 DYNAMIC BOOK · FUTURES EXECUTION',
-    `${isStUxy ? '단기 전술북 (UXY 3B) 체결 등록' : '국채선물 체결 등록'} · ${esc(fq.name)} (${esc(fq.contract)})`,
-    isStUxy
-      ? '<b>단기 전술북(SHORT_TERM_UXY_3B)</b>으로 분리 등록되어 메인 북 UXY 포지션과 섞이지 않고 별도 손익·평단이 추적됩니다.'
+    isStBond ? `SHORT-TERM TACTICAL BOOK · ${esc(cid)} 3B EXECUTION` : 'MAIN 7:3 DYNAMIC BOOK · FUTURES EXECUTION',
+    `${isStBond ? `단기 전술북 (${esc(cid)} 3B) 체결 등록` : '국채선물 체결 등록'} · ${esc(fq.name)} (${esc(fq.contract)})`,
+    isStBond
+      ? `<b>단기 전술북(${esc(strategyOverride)})</b>으로 분리 등록되어 메인 북 포지션과 섞이지 않고 별도 손익·평단이 추적됩니다.`
       : '실제 체결한 계약수와 선물 가격을 입력하면 <b>포지션 모니터(#book)</b>에 즉시 반영되고 모델 vs 실보유 주문표가 자동 동기화됩니다.',
     `
     <div style="background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:12.5px;">
-      <div>실시간 BBG가: <b>${fmtNum(livePx, 4)}</b> (${fmtSigned(fq.chg_bp, 1)}bp) · 1σ <b>${fmtNum(fq.vol60_bp, 1)}bp</b> · ${isStUxy ? '청산: 글로벌 5/6 이탈 또는 CTA ±0.25 붕괴' : `7σ 참고폭 <b>${fmtNum(fq.stop7_bp, 1)}bp</b>`}</div>
+      <div>실시간 BBG가: <b>${fmtNum(livePx, 4)}</b> (${fmtSigned(fq.chg_bp, 1)}bp) · 1σ <b>${fmtNum(fq.vol60_bp, 1)}bp</b> · ${isStBond ? '청산: 글로벌 5/6 이탈 또는 UXY CTA ±0.25 붕괴' : `7σ 참고폭 <b>${fmtNum(fq.stop7_bp, 1)}bp</b>`}</div>
       <div>계약당 DV01: <b>$${fmtNum(fq.dv01_ct, 0)}/bp</b></div>
     </div>
     <div class="form-grid">
@@ -694,28 +694,28 @@ function openFuturesOrderDialog(cid, suggestedSignedCt, engineTag = 'MAIN-E1', s
       <label>대응 현물금리 (%)
         <input id="f-yld" type="number" step="any" value="${yldInit}" required>
       </label>
-      <label>${isStUxy ? '비상 참고 선물가 (3.5σ)' : '7σ 참고 선물가'}
+      <label>${isStBond ? '비상 참고 선물가 (3.5σ)' : '7σ 참고 선물가'}
         <input id="f-stop" type="number" step="any" value="${stopPxInit}" required>
       </label>
     </div>
     <div id="f-preview" style="margin:10px 0;padding:8px 12px;background:var(--panel2);border-radius:8px;font-size:12.5px;font-weight:700;"></div>
     <label>메모
-      <textarea id="f-notes" rows="2">${isStUxy ? `단기 전술북 (${esc(engineTag)} · ${esc(stTier)}) · ${esc(fq.contract)} ${sideInit < 0 ? 'SHORT' : 'LONG'} ${absCt}ct 체결 (±15% 데드밴드)` : `메인 7:3 동적 (${esc(engineTag)}) · ${esc(fq.contract)} ${sideInit < 0 ? 'SHORT' : 'LONG'} ${absCt}ct 체결 (8σ 트레일 참고 ${trailPxInit})`}</textarea>
+      <textarea id="f-notes" rows="2">${isStBond ? `단기 전술북 (${esc(engineTag)} · ${esc(stTier)}) · ${esc(fq.contract)} ${sideInit < 0 ? 'SHORT' : 'LONG'} ${absCt}ct 체결 (±15% 데드밴드)` : `메인 7:3 동적 (${esc(engineTag)}) · ${esc(fq.contract)} ${sideInit < 0 ? 'SHORT' : 'LONG'} ${absCt}ct 체결 (8σ 트레일 참고 ${trailPxInit})`}</textarea>
     </label>`,
-    isStUxy ? '단기 전술북 체결 확정 (#book 등록)' : '체결 확정 및 #book 등록'
+    isStBond ? '단기 전술북 체결 확정 (#book 등록)' : '체결 확정 및 #book 등록'
   );
 
   const upd = () => {
     const c = Math.max(1, Math.round(Number($('#f-ct').value) || 1));
     const dv = c * fq.dv01_ct;
     const stopUsd = dv * (fq.stop7_bp || 35);
-    $('#f-preview').innerHTML = `등록 규모: <b>${c}계약 (${esc(fq.contract)})</b> · DV01 <b>$${fmtNum(dv, 0)}/bp</b> · ${isStUxy ? '전략 태그 <b>SHORT_TERM_UXY_3B</b> (메인 북 분리)' : `7σ 참고 변동폭 약 <b>$${fmtNum(stopUsd, 0)}</b>`}`;
+    $('#f-preview').innerHTML = `등록 규모: <b>${c}계약 (${esc(fq.contract)})</b> · DV01 <b>$${fmtNum(dv, 0)}/bp</b> · ${isStBond ? `전략 태그 <b>${esc(strategyOverride)}</b> (메인 북 완전 분리)` : `7σ 참고 변동폭 약 <b>$${fmtNum(stopUsd, 0)}</b>`}`;
   };
   $('#f-ct').oninput = upd;
   $('#f-side').onchange = () => {
     const s = Number($('#f-side').value);
     const p = Number($('#f-px').value) || livePx;
-    $('#f-stop').value = (p - s * (isStUxy ? 3.5 : 7.0) * vol60).toFixed(4);
+    $('#f-stop').value = (p - s * (isStBond ? 3.5 : 7.0) * vol60).toFixed(4);
   };
   upd();
 
@@ -743,13 +743,13 @@ function openFuturesOrderDialog(cid, suggestedSignedCt, engineTag = 'MAIN-E1', s
         fx_rate: Number(fxRate.toFixed(5)),
         rates_currency: 'USD',
         total_dv01_usd: Math.round(c * (fq.dv01_ct || FUT_DV01_DEF[cid] || 40)),
-        signal_date: isStUxy ? (lo.base_as_of || '') : (e1r?.open?.signal_date || ''),
+        signal_date: isStBond ? (lo.base_as_of || '') : (e1r?.open?.signal_date || ''),
         entry_date: $('#f-date').value,
         entry_futures_px: Number($('#f-px').value),
         quote1: Number($('#f-yld').value),
         stop_futures_px: Number($('#f-stop').value),
-        stage: isStUxy ? 'TACTICAL_3B' : (e1r?.open?.stage === 1 ? 'STAGE_1_SCOUT' : 'STAGE_2_MAIN'),
-        stage_label: isStUxy ? `단기 전술북 UXY 3B (${c}계약)` : `메인 7:3 ${engineTag} (${c}계약)`,
+        stage: isStBond ? 'TACTICAL_3B' : (e1r?.open?.stage === 1 ? 'STAGE_1_SCOUT' : 'STAGE_2_MAIN'),
+        stage_label: isStBond ? `단기 전술북 ${cid} 3B (${c}계약)` : `메인 7:3 ${engineTag} (${c}계약)`,
         notes: $('#f-notes').value,
       });
       $('#position-dialog').close();
@@ -1362,10 +1362,10 @@ function renderCockpit(data, s, scaleMul) {
   const curW3Pct = Number(dyn.cur_w_e3_pct ?? 50);
   const nxtW1Pct = Number(dyn.next_w_e1_pct ?? curW1Pct);
   const nxtW3Pct = Number(dyn.next_w_e3_pct ?? curW3Pct);
-  const uxyRow = (stLive.bond_rows || []).find((r) => r.is_exec) || {};
-  const uxyTgtCt = Number(uxyRow.sizing?.[stTier]?.live_ct || 0);
-  const uxyRefCt = Number(uxyRow.sizing?.[stTier]?.ref_ct || 0);
-  const uxyActCt = Number(stFutActMap.UXY?.actual_ct || 0);
+  const tyExecRow = (stLive.bond_rows || []).find((r) => r.is_exec) || {};
+  const tyTgtCt = Number(tyExecRow.sizing?.[stTier]?.live_ct || 0);
+  const tyRefCt = Number(tyExecRow.sizing?.[stTier]?.ref_ct || 50);
+  const tyActCt = Number(stFutActMap.TY?.actual_ct || stFutActMap.UXY?.actual_ct || 0);
   const stFxSigCnt = (stLive.fx_rows || []).filter((r) => r.status === '★ 진입').length;
   const stFxWatchCnt = (stLive.fx_rows || []).filter((r) => r.status === '관찰').length;
   const stFxOpenCnt = (stLive.fx_open || []).length;
@@ -1381,7 +1381,7 @@ function renderCockpit(data, s, scaleMul) {
         <div style="font-size:20px;font-weight:900;margin:4px 0;color:${urgentCnt > 0 ? '#dc2626' : 'var(--ink)'};">
           긴급 ${urgentCnt}건 · 주문 ${pendingOrders}건
         </div>
-        <div style="font-size:11.3px;color:var(--muted);">메인 국채 ${(le.e1_rows || []).filter((r) => r.open).length}종 + FX4 ${le.e3_open?.length || 0}페어 · 단기 ${stFxOpenCnt + (uxyTgtCt ? 1 : 0)}건</div>
+        <div style="font-size:11.3px;color:var(--muted);">메인 국채 ${(le.e1_rows || []).filter((r) => r.open).length}종 + FX4 ${le.e3_open?.length || 0}페어 · 단기 ${stFxOpenCnt + (tyTgtCt ? 1 : 0)}건</div>
       </div>
 
       <div class="panel" style="padding:13px 15px;border-left:4px solid #7c3aed;">
@@ -1430,10 +1430,10 @@ function renderCockpit(data, s, scaleMul) {
       <div class="panel" style="padding:13px 15px;border-left:4px solid #f59e0b;cursor:pointer;" id="a4-jump-st" title="클릭 시 하단 단기 전술북 보드로 이동">
         <div style="display:flex;justify-content:space-between;align-items:center;">
           <span style="font-size:11px;font-weight:700;color:var(--muted);">단기 전술북 (${esc(stTier)} · $${fmtNum((stTierObj.book_vol || 200000) / 1000, 0)}k)</span>
-          ${uxyTgtCt !== 0 || stFxSigCnt > 0 ? pill('신호 활성', 'green') : pill('관망', 'neutral')}
+          ${tyTgtCt !== 0 || stFxSigCnt > 0 ? pill('신호 활성', 'green') : pill('관망', 'neutral')}
         </div>
         <div style="font-size:18px;font-weight:900;margin:4px 0;">
-          UXY ${uxyTgtCt ? fmtSigned(uxyTgtCt, 0) + 'ct' : '관망'} · FX ${stFxSigCnt}진입/${stFxOpenCnt}보유
+          TY ${tyTgtCt ? fmtSigned(tyTgtCt, 0) + 'ct' : '관망'} · FX ${stFxSigCnt}진입/${stFxOpenCnt}보유
         </div>
         <div style="font-size:11.3px;color:var(--muted);">국채 일치 L ${brd.long_cnt}/6 · S ${brd.short_cnt}/6 · 통합 5Y Shp <b>${fmtNum(stTierObj.comb_5y?.shp, 2)}</b></div>
       </div>
@@ -1483,11 +1483,11 @@ function renderCockpit(data, s, scaleMul) {
                         data-cid="${esc(a.core_id)}" data-ct="${tgtCt}"
                         style="padding:5px 11px;font-size:11.5px;">신규 선물 등록 (${esc(a.core_id)})</button>
                     </div>`;
-                  } else if (a.action_type === 'OPEN_ST_UXY' && a.target_ct_t200) {
+                  } else if ((a.action_type === 'OPEN_ST_TY' || a.action_type === 'OPEN_ST_UXY') && a.target_ct_t200) {
                     actionBtn = `<div style="margin-top:8px;display:flex;justify-content:flex-end;">
-                      <button type="button" class="btn primary a4-open-st-uxy"
-                        data-ct="${uxyTgtCt || a.target_ct_t200}"
-                        style="padding:5px 11px;font-size:11.5px;">단기 UXY 3B 등록 (${fmtSigned(uxyTgtCt || a.target_ct_t200, 0)} ct)</button>
+                      <button type="button" class="btn primary a4-open-st-ty"
+                        data-ct="${tyTgtCt || a.target_ct_t200}"
+                        style="padding:5px 11px;font-size:11.5px;">단기 TY 3B 등록 (${fmtSigned(tyTgtCt || a.target_ct_t200, 0)} ct)</button>
                     </div>`;
                   } else if (a.action_type === 'OPEN_ST_FX' && a.ccy) {
                     actionBtn = `<div style="margin-top:8px;display:flex;justify-content:flex-end;">
@@ -1521,7 +1521,7 @@ function renderCockpit(data, s, scaleMul) {
       <div class="panel">
         <div class="panel-head">
           <div>
-            <h2 style="margin:0;">국채선물 실행 주문표 (메인 E1 ${fmtNum(curW1Pct, 0)}% + 단기 UXY 3B 통합)</h2>
+            <h2 style="margin:0;">국채선물 실행 주문표 (메인 E1 ${fmtNum(curW1Pct, 0)}% + 단기 TY 3B 통합)</h2>
             <small>6종목(TU·FV·UXY·DU·OE·RX) 월간 HRP · ±15% 데드밴드${dyn.next_rebal_needed ? ` · <b style="color:#b45309;">익월 1일 ${fmtNum(nxtW1Pct, 0)}:${fmtNum(nxtW3Pct, 0)} 전환 예정</b>` : ''}</small>
           </div>
           <span style="font-size:11.5px;font-weight:700;color:var(--muted);">총 |DV01| $${fmtNum(targetAbsDv01, 0)}</span>
@@ -1802,7 +1802,7 @@ function renderCockpit(data, s, scaleMul) {
       <div class="panel-head">
         <div>
           <h2 style="margin:0;">단기 전술북 (Tactical Book) 실시간 시그널 & 1클릭 주문 보드</h2>
-          <small>메인 7:3 북과 <b>독립 원장</b>으로 운용 (일간 상관 ${fmtSigned(stBlk.sleeves?.corr_st_main_d ?? 0.26, 2)}) · 단기 금리(<b>UXY 3B</b>) + 단기 FX(<b>2Y 금리차 선행 1E-5</b>)</small>
+          <small>메인 7:3 북과 <b>종목·원장 완전 분리</b> 운용 (일간 상관 ${fmtSigned(stBlk.sleeves?.corr_st_main_d ?? 0.25, 2)}) · 단기 금리(<b>6종신호 → TY 3B</b>) + 단기 FX(<b>2Y 금리차 선행 1E-5</b>)</small>
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
           <div class="segmented" role="group" aria-label="단기 전술북 리스크 체급">
@@ -1815,16 +1815,16 @@ function renderCockpit(data, s, scaleMul) {
       </div>
 
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(490px,1fr));gap:14px;padding:12px 14px;">
-        <!-- LEFT: SHORT-TERM RATES (UXY 3B) -->
+        <!-- LEFT: SHORT-TERM RATES (TY 3B) -->
         <div style="border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel);">
           <div style="padding:10px 12px;background:var(--panel2);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
             <div>
-              <div style="font-size:13px;font-weight:900;">단기 ③ 금리 · 국채 3B (6종 신호 → UXY 단독 집행)</div>
-              <div style="font-size:11px;color:var(--muted);">글로벌 일치: <b class="green">LONG ${brd.long_cnt}/6</b> · <b class="red">SHORT ${brd.short_cnt}/6</b> (기준 ≥5/6) · 단기 #book UXY <b>${fmtSigned(uxyActCt, 0)} ct</b></div>
+              <div style="font-size:13px;font-weight:900;">단기 ③ 금리 · 국채 3B (6종 신호 → TY 단독 집행)</div>
+              <div style="font-size:11px;color:var(--muted);">글로벌 일치: <b class="green">LONG ${brd.long_cnt}/6</b> · <b class="red">SHORT ${brd.short_cnt}/6</b> (기준 ≥5/6) · 단기 #book TY <b>${fmtSigned(tyActCt, 0)} ct</b></div>
             </div>
             <div style="display:flex;gap:6px;align-items:center;">
               ${pill(brd.regime || '관망', brd.long_cnt >= 5 ? 'green' : brd.short_cnt >= 5 ? 'red' : 'neutral')}
-              <button type="button" class="btn ${uxyTgtCt !== 0 ? 'primary' : 'quiet'} a4-open-st-uxy" data-ct="${uxyTgtCt || -uxyRefCt || -38}" style="padding:4px 9px;font-size:11px;">UXY 3B 등록 (${uxyTgtCt ? fmtSigned(uxyTgtCt, 0) + 'ct' : `참고 ${uxyRefCt}ct`})</button>
+              <button type="button" class="btn ${tyTgtCt !== 0 ? 'primary' : 'quiet'} a4-open-st-ty" data-ct="${tyTgtCt || -tyRefCt || -50}" style="padding:4px 9px;font-size:11px;">TY 3B 등록 (${tyTgtCt ? fmtSigned(tyTgtCt, 0) + 'ct' : `참고 ${tyRefCt}ct`})</button>
             </div>
           </div>
           <div class="table-scroll">
@@ -1835,7 +1835,7 @@ function renderCockpit(data, s, scaleMul) {
                   <th class="number">BBG 실시간 (bp)</th>
                   <th class="number">3/15D EWMA (±0.25)</th>
                   <th class="number">CTA 7·14·21D</th>
-                  <th class="number">UXY 목표 (${esc(stTier)})</th>
+                  <th class="number">TY 목표 (${esc(stTier)})</th>
                   <th>역할 / 상태</th>
                 </tr>
               </thead>
@@ -2220,11 +2220,11 @@ function render5yMonthlyHeatmap(decomp, mode) {
       : mode === 'MAIN'
       ? [{ key: 'e1', lbl: '메인 E1' }, { key: 'e3', lbl: '메인 FX4' }, { key: 'main', lbl: '↳ 메인 소계', bold: true }]
       : mode === 'ST'
-      ? [{ key: 'st_bond', lbl: '단기 UXY' }, { key: 'st_fx', lbl: '단기 FX' }, { key: 'st', lbl: '↳ 단기 소계', bold: true }]
+      ? [{ key: 'st_bond', lbl: '단기 TY' }, { key: 'st_fx', lbl: '단기 FX' }, { key: 'st', lbl: '↳ 단기 소계', bold: true }]
       : [
           { key: 'e1', lbl: '메인① E1' },
           { key: 'e3', lbl: '메인② FX4' },
-          { key: 'st_bond', lbl: '단기③ UXY' },
+          { key: 'st_bond', lbl: '단기③ TY' },
           { key: 'st_fx', lbl: '단기④ FX' },
           { key: 'comb', lbl: '↳ 통합 합계', bold: true },
         ];
@@ -2341,7 +2341,7 @@ function renderPerfView(data, s) {
                 <tbody>${regs.map((r) => `<tr><td><b>${esc(r.label)}</b></td><td class="number ${clsVal(r.tot)}"><b>${fmtUsd(r.tot)}</b></td><td class="number ${clsVal(r.ann)}">${fmtUsd(r.ann)}</td><td class="number"><b>${fmtSigned(r.shp, 2)}</b></td><td class="number red">${fmtUsd(-r.mdd)}</td></tr>`).join('')}</tbody>
               </table>`
             : `<table class="wide-table" style="font-size:12px;">
-                <thead><tr><th>연도</th><th>구간</th><th class="number">합산 손익</th><th class="number">연중 DD</th><th class="number">메인① E1 국채</th><th class="number">메인② FX4</th>${isComb ? '<th class="number">단기③ UXY 3B</th><th class="number">단기④ FX 1E-5</th>' : ''}</tr></thead>
+                <thead><tr><th>연도</th><th>구간</th><th class="number">합산 손익</th><th class="number">연중 DD</th><th class="number">메인① E1 국채</th><th class="number">메인② FX4</th>${isComb ? '<th class="number">단기③ TY 3B</th><th class="number">단기④ FX 1E-5</th>' : ''}</tr></thead>
                 <tbody>${(perfPeriod === '11Y' ? ann11 : ann26).slice().reverse().map((r) => `<tr>
                   <td><b>${esc(r.year)}</b></td><td>${pill(r.period, r.period === '5Y' ? 'blue' : 'neutral')}</td>
                   <td class="number ${clsVal(r.pnl)}"><b>${fmtUsd(r.pnl)}</b></td>
@@ -2360,7 +2360,7 @@ function renderPerfView(data, s) {
         <div class="panel-head"><h2 style="margin:0;">최근 60개월 월간 손익표 (최신순 · 통합 모멘텀 전략)</h2></div>
         <div class="table-scroll" style="max-height:360px;overflow-y:auto;">
           <table class="wide-table" style="font-size:11.8px;">
-            <thead><tr><th>연월</th><th class="number">월간 손익</th><th class="number">누적 손익</th><th class="number">메인 E1</th><th class="number">메인 FX4</th>${isComb ? '<th class="number">단기 UXY</th><th class="number">단기 FX</th>' : ''}</tr></thead>
+            <thead><tr><th>연월</th><th class="number">월간 손익</th><th class="number">누적 손익</th><th class="number">메인 E1</th><th class="number">메인 FX4</th>${isComb ? '<th class="number">단기 TY</th><th class="number">단기 FX</th>' : ''}</tr></thead>
             <tbody>${m5.slice().reverse().map((r) => `<tr>
               <td><b>${esc(r.ym)}</b></td>
               <td class="number ${clsVal(r.pnl)}"><b>${fmtK(r.pnl)}</b></td>
@@ -2443,9 +2443,9 @@ function renderRulesView(data) {
           </ul>
         </div>
         <div style="border:1px solid var(--line);border-left:4px solid #f59e0b;border-radius:10px;padding:14px;background:var(--panel2);">
-          <div style="font-weight:900;font-size:13.5px;margin-bottom:6px;">단기 ③ · 단기 금리 전술 (국채 3B · UXY 단독 집행)</div>
+          <div style="font-weight:900;font-size:13.5px;margin-bottom:6px;">단기 ③ · 단기 금리 전술 (국채 3B · 6종 신호 → TY 단독 집행)</div>
           <ul style="margin:0;padding-left:16px;font-size:12px;line-height:1.7;color:var(--muted);">
-            <li><b>신호 참조(6종) vs 집행(1종)</b>: 미·독 국채 6종(<code>TU·FV·UXY·DU·OE·RX</code>)을 모두 스캔하되 실제 체결은 유동성 최상위 <b>UXY 단독</b></li>
+            <li><b>신호 참조(6종) vs 집행(TY 단독)</b>: 미·독 국채 6종(<code>TU·FV·UXY·DU·OE·RX</code>)으로 글로벌 추세 일치를 판정하고, 실제 체결은 유동성 최상위 <b>TY(미 국채 10Y · DV01 $65/ct) 단독</b>으로 집행해 메인 북과 종목을 완전 분리</li>
             <li><b>1차 게이트 (글로벌 일치)</b>: 6종 중 <code>(EMA 3D − EMA 15D) / (20D변동성×√15)</code>가 <b>5종목 이상</b> 같은 방향(±0.25 초과)일 때만 허용</li>
             <li><b>2차 게이트 (CTA 확인)</b>: UXY의 FITD CTA 단중기(7·14·21D 평균)가 같은 방향으로 <b>±0.25 이상</b>일 때만 체결</li>
             <li><b>청산 &amp; 리밸런싱</b>: 동일 방향 <b>±15% 데드밴드</b> · 글로벌 5/6 붕괴 또는 UXY CTA ±0.25 이탈 시 즉시 청산 (연 ~8회 세션)</li>
@@ -2463,8 +2463,8 @@ function renderRulesView(data) {
         <div style="border:1px solid var(--line);border-left:4px solid #475569;border-radius:10px;padding:14px;background:var(--panel2);">
           <div style="font-weight:900;font-size:13.5px;margin-bottom:6px;">통합 리스크 예산 · 실무 주문 집행 수칙</div>
           <ul style="margin:0;padding-left:16px;font-size:12px;line-height:1.7;color:var(--muted);">
-            <li><b>권장 체급</b>: <b>메인 7:3 동적 북 연 Vol $0.8M</b> (일 1σ ~$50k) + <b>별도 단기 전술북 연 Vol $0.2M</b> (T200 권장 · UXY 평균 ~38ct / FX 건당 ~$1.3M)</li>
-            <li><b>북 분리 원장</b>: 단기 전술북은 <code>SHORT_TERM_UXY_3B</code> / <code>SHORT_TERM_FX_1E5</code> 태그로 등록되어 메인 북 포지션과 자동 합산·상계되지 않고 독립 손익 추적</li>
+            <li><b>권장 체급</b>: <b>메인 7:3 동적 북 연 Vol $0.8M</b> (일 1σ ~$50k) + <b>별도 단기 전술북 연 Vol $0.2M</b> (T200 권장 · TY 평균 ~50ct / FX 건당 ~$1.3M)</li>
+            <li><b>북 분리 원장</b>: 단기 전술북은 <code>SHORT_TERM_TY_3B</code> / <code>SHORT_TERM_FX_1E5</code> 태그 + <b>TY 별도 종목</b>으로 등록되어 메인 북 포지션과 계좌·원장 레벨에서 완전 분리</li>
             <li><b>운용 루틴</b>: 매일 아침 전일 뉴욕 종가 기준 신규 시그널·트레일링 스톱 확인 → 매월 첫 영업일 SB60 7:3 비중 및 HRP 리밸런싱 → 분기 만기 5영업일 전 롤오버</li>
           </ul>
         </div>
@@ -2796,8 +2796,8 @@ export async function renderMomentumStrategy(target) {
   target.querySelectorAll('.a4-open-fut').forEach((b) => {
     b.onclick = () => openFuturesOrderDialog(b.dataset.cid, Number(b.dataset.ct), 'MAIN-73-E1', 'MOMENTUM');
   });
-  target.querySelectorAll('.a4-open-st-uxy').forEach((b) => {
-    b.onclick = () => openFuturesOrderDialog('UXY', Number(b.dataset.ct), 'ST-UXY-3B', 'SHORT_TERM_UXY_3B');
+  target.querySelectorAll('.a4-open-st-ty, .a4-open-st-uxy').forEach((b) => {
+    b.onclick = () => openFuturesOrderDialog('TY', Number(b.dataset.ct), 'ST-TY-3B', 'SHORT_TERM_TY_3B');
   });
   target.querySelectorAll('.a4-open-st-fx').forEach((b) => {
     b.onclick = () =>

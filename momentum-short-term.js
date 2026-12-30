@@ -284,7 +284,7 @@ function render5yCombinedHeatmap(data, tierRatio, viewMode) {
           <td class="number ${clsPnl(sM2.sum)}">${fmtK(sM2.sum)}</td>
         </tr>
         <tr>
-          <td style="padding-left:38px">${pill('단기 UXY 3B', 'amber')}</td>
+          <td style="padding-left:38px">${pill('단기 TY 3B', 'amber')}</td>
           <td class="number muted" style="font-size:11px">${sSB.wins}/${sSB.cnt}</td>
           ${getSeries('st_bond').map((v) => cellHtml(v, false)).join('')}
           <td class="number ${clsPnl(sSB.sum)}">${fmtK(sSB.sum)}</td>
@@ -394,10 +394,10 @@ export async function renderMomentumShortTerm(target) {
             <div style="font-size:11px;font-weight:800;letter-spacing:.06em;color:#7c3aed;text-transform:uppercase">
               SHORT-TERM TACTICAL BOOK · 2-SLEEVE PURE MOMENTUM (2001~2026)
             </div>
-            <h2 style="margin:4px 0 6px;font-size:19px">단기 전술 북 — 국채 UXY 단독 모멘텀(3B) × FX 2Y 금리차 선행(1E-5)</h2>
+            <h2 style="margin:4px 0 6px;font-size:19px">단기 전술 북 — 국채 TY 단독 모멘텀(3B) × FX 2Y 금리차 선행(1E-5)</h2>
             <p class="muted" style="margin:0;font-size:12.5px;line-height:1.55">
               메인 북(2계층 탄력배분 · <code>$0.8M/yr</code>)과 별도로 운용하는 <b>보유 5~10일 순수 단기 모멘텀 북</b>입니다.
-              국채는 <b>글로벌 6종 일치(≥5/6)</b>로 신호만 확인하고 실제 주문은 <b><code>UXY</code> 1종목만 집중 집행</b>하며, 두 슬리브 간 일간 상관은 <b>${signed(sl.corr_bond_fx, 3)}</b>(완전 독립)입니다.
+              국채는 <b>글로벌 6종 일치(≥5/6)</b>로 신호만 확인하고 실제 주문은 유동성 최상위 <b><code>TY</code> 1종목만 집중 집행</b>(메인 북과 종목 완전 분리)하며, 두 전략 간 일간 상관은 <b>${signed(sl.corr_bond_fx, 3)}</b>(완전 독립)입니다.
               <span style="margin-left:6px">${pill('기준일 ' + esc(data.as_of), 'purple')} ${pill(esc(tier.label), 'teal')}</span>
             </p>
           </div>
@@ -430,7 +430,7 @@ export async function renderMomentumShortTerm(target) {
           <div class="muted" style="font-size:11px">목표 Vol ${fmtK(tier.book_vol, false)}/yr · 26Y MDD ${fmtK(tier.st_26.mdd, false)}</div>
         </div>
         <div class="panel" style="padding:12px 14px">
-          <div class="muted" style="font-size:11px;font-weight:700">권장 금리 민감도 (UXY 단독)</div>
+          <div class="muted" style="font-size:11px;font-weight:700">권장 금리 민감도 (TY 단독)</div>
           <div style="font-size:20px;font-weight:800;color:#2563eb;margin:3px 0">${fmtUsd(tier.bond_dv01_avg, false)}/bp <span class="muted" style="font-size:12px">(${tier.bond_ct_avg ?? '—'}ct)</span></div>
           <div class="muted" style="font-size:11px">평균신호(|S|=${sl.BOND_3B?.avg_sig ?? 0.75}) 기준 · 최대 ${fmtUsd(tier.bond_dv01_full, false)}/bp (${tier.bond_ct_full ?? '—'}ct)</div>
         </div>
@@ -450,17 +450,17 @@ export async function renderMomentumShortTerm(target) {
       <section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:14px;margin-bottom:16px">
         <div class="panel">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
-            <h3 style="margin:0;font-size:14.5px">슬리브 ① · 단기 금리 모멘텀 (국채 3B · UXY 단독)</h3>
+            <h3 style="margin:0;font-size:14.5px">단기 전략 ① · 단기 금리 모멘텀 (국채 3B · 6종 신호 → TY 단독)</h3>
             ${pill('OOS ' + fmt(sl.BOND_3B?.sOOS?.shp, 2) + ' · 연 ' + (sl.BOND_3B?.tr_yr ?? 8) + '건', 'blue')}
           </div>
           <div style="padding:9px 11px;border-radius:8px;background:var(--panel-2,rgba(148,163,184,0.08));font-size:12px;line-height:1.6;margin-bottom:8px">
-            <b>신호 참조 (6종):</b> 미국(<code>TU·FV·UXY</code>) + 독일(<code>DU·OE·RX</code>) · <b>실제 체결 (1종):</b> <b><code>UXY</code> 단독</b><br/>
+            <b>신호 참조 (6종):</b> 미국(<code>TU·FV·UXY</code>) + 독일(<code>DU·OE·RX</code>) · <b>실제 체결 (1종):</b> <b><code>TY</code> 단독 (메인 북 분리)</b><br/>
             <b>1차 게이트 (글로벌 일치):</b> 6종 중 <code>EMA(3D) − EMA(15D)</code>가 <b>5종목 이상 같은 방향(±0.25 초과)</b>일 때만 허용 (횡보장 53% 자동 관망)<br/>
             <b>2차 게이트 (CTA 확인):</b> <code>UXY</code>의 <b>FITD CTA 단중기(7D·14D·21D 평균)</b>가 같은 방향으로 <b>±0.25 이상</b> 확인될 때만 체결<br/>
             <b>청산 &amp; 리밸런싱:</b> 동일 방향 ±15% 데드밴드 · 글로벌 일치 5/6 붕괴 또는 UXY CTA ±0.25 이탈 시 즉시 청산
           </div>
           <div class="muted" style="font-size:11.5px;line-height:1.5">
-            • <b>리스크 배분 (${esc(tier.label)}):</b> 슬리브 연 Vol <b>${fmtK(tier.sleeve_vol, false)}</b> · <code>UXY</code> 평균신호 <b>${tier.bond_ct_avg ?? '—'}계약 (${fmtUsd(tier.bond_dv01_avg, false)}/bp)</b> · 풀시그널 <b>${tier.bond_ct_full ?? '—'}계약 (${fmtUsd(tier.bond_dv01_full, false)}/bp)</b> · 1.5배 비용 OOS <b>${fmt(sl.BOND_3B?.cost15_oos, 2)}</b>
+            • <b>리스크 배분 (${esc(tier.label)}):</b> 전략 연 Vol <b>${fmtK(tier.sleeve_vol, false)}</b> · <code>TY</code> 평균신호 <b>${tier.bond_ct_avg ?? '—'}계약 (${fmtUsd(tier.bond_dv01_avg, false)}/bp)</b> · 풀시그널 <b>${tier.bond_ct_full ?? '—'}계약 (${fmtUsd(tier.bond_dv01_full, false)}/bp)</b> · 1.5배 비용 OOS <b>${fmt(sl.BOND_3B?.cost15_oos, 2)}</b>
           </div>
         </div>
 
@@ -499,7 +499,7 @@ export async function renderMomentumShortTerm(target) {
           <!-- 좌측: 국채 3B 실시간 보드 (UXY 단독 체결 + 5종 신호 참조) -->
           <div style="border:1px solid var(--border);border-radius:10px;padding:12px">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;flex-wrap:wrap">
-              <b style="font-size:13.5px">국채 3B 실시간 시그널 (UXY 단독 체결 · 6종 일치 참조)</b>
+              <b style="font-size:13.5px">국채 3B 실시간 시그널 (6종 일치 참조 → TY 단독 체결)</b>
               ${pill(br.regime || '중립 관망', (br.long_cnt >= 5 || br.short_cnt >= 5) ? 'green' : 'slate')}
             </div>
             <div style="overflow-x:auto">
@@ -532,7 +532,7 @@ export async function renderMomentumShortTerm(target) {
               </table>
             </div>
             <div class="muted" style="margin-top:8px;font-size:11px;line-height:1.45">
-              • <b>체결 규칙:</b> 6종목 중 <code>3/15D</code>가 <b>5종목 이상</b> 같은 방향일 때 <b><code>UXY</code> 1종목만 체결</b>합니다 (평균신호 <b>${tier.bond_ct_avg ?? '—'}ct · ${fmtUsd(tier.bond_dv01_avg, false)}/bp</b>, 최대 ${tier.bond_ct_full ?? '—'}ct · ${fmtUsd(tier.bond_dv01_full, false)}/bp).
+              • <b>체결 규칙:</b> 6종목 중 <code>3/15D</code>가 <b>5종목 이상</b> 같은 방향일 때 <b><code>TY</code> 1종목만 체결</b>합니다 (평균신호 <b>${tier.bond_ct_avg ?? '—'}ct · ${fmtUsd(tier.bond_dv01_avg, false)}/bp</b>, 최대 ${tier.bond_ct_full ?? '—'}ct · ${fmtUsd(tier.bond_dv01_full, false)}/bp).
             </div>
           </div>
 
@@ -600,7 +600,7 @@ export async function renderMomentumShortTerm(target) {
           </div>
           <div class="segmented">
             <button data-st-exec="FX" class="${execTab === 'FX' ? 'on' : ''}">FX 1E-5 거래 (${fxTrades.length}건)</button>
-            <button data-st-exec="BOND" class="${execTab === 'BOND' ? 'on' : ''}">국채 3B · UXY 구간 (${bondSess.length}건)</button>
+            <button data-st-exec="BOND" class="${execTab === 'BOND' ? 'on' : ''}">국채 3B · TY 구간 (${bondSess.length}건)</button>
           </div>
         </div>
 

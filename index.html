@@ -25,8 +25,8 @@
         var lastCloudState = null;
 
         var LEG_TO_CORE_LOCAL = { CME_ZT: 'TU', CME_ZF: 'FV', CME_ZN: 'UXY', EUREX_DU: 'DU', EUREX_OE: 'OE', EUREX_RX: 'RX' };
-        var CORE_DV01_LOCAL = { TU: 38, FV: 46, UXY: 88, DU: 21, OE: 60, RX: 115 };
-        var CORE_PV_LOCAL = { TU: 2000, FV: 1000, UXY: 1000, DU: 1000, OE: 1000, RX: 1000 };
+        var CORE_DV01_LOCAL = { TU: 38, FV: 46, TY: 65, UXY: 88, DU: 21, OE: 60, RX: 115 };
+        var CORE_PV_LOCAL = { TU: 2000, FV: 1000, TY: 1000, UXY: 1000, DU: 1000, OE: 1000, RX: 1000 };
 
         function _posCoreId(p) {
           return (p && p.momentum_meta && p.momentum_meta.core_id) || LEG_TO_CORE_LOCAL[p && p.leg1] || null;
@@ -914,6 +914,6 @@
   <div id="toast" role="status"></div>
   <dialog id="position-dialog" aria-label="포지션 입력"></dialog>
 
-  <script type="module" src="./app.js?v=65"></script>
+  <script type="module" src="./app.js?v=66"></script>
 </body>
 </html>

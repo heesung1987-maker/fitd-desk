@@ -6,10 +6,11 @@ import {
   enhanceInteractiveCharts,
 } from './chart-utils.js?v=16';
 
-let viewScope = 'ALL';      // 'ALL' | 'RATES' | 'FX'
-let selectedBond = 'TU';    // 'TU' | 'FV' | 'UXY' | 'DU' | 'RX'
+let viewScope = 'ALL';      // 'ALL' | 'RATES' | 'FX' | 'SHORT_TERM'
+let selectedBond = 'TU';    // 'TU' | 'FV' | 'UXY' | 'DU' | 'OE' | 'RX'
 let bondChartMode = 'PX';   // 'PX' | 'YLD'
 let selectedFxPair = null;  // e.g. 'EUR/AUD'
+let selectedStCcy = 'EUR';  // G10 currency selected in Short-Term FX 1E-5 trend monitor
 let fxFilter = 'ALL';       // 'ALL' | 'ACTIVE' | 'CANDIDATE' | 'EXTREME' | 'G10' | 'EM'
 let fxSort = 'PRIORITY';    // 'PRIORITY' | 'ABS_Z' | 'CARRY' | 'DZ'
 let fxSearch = '';
@@ -40,6 +41,7 @@ const clsVal = (v) => (Number(v) > 0 ? 'green' : Number(v) < 0 ? 'red' : '');
 const US_FUT_32_SPEC = {
   TU:  { subDiv: 8, map: ['0', '1', '2', '3', '5', '6', '7', '8'] },
   FV:  { subDiv: 4, map: ['0', '2', '5', '7'] },
+  TY:  { subDiv: 2, map: ['0', '5'] },
   UXY: { subDiv: 2, map: ['0', '5'] },
 };
 
@@ -966,6 +968,369 @@ function renderFxSection(tm, s, scaleMul, stressVal = null) {
   </div>`;
 }
 
+// =========================================================================
+// SHORT-TERM TACTICAL BOOK TREND MONITOR (TY 3B + FX 1E-5)
+// =========================================================================
+function renderStTyPriceSvg(b120, tyMeta, bookTy) {
+  const ct = getChartTheme();
+  const ink = ct.ink || '#0f172a';
+  const dts = b120?.dates || [];
+  const px = b120?.ty_px || [];
+  const e3 = b120?.ty_ema3 || [];
+  const e15 = b120?.ty_ema15 || [];
+  const sig = b120?.sig_3b || [];
+  if (!dts.length || !px.length) return '<div class="empty">단기 금리 시계열이 없습니다.</div>';
+
+  const n = dts.length;
+  const bookPx = bookTy && Number(bookTy.entry_futures_px) > 10 && Number(bookTy.entry_futures_px) !== 100 ? Number(bookTy.entry_futures_px) : null;
+  const vals = [...px, ...e3, ...e15].map(Number).filter(Number.isFinite);
+  if (bookPx !== null) vals.push(bookPx);
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  const pad = Math.max(0.15, (hi - lo) * 0.12);
+  lo -= pad; hi += pad;
+  const w = 1040, h = 235, padL = 72, padR = 92, padT = 30, padB = 26;
+  const x = (i) => padL + (i * (w - padL - padR)) / Math.max(1, n - 1);
+  const y = (v) => padT + ((hi - v) / Math.max(1e-6, hi - lo)) * (h - padT - padB);
+  const pathOf = (arr) => arr.map((v, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(Number(v)).toFixed(1)}`).join(' ');
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => lo + (hi - lo) * f);
+  const stepX = Math.max(1, Math.floor(n / 6));
+  const xTicks = dts.map((dt, i) => [i, dt]).filter((_, i) => i === 0 || i === n - 1 || i % stepX === 0);
+
+  // Active signal shaded spans
+  const spans = [];
+  for (let i = 0; i < n; i++) {
+    const sv = Number(sig[i] || 0);
+    if (Math.abs(sv) > 1e-6) {
+      const x0 = x(Math.max(0, i - 0.5));
+      const x1 = x(Math.min(n - 1, i + 0.5));
+      spans.push(`<rect x="${x0.toFixed(1)}" y="${padT}" width="${Math.max(2, x1 - x0).toFixed(1)}" height="${(h - padT - padB).toFixed(1)}" fill="${sv > 0 ? 'rgba(13,148,136,0.13)' : 'rgba(220,38,38,0.11)'}"/>`);
+    }
+  }
+  const lastPx = Number(px[n - 1]);
+  return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;display:block;" role="img" aria-label="TY 단기 금리 집행가 및 EMA 3/15D">
+    <g transform="translate(${padL}, 15)" style="font-size:11px;font-weight:700;fill:${ink};">
+      <line x1="0" y1="-4" x2="18" y2="-4" stroke="#2563eb" stroke-width="2.5"/>
+      <text x="23" y="0" fill="${ink}">${esc(tyMeta.contract || 'TYH27')} 선물가 (${esc(fmtFutPx('TY', lastPx, 3))})</text>
+      <line x1="205" y1="-4" x2="223" y2="-4" stroke="#0d9488" stroke-width="1.7"/>
+      <text x="228" y="0" fill="#0d9488">EMA 3D</text>
+      <line x1="295" y1="-4" x2="313" y2="-4" stroke="#d97706" stroke-width="1.7" stroke-dasharray="4 3"/>
+      <text x="318" y="0" fill="#b45309">EMA 15D</text>
+      <rect x="390" y="-10" width="12" height="10" fill="rgba(13,148,136,0.22)"/>
+      <text x="407" y="0" fill="${ink}">LONG 활성</text>
+      <rect x="480" y="-10" width="12" height="10" fill="rgba(220,38,38,0.20)"/>
+      <text x="497" y="0" fill="${ink}">SHORT 활성</text>
+      ${bookPx !== null ? `<line x1="585" y1="-4" x2="603" y2="-4" stroke="#059669" stroke-width="2" stroke-dasharray="2 2"/><text x="608" y="0" fill="#059669">실보유 평단 ${esc(fmtFutPx('TY', bookPx, 3))}</text>` : ''}
+    </g>
+    ${spans.join('')}
+    ${ticks.map((tv) => `
+      <line x1="${padL}" x2="${w - padR}" y1="${y(tv).toFixed(1)}" y2="${y(tv).toFixed(1)}" stroke="${ct.grid}" stroke-dasharray="3 3"/>
+      <text x="${padL - 7}" y="${(y(tv) + 4).toFixed(1)}" text-anchor="end" fill="${ink}" font-size="10.5" font-weight="600">${fmtNum(tv, 2)}</text>`).join('')}
+    ${bookPx !== null ? `<line x1="${padL}" x2="${w - padR}" y1="${y(bookPx).toFixed(1)}" y2="${y(bookPx).toFixed(1)}" stroke="#059669" stroke-width="1.8" stroke-dasharray="2 2"/>` : ''}
+    <path d="${pathOf(e15)}" fill="none" stroke="#d97706" stroke-width="1.6" stroke-dasharray="4 3"/>
+    <path d="${pathOf(e3)}" fill="none" stroke="#0d9488" stroke-width="1.6"/>
+    <path d="${pathOf(px)}" fill="none" stroke="#2563eb" stroke-width="2.3"/>
+    <circle cx="${x(n - 1).toFixed(1)}" cy="${y(lastPx).toFixed(1)}" r="4" fill="#2563eb" stroke="#fff" stroke-width="1.4"/>
+    <text x="${w - padR + 6}" y="${(y(lastPx) + 3.5).toFixed(1)}" fill="#2563eb" font-size="11" font-weight="900">${esc(fmtFutPx('TY', lastPx, 3))}</text>
+    ${xTicks.map(([idx, dt]) => `<text x="${x(idx).toFixed(1)}" y="${h - 7}" text-anchor="${idx === 0 ? 'start' : idx === n - 1 ? 'end' : 'middle'}" fill="${ink}" font-size="10.5" font-weight="600">${dt.slice(2)}</text>`).join('')}
+  </svg>`;
+}
+
+function renderStBreadthSvg(b120) {
+  const ct = getChartTheme();
+  const ink = ct.ink || '#0f172a';
+  const dts = b120?.dates || [];
+  const bl = b120?.breadth_long || [];
+  const bs = b120?.breadth_short || [];
+  const cta = b120?.uxy_cta || [];
+  if (!dts.length) return '';
+  const n = dts.length;
+  const w = 1040, h = 165, padL = 72, padR = 92, padT = 26, padB = 24;
+  const x = (i) => padL + (i * (w - padL - padR)) / Math.max(1, n - 1);
+  const yB = (v) => padT + ((6.5 - v) / 13.0) * (h - padT - padB); // -6.5 .. +6.5
+  const yC = (v) => yB(Number(v || 0) * 6.0); // scale CTA [-1, +1] to [-6, +6]
+  const stepX = Math.max(1, Math.floor(n / 6));
+  const xTicks = dts.map((dt, i) => [i, dt]).filter((_, i) => i === 0 || i === n - 1 || i % stepX === 0);
+  const barW = Math.max(2, ((w - padL - padR) / n) * 0.65);
+  const ctaPath = cta.map((v, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${yC(v).toFixed(1)}`).join(' ');
+  const lastCta = Number(cta[n - 1] || 0);
+  return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;display:block;" role="img" aria-label="6종 글로벌 일치 수 및 UXY CTA 추이">
+    <g transform="translate(${padL}, 14)" style="font-size:11px;font-weight:700;fill:${ink};">
+      <rect x="0" y="-9" width="11" height="9" fill="rgba(13,148,136,0.55)"/>
+      <text x="15" y="0" fill="#0f766e">LONG 일치 (현재 ${bl[n - 1] || 0}/6)</text>
+      <rect x="155" y="-9" width="11" height="9" fill="rgba(220,38,38,0.50)"/>
+      <text x="170" y="0" fill="#b91c1c">SHORT 일치 (현재 ${bs[n - 1] || 0}/6)</text>
+      <line x1="335" y1="-4" x2="355" y2="-4" stroke="#2563eb" stroke-width="2.2"/>
+      <text x="360" y="0" fill="#2563eb">UXY CTA 7·14·21D (현재 ${fmtSigned(lastCta, 2)} · 기준 ±0.25)</text>
+    </g>
+    <line x1="${padL}" x2="${w - padR}" y1="${yB(5).toFixed(1)}" y2="${yB(5).toFixed(1)}" stroke="#0d9488" stroke-width="1.3" stroke-dasharray="4 3"/>
+    <text x="${w - padR + 6}" y="${(yB(5) + 3.5).toFixed(1)}" fill="#0d9488" font-size="10.5" font-weight="800">+5/6 진입선</text>
+    <line x1="${padL}" x2="${w - padR}" y1="${yB(-5).toFixed(1)}" y2="${yB(-5).toFixed(1)}" stroke="#dc2626" stroke-width="1.3" stroke-dasharray="4 3"/>
+    <text x="${w - padR + 6}" y="${(yB(-5) + 3.5).toFixed(1)}" fill="#dc2626" font-size="10.5" font-weight="800">−5/6 진입선</text>
+    <line x1="${padL}" x2="${w - padR}" y1="${yB(0).toFixed(1)}" y2="${yB(0).toFixed(1)}" stroke="${ct.zero}" stroke-width="1.1"/>
+    ${[-6, -3, 0, 3, 6].map((tv) => `<text x="${padL - 7}" y="${(yB(tv) + 3.5).toFixed(1)}" text-anchor="end" fill="${ink}" font-size="10" font-weight="600">${tv > 0 ? '+' + tv : tv}</text>`).join('')}
+    ${dts.map((dt, i) => {
+      const l = Number(bl[i] || 0), s = Number(bs[i] || 0);
+      const cx = x(i) - barW / 2;
+      let out = '';
+      if (l > 0) out += `<rect x="${cx.toFixed(1)}" y="${yB(l).toFixed(1)}" width="${barW.toFixed(1)}" height="${(yB(0) - yB(l)).toFixed(1)}" fill="rgba(13,148,136,0.50)"><title>[${dt}] LONG ${l}/6 · SHORT ${s}/6 · UXY CTA ${fmtSigned(cta[i], 2)}</title></rect>`;
+      if (s > 0) out += `<rect x="${cx.toFixed(1)}" y="${yB(0).toFixed(1)}" width="${barW.toFixed(1)}" height="${(yB(-s) - yB(0)).toFixed(1)}" fill="rgba(220,38,38,0.48)"><title>[${dt}] LONG ${l}/6 · SHORT ${s}/6 · UXY CTA ${fmtSigned(cta[i], 2)}</title></rect>`;
+      return out;
+    }).join('')}
+    <path d="${ctaPath}" fill="none" stroke="#2563eb" stroke-width="2.1"/>
+    ${xTicks.map(([idx, dt]) => `<text x="${x(idx).toFixed(1)}" y="${h - 6}" text-anchor="${idx === 0 ? 'start' : idx === n - 1 ? 'end' : 'middle'}" fill="${ink}" font-size="10" font-weight="600">${dt.slice(2)}</text>`).join('')}
+  </svg>`;
+}
+
+function renderStFxZSvg(ccy, dts, ser) {
+  const ct = getChartTheme();
+  const ink = ct.ink || '#0f172a';
+  const zdy = ser?.z_dy || [];
+  const zfx = ser?.z_fx || [];
+  if (!dts.length || !zdy.length) return '<div class="empty">단기 FX 시계열이 없습니다.</div>';
+  const n = dts.length;
+  const allV = [...zdy, ...zfx, 1.5, -1.5].map(Number).filter(Number.isFinite);
+  const absMax = Math.max(2.0, Math.min(4.2, Math.max(...allV.map(Math.abs)) + 0.3));
+  const lo = -absMax, hi = absMax;
+  const w = 1040, h = 210, padL = 62, padR = 88, padT = 28, padB = 24;
+  const x = (i) => padL + (i * (w - padL - padR)) / Math.max(1, n - 1);
+  const y = (v) => padT + ((hi - v) / (hi - lo)) * (h - padT - padB);
+  const pathOf = (arr) => arr.map((v, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(Math.max(lo, Math.min(hi, Number(v || 0)))).toFixed(1)}`).join(' ');
+  const stepX = Math.max(1, Math.floor(n / 6));
+  const xTicks = dts.map((dt, i) => [i, dt]).filter((_, i) => i === 0 || i === n - 1 || i % stepX === 0);
+  const ldy = Number(zdy[n - 1] || 0), lfx = Number(zfx[n - 1] || 0);
+  return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;display:block;" role="img" aria-label="${esc(ccy)} 5D 2Y 금리차 z_dy vs 환율 z_fx">
+    <g transform="translate(${padL}, 15)" style="font-size:11px;font-weight:700;fill:${ink};">
+      <line x1="0" y1="-4" x2="18" y2="-4" stroke="#2563eb" stroke-width="2.5"/>
+      <text x="23" y="0" fill="#2563eb">① 5D 2Y 금리차 z_dy (현재 ${fmtSigned(ldy, 2)}σ · 진입 ±1.25σ)</text>
+      <line x1="340" y1="-4" x2="358" y2="-4" stroke="#0d9488" stroke-width="1.9" stroke-dasharray="4 3"/>
+      <text x="363" y="0" fill="#0d9488">② 5D 환율 반응 z_fx (현재 ${fmtSigned(lfx, 2)}σ)</text>
+    </g>
+    <line x1="${padL}" x2="${w - padR}" y1="${y(1.25).toFixed(1)}" y2="${y(1.25).toFixed(1)}" stroke="#0d9488" stroke-width="1.3" stroke-dasharray="4 3"/>
+    <text x="${w - padR + 6}" y="${(y(1.25) + 3.5).toFixed(1)}" fill="#0d9488" font-size="10.5" font-weight="800">+1.25σ LONG</text>
+    <line x1="${padL}" x2="${w - padR}" y1="${y(-1.25).toFixed(1)}" y2="${y(-1.25).toFixed(1)}" stroke="#dc2626" stroke-width="1.3" stroke-dasharray="4 3"/>
+    <text x="${w - padR + 6}" y="${(y(-1.25) + 3.5).toFixed(1)}" fill="#dc2626" font-size="10.5" font-weight="800">−1.25σ SHORT</text>
+    <line x1="${padL}" x2="${w - padR}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}" stroke="${ct.zero}" stroke-width="1.1"/>
+    ${[-2.5, -1.25, 0, 1.25, 2.5].filter((tv) => tv >= lo && tv <= hi).map((tv) => `<text x="${padL - 7}" y="${(y(tv) + 3.5).toFixed(1)}" text-anchor="end" fill="${ink}" font-size="10" font-weight="600">${fmtSigned(tv, 2)}</text>`).join('')}
+    <path d="${pathOf(zfx)}" fill="none" stroke="#0d9488" stroke-width="1.8" stroke-dasharray="4 3"/>
+    <path d="${pathOf(zdy)}" fill="none" stroke="#2563eb" stroke-width="2.4"/>
+    <circle cx="${x(n - 1).toFixed(1)}" cy="${y(ldy).toFixed(1)}" r="4" fill="#2563eb" stroke="#fff" stroke-width="1.3"/>
+    ${xTicks.map(([idx, dt]) => `<text x="${x(idx).toFixed(1)}" y="${h - 6}" text-anchor="${idx === 0 ? 'start' : idx === n - 1 ? 'end' : 'middle'}" fill="${ink}" font-size="10" font-weight="600">${dt.slice(2)}</text>`).join('')}
+  </svg>`;
+}
+
+function renderStFxSpotSvg(ccy, dts, ser, atr25Pct) {
+  const ct = getChartTheme();
+  const ink = ct.ink || '#0f172a';
+  const sp = ser?.spot || [];
+  const cy = ser?.carry_long || [];
+  if (!dts.length || !sp.length) return '';
+  const n = dts.length;
+  const vals = sp.map(Number).filter(Number.isFinite);
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  const pad = Math.max((hi - lo) * 0.12, hi * 0.005);
+  lo -= pad; hi += pad;
+  const w = 1040, h = 165, padL = 62, padR = 88, padT = 26, padB = 24;
+  const x = (i) => padL + (i * (w - padL - padR)) / Math.max(1, n - 1);
+  const y = (v) => padT + ((hi - v) / Math.max(1e-6, hi - lo)) * (h - padT - padB);
+  const pathOf = (arr) => arr.map((v, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(Number(v)).toFixed(1)}`).join(' ');
+  const dec = ccy === 'JPY' ? 2 : 4;
+  const lastSp = Number(sp[n - 1]);
+  const bandPct = Number(atr25Pct || 1.0) / 100.0;
+  const hiBand = lastSp * (1 + bandPct), loBand = lastSp * (1 - bandPct);
+  const stepX = Math.max(1, Math.floor(n / 6));
+  const xTicks = dts.map((dt, i) => [i, dt]).filter((_, i) => i === 0 || i === n - 1 || i % stepX === 0);
+  const lastCy = Number(cy[n - 1] || 0);
+  return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;display:block;" role="img" aria-label="${esc(ser.pair || ccy)} 현물 환율 및 2.5 ATR 트레일링 폭">
+    <g transform="translate(${padL}, 14)" style="font-size:11px;font-weight:700;fill:${ink};">
+      <line x1="0" y1="-4" x2="18" y2="-4" stroke="#0f172a" stroke-width="2.2"/>
+      <text x="23" y="0" fill="${ink}">${esc(ser.pair || ccy)} 현물 (${fmtNum(lastSp, dec)}) · 2.5 ATR 폭 ±${fmtNum(atr25Pct, 2)}% (${fmtNum(loBand, dec)} ~ ${fmtNum(hiBand, dec)})</text>
+      <text x="640" y="0" fill="${lastCy >= 0 ? '#0d9488' : '#dc2626'}">3M 캐리(LONG 기준): ${fmtSigned(lastCy, 2)}%/yr</text>
+    </g>
+    <rect x="${padL}" y="${Math.max(padT, y(hiBand)).toFixed(1)}" width="${(w - padL - padR).toFixed(1)}" height="${Math.max(4, Math.min(h - padB, y(loBand)) - Math.max(padT, y(hiBand))).toFixed(1)}" fill="rgba(245,158,11,0.10)"/>
+    ${[lo, (lo + hi) / 2, hi].map((tv) => `
+      <line x1="${padL}" x2="${w - padR}" y1="${y(tv).toFixed(1)}" y2="${y(tv).toFixed(1)}" stroke="${ct.grid}" stroke-dasharray="3 3"/>
+      <text x="${padL - 7}" y="${(y(tv) + 3.5).toFixed(1)}" text-anchor="end" fill="${ink}" font-size="10" font-weight="600">${fmtNum(tv, dec)}</text>`).join('')}
+    <path d="${pathOf(sp)}" fill="none" stroke="#334155" stroke-width="2.1"/>
+    <circle cx="${x(n - 1).toFixed(1)}" cy="${y(lastSp).toFixed(1)}" r="3.8" fill="#2563eb"/>
+    <text x="${w - padR + 6}" y="${(y(lastSp) + 3.5).toFixed(1)}" fill="#2563eb" font-size="10.5" font-weight="900">${fmtNum(lastSp, dec)}</text>
+    ${xTicks.map(([idx, dt]) => `<text x="${x(idx).toFixed(1)}" y="${h - 6}" text-anchor="${idx === 0 ? 'start' : idx === n - 1 ? 'end' : 'middle'}" fill="${ink}" font-size="10" font-weight="600">${dt.slice(2)}</text>`).join('')}
+  </svg>`;
+}
+
+function renderShortTermTrendsSection(data, bookMap) {
+  const stBlk = data?.short_term || {};
+  const stLive = stBlk.live || {};
+  const stTrends = data?.trends_monitor?.short_term || {};
+  const b120 = stTrends.bond_120 || {};
+  const f120 = stTrends.fx_120 || {};
+  const bondRows = stLive.bond_rows || [];
+  const sigBonds = bondRows.filter((r) => !r.is_exec);
+  const tyRow = bondRows.find((r) => r.is_exec) || { cid: 'TY', contract: 'TYH27', sizing: {} };
+  const brd = stLive.bond_breadth || { long_cnt: 0, short_cnt: 0, req: 5, regime: '중립 관망' };
+  const uxySigRow = sigBonds.find((r) => r.cid === 'UXY') || {};
+  const uxyCta = Number(uxySigRow.cta_7_14_21 || 0);
+  const tyTgtCt = Number(tyRow.sizing?.T200?.live_ct || 0);
+  const tyRefCt = Number(tyRow.sizing?.T200?.ref_ct || 50);
+
+  // Closest bonds to ±0.25 EWMA threshold for "what needs to change" guidance
+  const needLong = Math.max(0, 5 - (brd.long_cnt || 0));
+  const needShort = Math.max(0, 5 - (brd.short_cnt || 0));
+  const nearLong = sigBonds.filter((r) => Number(r.ewma_3_15) <= 0.25).sort((a, b) => Number(b.ewma_3_15) - Number(a.ewma_3_15)).slice(0, 2);
+  const nearShort = sigBonds.filter((r) => Number(r.ewma_3_15) >= -0.25).sort((a, b) => Number(a.ewma_3_15) - Number(b.ewma_3_15)).slice(0, 2);
+
+  // Short-Term FX 1E-5 selected currency
+  const fxRows = stLive.fx_rows || [];
+  const curFx = fxRows.find((r) => r.ccy === selectedStCcy) || fxRows[0] || {};
+  selectedStCcy = curFx.ccy || 'EUR';
+  const curFxSer = f120.by_ccy?.[selectedStCcy] || {};
+  const fDates = f120.dates || [];
+  const sdSpBp = Number(curFx.sd_sp_bp || 8.0);
+  const dBpNow = Number(curFx.d_y2_5d_bp || 0);
+  const thBp = 1.25 * sdSpBp;
+  const remBp = Math.max(0, thBp - Math.abs(dBpNow));
+  const cyLong = Number(curFx.carry_long_pct || 0);
+  const cyValidDir = cyLong >= 0.5 ? 'LONG' : (cyLong <= -0.5 ? 'SHORT' : '양방향 캐리 미달');
+  const not200M = ((curFx.sizing?.T200?.notional || 1300000) / 1e6).toFixed(2);
+
+  return `
+    <!-- SHORT-TERM PART 1: TY 3B RATES MONITOR -->
+    <div class="panel" style="margin-bottom:14px;border-top:3px solid #2563eb;">
+      <div class="panel-head">
+        <div>
+          <h2 style="margin:0;">단기 ③ 금리 전술 추세 모니터 — 6종 글로벌 일치 → TY 단독 집행 (3B)</h2>
+          <small>미·독 6종목의 3/15D EWMA가 5종목 이상 같은 방향(±0.25 초과) + UXY CTA(7·14·21D) ±0.25 확인 시 유동성 최상위 <b>TY(${esc(tyRow.contract || 'TYH27')})</b> 단독 체결</small>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          ${pill(`LONG ${brd.long_cnt}/6 · SHORT ${brd.short_cnt}/6`, brd.long_cnt >= 5 ? 'green' : brd.short_cnt >= 5 ? 'red' : 'neutral')}
+          <button type="button" class="btn ${tyTgtCt !== 0 ? 'primary' : 'quiet'} a4-open-st-ty" data-ct="${tyTgtCt || -tyRefCt}" style="padding:5px 10px;font-size:11.5px;">TY 3B 주문 등록 (${tyTgtCt ? fmtSigned(tyTgtCt, 0) + 'ct' : `참고 ${tyRefCt}ct`})</button>
+        </div>
+      </div>
+
+      <!-- 6 SIGNAL BONDS + 1 TY EXECUTION STRIP -->
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;padding:10px 14px 4px;">
+        ${sigBonds.map((r) => {
+          const ew = Number(r.ewma_3_15 || 0);
+          const col = ew > 0.25 ? '#0d9488' : ew < -0.25 ? '#dc2626' : '#64748b';
+          const spk = b120.ewma_by_cid?.[r.cid] || [];
+          return `<div style="border:1px solid var(--line);border-left:3px solid ${col};border-radius:8px;padding:8px 10px;background:var(--panel2);">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <b style="font-size:12px;">${esc(r.cid)}</b>
+              <span style="font-size:10.5px;font-weight:800;color:${col};">${ew > 0.25 ? 'LONG ✓' : ew < -0.25 ? 'SHORT ✓' : '중립'}</span>
+            </div>
+            <div style="font-size:14px;font-weight:900;color:${col};margin:2px 0;">EWMA ${fmtSigned(ew, 2)}</div>
+            <div style="font-size:10.5px;color:var(--muted);">CTA ${fmtSigned(r.cta_7_14_21, 2)} · ${fmtSigned(r.chg_bp, 1)}bp</div>
+            ${renderMiniSparkline(spk, col)}
+          </div>`;
+        }).join('')}
+        <div style="border:1.5px solid #2563eb;border-radius:8px;padding:8px 10px;background:rgba(37,99,235,0.06);">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <b style="font-size:12px;color:#2563eb;">★ TY 집행</b>
+            ${pill(tyRow.contract || 'TYH27', 'blue')}
+          </div>
+          <div style="font-size:14px;font-weight:900;margin:2px 0;">${esc(fmtFutPx('TY', tyRow.live_px, 3))}</div>
+          <div style="font-size:10.5px;color:var(--muted);">DV01 $65/ct · ${tyTgtCt ? `목표 ${fmtSigned(tyTgtCt, 0)}ct` : `신호시 ~${tyRefCt}ct`}</div>
+          ${renderMiniSparkline(b120.ty_px || [], '#2563eb')}
+        </div>
+      </div>
+
+      <!-- ENTRY CONDITION CHECKLIST BOX -->
+      <div style="margin:8px 14px;padding:10px 12px;border-radius:9px;background:var(--panel2);border:1px solid var(--line);font-size:12px;line-height:1.6;">
+        <div style="font-weight:800;margin-bottom:4px;">지금 TY 3B 진입까지 필요한 변화 (체크리스트)</div>
+        <div>① <b>글로벌 6종 일치 (기준 ≥5/6 · |EWMA| &gt; 0.25)</b>:
+          현재 <b class="green">LONG ${brd.long_cnt}/6</b> · <b class="red">SHORT ${brd.short_cnt}/6</b>
+          → ${brd.long_cnt >= 5 ? '<b class="green">LONG 게이트 통과!</b>' : brd.short_cnt >= 5 ? '<b class="red">SHORT 게이트 통과!</b>' : `<b>SHORT 진입</b>은 <b>${needShort}종목 추가 하락</b> 필요 (근접: ${nearShort.map((x) => `${x.cid} ${fmtSigned(x.ewma_3_15, 2)}`).join(', ')}) · <b>LONG 진입</b>은 <b>${needLong}종목 추가 상승</b> 필요 (근접: ${nearLong.map((x) => `${x.cid} ${fmtSigned(x.ewma_3_15, 2)}`).join(', ')})`}
+        </div>
+        <div>② <b>UXY CTA 7·14·21D 확인 (기준 ±0.25 이상 같은 방향)</b>:
+          현재 UXY CTA = <b class="${clsVal(uxyCta)}">${fmtSigned(uxyCta, 2)}</b> (${Math.abs(uxyCta) >= 0.25 ? `<span class="${clsVal(uxyCta)}">${uxyCta > 0 ? 'LONG' : 'SHORT'} 방향 확인됨 ✓</span>` : '±0.25 미달 · 관망'}) · <b>체결</b>: 조건 충족 즉시 <b>TY(${esc(tyRow.contract || 'TYH27')})</b> 집행 (동일 방향 ±15% 데드밴드)
+        </div>
+      </div>
+
+      <div style="padding:4px 14px 10px;">
+        <div style="border:1px solid var(--line);border-radius:9px;padding:8px;background:var(--panel2);margin-bottom:10px;">
+          ${renderStTyPriceSvg(b120, tyRow, bookMap?.TY || null)}
+        </div>
+        <div style="border:1px solid var(--line);border-radius:9px;padding:8px;background:var(--panel2);">
+          ${renderStBreadthSvg(b120)}
+        </div>
+      </div>
+    </div>
+
+    <!-- SHORT-TERM PART 2: FX 1E-5 MONITOR -->
+    <div class="panel" style="border-top:3px solid #f59e0b;">
+      <div class="panel-head">
+        <div>
+          <h2 style="margin:0;">단기 ④ FX 전술 추세 모니터 — G10 7통화 2Y 금리차 선행 (1E-5)</h2>
+          <small>좌측 통화를 클릭하면 최근 120영업일 <b>5D 2Y 금리차(z_dy) vs 5D 환율(z_fx) 시차 차트</b>와 <b>진입까지 필요한 정확한 금리차 변화(bp)</b>를 확인합니다.</small>
+        </div>
+        ${pill(`기준일 ${fDates.at(-1) || stLive.as_of || '—'}`, 'neutral')}
+      </div>
+
+      <div style="display:grid;grid-template-columns:minmax(265px,330px) 1fr;gap:12px;padding:12px 14px;">
+        <!-- LEFT: 7 G10 CURRENCIES LIST -->
+        <div style="border:1px solid var(--line);border-radius:9px;overflow:hidden;">
+          <table class="wide-table" style="font-size:11.6px;">
+            <thead><tr><th>통화 / 후보</th><th class="number">z_dy</th><th class="number">캐리</th><th class="number">게이트</th></tr></thead>
+            <tbody>
+              ${fxRows.map((fr) => {
+                const isSel = fr.ccy === selectedStCcy;
+                const gCnt = (fr.g1_rate ? 1 : 0) + (fr.g2_catchup ? 1 : 0) + (fr.g3_carry ? 1 : 0);
+                return `<tr class="a4-st-fx-row" data-st-ccy="${esc(fr.ccy)}" style="cursor:pointer;${isSel ? 'background:rgba(37,99,235,0.10);outline:1.5px solid #2563eb;' : ''}">
+                  <td><b>${esc(fr.ccy)}</b> <span class="${fr.dir_cand === 'LONG' ? 'green' : 'red'}" style="font-weight:700;">${esc(fr.dir_cand)}</span><div class="pair-sub">${esc(fr.pair)} · ${fmtNum(fr.live_spot, fr.ccy === 'JPY' ? 2 : 4)}</div></td>
+                  <td class="number"><b class="${fr.g1_rate ? 'green' : 'muted'}">${fmtSigned(fr.z_dy, 2)}</b><div class="pair-sub">${fmtSigned(fr.d_y2_5d_bp, 1)}bp</div></td>
+                  <td class="number"><b class="${fr.g3_carry ? 'green' : 'red'}">${fmtSigned(fr.carry_dir_pct, 1)}%</b></td>
+                  <td class="number">${pill(`${gCnt}/3`, gCnt === 3 ? 'green' : gCnt === 2 ? 'amber' : 'neutral')}</td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+
+        <!-- RIGHT: SELECTED G10 CURRENCY DRILLDOWN -->
+        <div style="border:1px solid var(--line);border-radius:9px;padding:12px 14px;background:var(--panel);display:flex;flex-direction:column;gap:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <h3 style="margin:0;font-size:16px;">${esc(curFx.pair || curFx.ccy)} · ${esc(curFx.dir_cand || '')} 후보</h3>
+                ${pill(curFx.status || '대기', curFx.status === '★ 진입' ? 'green' : curFx.status === '보유중' ? 'blue' : curFx.status === '관찰' ? 'amber' : 'neutral')}
+              </div>
+              <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">
+                실시간 스팟 <b>${fmtNum(curFx.live_spot, curFx.ccy === 'JPY' ? 2 : 4)}</b> (${fmtSigned(curFx.chg_pct, 2)}%) · 일간변동성(1 ATR) <b>${fmtNum(curFx.vol_1d_pct, 2)}%</b> · 2.5 ATR 스톱폭 <b>${fmtNum(curFx.atr_25_pct, 2)}%</b>
+              </div>
+            </div>
+            <button type="button" class="btn ${curFx.status === '★ 진입' ? 'primary' : 'quiet'} a4-open-st-fx"
+              data-ccy="${esc(curFx.ccy)}" data-side="${curFx.dir_cand === 'LONG' ? 1 : -1}" data-mio="${not200M}"
+              style="padding:5px 10px;font-size:11.5px;">1E-5 등록 ($${not200M}M)</button>
+          </div>
+
+          <!-- 3-GATE ENTRY CHECKLIST ("WHAT NEEDS TO CHANGE") -->
+          <div style="padding:10px 12px;border-radius:8px;background:var(--panel2);border:1px solid var(--line);font-size:11.8px;line-height:1.65;">
+            <div style="font-weight:800;margin-bottom:3px;">지금 ${esc(curFx.ccy)} 진입까지 필요한 조건 변화 (3게이트 점검)</div>
+            <div>① <b>5D 2Y 금리차 급변 (|z_dy| ≥ 1.25)</b>:
+              현재 <b>${fmtSigned(curFx.z_dy, 2)}σ</b> (${fmtSigned(dBpNow, 1)}bp · 1σ = ${fmtNum(sdSpBp, 1)}bp)
+              → ${curFx.g1_rate ? '<b class="green">통과 ✓</b>' : `진입 기준 <b>±${fmtNum(thBp, 1)}bp</b>까지 5일 금리차가 <b>약 ${fmtNum(remBp, 1)}bp 추가 확대</b> 필요`}
+            </div>
+            <div>② <b>환율 시차 · 뒷북 차단 (방향×z_fx &lt; 0.5|z_dy|)</b>:
+              현재 따라온 정도 <b>${fmtSigned(curFx.catchup_lhs, 2)}σ</b> vs 허용 상한 <b>${fmtNum(curFx.catchup_rhs, 2)}σ</b> (z_fx ${fmtSigned(curFx.z_fx, 2)}σ)
+              → ${curFx.g2_catchup ? '<b class="green">통과 ✓ (환율 아직 미반영)</b>' : '<b class="red">차단 (환율이 이미 절반 이상 선반영)</b>'}
+            </div>
+            <div>③ <b>3M 양(+)캐리 순풍 (≥ +0.50%/yr)</b>:
+              현재 후보 방향 캐리 <b class="${curFx.g3_carry ? 'green' : 'red'}">${fmtSigned(curFx.carry_dir_pct, 2)}%</b>
+              → ${curFx.g3_carry ? '<b class="green">통과 ✓</b>' : `역캐리 차단 — 현재 금리 구조에서는 <b>${esc(curFx.ccy)} ${esc(cyValidDir)}</b> 방향으로 2Y 금리차가 ±${fmtNum(thBp, 1)}bp 이상 급변할 때만 진입 가능`}
+            </div>
+          </div>
+
+          <div style="border:1px solid var(--line);border-radius:9px;padding:8px;background:var(--panel2);">
+            ${renderStFxZSvg(selectedStCcy, fDates, curFxSer)}
+          </div>
+          <div style="border:1px solid var(--line);border-radius:9px;padding:8px;background:var(--panel2);">
+            ${renderStFxSpotSvg(selectedStCcy, fDates, curFxSer, curFx.atr_25_pct)}
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 export function renderTrendsMonitorView(data, s, scaleMul, stateObj = null) {
   const tm = data?.trends_monitor;
   if (!tm || !Array.isArray(tm.dates) || !tm.dates.length) {
@@ -998,12 +1363,14 @@ export function renderTrendsMonitorView(data, s, scaleMul, stateObj = null) {
   return `
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
       <div class="segmented" role="group" aria-label="추세 섹션 보기 선택">
-        <button type="button" data-trend-scope="ALL" class="${viewScope === 'ALL' ? 'on' : ''}">전체 보기 (국채 + FX4)</button>
-        <button type="button" data-trend-scope="RATES" class="${viewScope === 'RATES' ? 'on' : ''}">① 국채 6종목 추세</button>
-        <button type="button" data-trend-scope="FX" class="${viewScope === 'FX' ? 'on' : ''}">② FX4 페어 Z-Score</button>
+        <button type="button" data-trend-scope="ALL" class="${viewScope === 'ALL' ? 'on' : ''}">메인 북 전체 (국채 + FX4)</button>
+        <button type="button" data-trend-scope="RATES" class="${viewScope === 'RATES' ? 'on' : ''}">① 메인 국채 6종</button>
+        <button type="button" data-trend-scope="FX" class="${viewScope === 'FX' ? 'on' : ''}">② 메인 FX4 45페어</button>
+        <button type="button" data-trend-scope="SHORT_TERM" class="${viewScope === 'SHORT_TERM' ? 'on' : ''}">③ 단기 전술북 (TY 3B · FX 1E-5)</button>
       </div>
       <span class="muted" style="font-size:11.5px;">최근 1년(${tm.dates.length}영업일 · ${esc(tm.dates[0])} ~ ${esc(tm.dates.at(-1))})${tm.live_appended ? ' · BBG 실시간 점 반영' : ''}</span>
     </div>
+    ${viewScope === 'SHORT_TERM' ? renderShortTermTrendsSection(data, bookMap) : ''}
     ${viewScope === 'ALL' || viewScope === 'RATES' ? renderRatesSection(tm, bookMap) : ''}
     ${viewScope === 'ALL' || viewScope === 'FX' ? renderFxSection(tm, s, scaleMul, data?.live_overlay?.fx_stress ?? data?.meta?.fx_stress ?? null) : ''}
   `;
@@ -1064,6 +1431,12 @@ export function bindTrendsMonitorEvents(target, rerender) {
   target.querySelectorAll('.a4-fx-trend-row').forEach((tr) => {
     tr.onclick = () => {
       selectedFxPair = tr.dataset.pair;
+      rerender();
+    };
+  });
+  target.querySelectorAll('.a4-st-fx-row').forEach((tr) => {
+    tr.onclick = () => {
+      selectedStCcy = tr.dataset.stCcy;
       rerender();
     };
   });

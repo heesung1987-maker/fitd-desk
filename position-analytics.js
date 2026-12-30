@@ -93,7 +93,7 @@ function pill(text, tone = 'neutral') {
 const LEG1_TO_FUT = {
   CME_ZT: 'TU', UST2: 'TU', USD2Y: 'TU', US2Y: 'TU', TU: 'TU',
   CME_ZF: 'FV', UST5: 'FV', USD5Y: 'FV', US5Y: 'FV', FV: 'FV',
-  CME_ZN: 'UXY', UST10: 'UXY', USD10Y: 'UXY', US10Y: 'UXY', UXY: 'UXY', TY: 'UXY',
+  CME_ZN: 'UXY', UST10: 'UXY', USD10Y: 'UXY', US10Y: 'UXY', UXY: 'UXY', TY: 'TY',
   EUREX_DU: 'DU', BUND2: 'DU', DE2Y: 'DU', DU: 'DU',
   EUREX_OE: 'OE', BUND5: 'OE', DE5Y: 'OE', OE: 'OE',
   EUREX_RX: 'RX', BUND10: 'RX', DE10Y: 'RX', RX: 'RX',
@@ -103,8 +103,8 @@ const LEG_TO_CCY = {
   CME_6J: 'JPY', MOM_CHF: 'CHF', CME_6L: 'BRL', CME_6M: 'MXN', CME_KRW: 'KRW',
 };
 const CCY_TO_LEG = Object.fromEntries(Object.entries(LEG_TO_CCY).map(([k, v]) => [v, k]));
-const FUT_PV_USD = { TU: 2000, FV: 1000, UXY: 1000, DU: 1080, OE: 1080, RX: 1080 };
-const FUT_DV01_DEF = { TU: 38, FV: 46, UXY: 88, DU: 21, OE: 60, RX: 115 };
+const FUT_PV_USD = { TU: 2000, FV: 1000, TY: 1000, UXY: 1000, DU: 1080, OE: 1080, RX: 1080 };
+const FUT_DV01_DEF = { TU: 38, FV: 46, TY: 65, UXY: 88, DU: 21, OE: 60, RX: 115 };
 let _liveKrwRate = 1350.0;
 const INVERSE_USD_CCYS = new Set(['JPY', 'CAD', 'CHF', 'MXN', 'BRL', 'KRW']);
 
@@ -152,7 +152,7 @@ function classify2Engine(p) {
   const cls = String(p.asset_class || (/^(CME_Z|EUREX_|UST_|KRW_|ICE_LG|OSE_JGB|ASX_)/.test(String(p.leg1 || '')) ? 'Rates' : 'FX'));
   const st = String(p.strategy || '').toUpperCase();
   const notes = String(p.notes || '');
-  if (st.includes('SHORT_TERM_UXY') || st.includes('SHORT_TERM_BOND') || st.includes('ST_BOND') || st.includes('3B')) {
+  if (st.includes('SHORT_TERM_TY') || st.includes('SHORT_TERM_UXY') || st.includes('SHORT_TERM_BOND') || st.includes('ST_BOND') || st.includes('3B')) {
     return 'ST_BOND_3B';
   }
   if (st.includes('SHORT_TERM_FX') || st.includes('ST_FX') || st.includes('1E5') || st.includes('1E-5')) {
@@ -171,7 +171,7 @@ function classify2Engine(p) {
 function engineLabel(eng) {
   if (eng === 'E1_RATES') return '메인 ① 국채 (A2)';
   if (eng === 'E3_FX4') return '메인 ② FX4 회귀';
-  if (eng === 'ST_BOND_3B') return '단기 ③ 국채 (UXY 3B)';
+  if (eng === 'ST_BOND_3B') return '단기 ③ 국채 (TY 3B)';
   if (eng === 'ST_FX_1E5') return '단기 ④ FX (1E-5)';
   return '기타';
 }
@@ -1415,7 +1415,7 @@ export function renderPositionAnalyticsView(a4Data, stateObj, ledgerObj) {
   const engCards = [
     { label: '메인 ① 국채 (A2)', b: book.byEngine.E1_RATES },
     { label: '메인 ② FX4 회귀', b: book.byEngine.E3_FX4 },
-    { label: '단기 ③ 국채 (UXY 3B)', b: book.byEngine.ST_BOND_3B },
+    { label: '단기 ③ 국채 (TY 3B)', b: book.byEngine.ST_BOND_3B },
     { label: '단기 ④ FX (1E-5)', b: book.byEngine.ST_FX_1E5 },
   ];
 
@@ -1587,11 +1587,11 @@ export function renderPositionAnalyticsView(a4Data, stateObj, ledgerObj) {
       <div class="panel-head">
         <div>
           <h2 style="margin:0;">통합 거래 이력 원장 (${INCEPTION_DATE}~ · ${filteredHist.length}건)</h2>
-          <small>메인 7:3 북(E1 국채 · FX4) 및 단기 전술북(UXY 3B · FX 1E-5) 포지션의 시그널일·진입일·평단·실현/미실현 손익을 누적 관리합니다.</small>
+          <small>메인 7:3 북(E1 국채 · FX4) 및 단기 전술북(TY 3B · FX 1E-5) 포지션의 시그널일·진입일·평단·실현/미실현 손익을 누적 관리합니다.</small>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <div class="segmented" role="group" aria-label="엔진 필터">
-            ${[['ALL', '전체'], ['E1_RATES', '메인① 국채'], ['E3_FX4', '메인② FX4'], ['ST_BOND_3B', '단기③ UXY 3B'], ['ST_FX_1E5', '단기④ FX 1E-5']].map(([k, l]) =>
+            ${[['ALL', '전체'], ['E1_RATES', '메인① 국채'], ['E3_FX4', '메인② FX4'], ['ST_BOND_3B', '단기③ TY 3B'], ['ST_FX_1E5', '단기④ FX 1E-5']].map(([k, l]) =>
               `<button type="button" data-pa-eng="${k}" class="${ui.histEngine === k ? 'on' : ''}">${l}</button>`
             ).join('')}
           </div>
